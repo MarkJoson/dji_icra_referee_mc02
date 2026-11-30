@@ -36,7 +36,7 @@ void com_forword(void)
       uVar6 = uVar4;
     }
     puVar2 = puVar2 + 1;
-  } while (puVar2 != (uint *)0x489894);
+  } while (puVar2 != (uint *)0x489b34);
   iVar1 = select(uVar6 + 1,&local_a0,(fd_set *)0x0,(fd_set *)0x0,(timeval *)0x0);
   if (iVar1 == -1) {
     err_ret("com read select error");

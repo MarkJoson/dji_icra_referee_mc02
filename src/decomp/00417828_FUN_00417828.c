@@ -86,7 +86,7 @@ LAB_00417ea8:
   if (iVar4 != 0) {
     cVar11 = acStack_60[0] + cVar11;
     if (cVar11 == '\0') {
-      scroll_text_clear(0x48afac);
+      scroll_text_clear(0x48b24c);
       oled_show_picture(0,0,&UNK_00446c78,0);
       iVar4 = WIFI_GetSetupSsidType();
       if (iVar4 != 0) {
@@ -136,28 +136,28 @@ LAB_00417ea8:
         iVar4 = module_state_errno_get(bVar12);
         if (iVar4 == 0xff) {
           uVar7 = GetModuleNameStr(DAT_0048afa9);
-          scroll_text(0x48afac,0,0x34,0x80,2,100,MAIN_PAGE_MODULE_OFFLINE_STRFMT,uVar7);
+          scroll_text(0x48b24c,0,0x34,0x80,2,100,MAIN_PAGE_MODULE_OFFLINE_STRFMT,uVar7);
         }
         else {
           uVar7 = GetModuleNameStr(DAT_0048afa9);
           uVar8 = module_state_errno_get(DAT_0048afa9);
           uVar9 = module_state_errno_get(DAT_0048afa9);
           uVar9 = module_status_code_str_get(uVar9);
-          scroll_text(0x48afac,0,0x34,0x80,2,100,MAIN_PAGE_MODULE_FAULT_STRFMT,uVar7,uVar8,uVar9);
+          scroll_text(0x48b24c,0,0x34,0x80,2,100,MAIN_PAGE_MODULE_FAULT_STRFMT,uVar7,uVar8,uVar9);
         }
       }
       else {
         iVar4 = module_state_errno_get(bVar12);
         if (iVar4 == 0xff) {
           uVar7 = GetModuleNameStr(DAT_0048afa9);
-          scroll_text(0x48afac,0xc,0x34,0x74,2,100,MAIN_PAGE_MODULE_OFFLINE_STRFMT,uVar7);
+          scroll_text(0x48b24c,0xc,0x34,0x74,2,100,MAIN_PAGE_MODULE_OFFLINE_STRFMT,uVar7);
         }
         else {
           uVar7 = GetModuleNameStr(DAT_0048afa9);
           uVar8 = module_state_errno_get(DAT_0048afa9);
           uVar9 = module_state_errno_get(DAT_0048afa9);
           uVar9 = module_status_code_str_get(uVar9);
-          scroll_text(0x48afac,0xc,0x34,0x74,2,100,MAIN_PAGE_MODULE_FAULT_STRFMT,uVar7,uVar8,uVar9);
+          scroll_text(0x48b24c,0xc,0x34,0x74,2,100,MAIN_PAGE_MODULE_FAULT_STRFMT,uVar7,uVar8,uVar9);
         }
         oled_show_picture(0,0x34,&UNK_00447080,0);
       }
@@ -182,7 +182,7 @@ LAB_00417d94:
     }
     UiPageCleanEvent(param_1,1);
   }
-  scroll_text_refresh(0x48afac);
+  scroll_text_refresh(0x48b24c);
 LAB_00417e6c:
   oled_refresh();
   return;

@@ -27,7 +27,7 @@ __start:
   jal    dbgv
   nop
   lui    $t0, 0x4a
-  ori    $t0, $t0, 0x8dd6
+  ori    $t0, $t0, 0x9076
   lbu    $a1, 0($t0)
   la     $a0, 9f
   jal    dbgv

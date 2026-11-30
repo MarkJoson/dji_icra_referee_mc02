@@ -36,7 +36,7 @@ void FUN_004166f4(int param_1)
     DAT_0048b0fd = '\0';
     *(undefined1 *)(param_1 + 5) = 1;
     param0 = &DAT_0048b100;
-    param6 = (char *)0x48b1c5;
+    param6 = (char *)0x48b465;
     iVar1 = 0;
     do {
       if (param6[-5] != '\0') {
