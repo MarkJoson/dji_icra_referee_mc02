@@ -1,0 +1,20 @@
+# Explicit, reviewed exceptions for abi_check (substring match).
+# Layout differs by design: the rebuild adds 95 Ghidra functions + probes and
+# places a custom __start/crti before golden code, so addresses/sizes shift.
+Entry = 0x412000
+# -ldl kept: uClibc libpthread references dlopen/dlsym, golden linked it implicitly
+NEEDED set identical: extra ['libdl.so.0']
+UND .dynsym symbols identical
+.init addr/
+.plt addr/
+.text addr/
+.MIPS.stubs addr/
+.fini addr/
+.rodata addr/
+.ctors addr/
+.dtors addr/
+.data addr/
+.got.plt addr/
+.got addr/
+.sdata addr/
+.bss addr/

@@ -1,0 +1,1 @@
+0x47422c 0x4743ac  # protocol route table: 16 * 0x18 entries of packed [mod,?,obj,0xff] descriptors

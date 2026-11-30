@@ -1,0 +1,10 @@
+  .section .rodata,"a",@progbits
+  .incbin "golden/rodata.bin"
+  .section .ctors,"aw",@progbits
+  .incbin "golden/ctors.bin"
+  .section .dtors,"aw",@progbits
+  .incbin "golden/dtors.bin"
+  .section .data,"aw",@progbits
+  .incbin "golden/data.bin"
+  .space 0x1f8
+  .incbin "golden/sdata.bin"

@@ -1,0 +1,19 @@
+/* 00422b5c FUN_00422b5c */
+
+void FUN_00422b5c(undefined4 param_1,undefined4 param_2)
+
+{
+  undefined1 local_10;
+  undefined1 local_f;
+  undefined1 local_e;
+  
+  local_10 = (undefined1)((uint)param_2 >> 0x18);
+  local_e = (undefined1)((uint)param_2 >> 8);
+  local_f = (undefined1)((uint)param_2 >> 0x10);
+  protocol_sendcfg_version(param_1,1);
+  protocol_sendcfg_attr(param_1,1,0,0,0);
+  protocol_send(param_1,5,&local_10,4);
+  return;
+}
+
+

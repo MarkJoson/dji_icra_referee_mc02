@@ -1,0 +1,41 @@
+There are 32 section headers, starting at offset 0x82c38:
+
+Section Headers:
+  [Nr] Name              Type            Addr     Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            00000000 000000 000000 00      0   0  0
+  [ 1] .interp           PROGBITS        00400134 000134 000014 00   A  0   0  1
+  [ 2] .reginfo          MIPS_REGINFO    00400148 000148 000018 18   A  0   0  4
+  [ 3] .dynamic          DYNAMIC         00400160 000160 000128 08   A  6   0  4
+  [ 4] .hash             HASH            00400288 000288 002b0c 04   A  5   0  4
+  [ 5] .dynsym           DYNSYM          00402d94 002d94 006ba0 10   A  6   1  4
+  [ 6] .dynstr           STRTAB          00409934 009934 006ca3 00   A  0   0  1
+  [ 7] .gnu.version      VERSYM          004105d8 0105d8 000d74 02   A  5   0  2
+  [ 8] .gnu.version_r    VERNEED         0041134c 01134c 000030 00   A  6   1  4
+  [ 9] .rel.dyn          REL             0041137c 01137c 000018 08   A  5   0  4
+  [10] .rel.plt          REL             00411394 011394 0003a0 08   A  5  12  4
+  [11] .init             PROGBITS        00411734 011734 000048 00  AX  0   0  4
+  [12] .plt              PROGBITS        00411780 011780 000760 00  AX  0   0 32
+  [13] .text             PROGBITS        00411ee0 011ee0 034240 00  AX  0   0 16
+  [14] .MIPS.stubs       PROGBITS        00446120 046120 000020 00  AX  0   0  4
+  [15] .fini             PROGBITS        00446140 046140 000038 00  AX  0   0  4
+  [16] .rodata           PROGBITS        00446180 046180 02e918 00   A  0   0 16
+  [17] .eh_frame         PROGBITS        00474a98 074a98 000004 00   A  0   0  4
+  [18] .ctors            PROGBITS        00485000 075000 000008 00  WA  0   0  4
+  [19] .dtors            PROGBITS        00485008 075008 000008 00  WA  0   0  4
+  [20] .data             PROGBITS        00485010 075010 0055b0 00  WA  0   0 16
+  [21] .rld_map          PROGBITS        0048a5c0 07a5c0 000004 00  WA  0   0  4
+  [22] .got.plt          PROGBITS        0048a5c4 07a5c4 0001d8 00  WA  0   0  4
+  [23] .got              PROGBITS        0048a7a0 07a7a0 000018 04 WAp  0   0 16
+  [24] .sdata            PROGBITS        0048a7b8 07a7b8 000004 00 WAp  0   0  4
+  [25] .sbss             NOBITS          0048a7bc 07a7bc 00003c 00 WAp  0   0  4
+  [26] .bss              NOBITS          0048a800 07a7bc 140d798 00  WA  0   0 16
+  [27] .comment          PROGBITS        00000000 07a7bc 000045 01  MS  0   0  1
+  [28] .pdr              PROGBITS        00000000 07a804 008320 00      0   0  4
+  [29] .gnu.attributes   GNU_ATTRIBUTES  00000000 082b24 000010 00      0   0  1
+  [30] .mdebug.abi32     PROGBITS        01897f98 082b34 000000 00      0   0  1
+  [31] .shstrtab         STRTAB          00000000 082b34 000102 00      0   0  1
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  D (mbind), p (processor specific)
