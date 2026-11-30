@@ -23,6 +23,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import unit_source as us
+
 ROOT = Path(__file__).resolve().parent.parent
 DECOMP = ROOT / "src" / "decomp"
 EXTRA = ROOT / "src" / "decomp_extra"
@@ -163,15 +166,36 @@ def main(argv: list[str] | None = None) -> int:
         else:
             errors.append(label + (": " + detail if detail else ""))
 
-    # Source/header text
+    # Source/header text: resolve logical source paths through the unit manifest.
+    unit_rows = us.load_units()
+    idx = us.SourceIndex(unit_rows)
     src_text = {}
-    for p in list(DECOMP.glob("*.c")) + list(EXTRA.glob("*.c")):
-        src_text[p] = p.read_text(encoding="utf-8", errors="replace")
+    for row in unit_rows:
+        src_text[ROOT / row.source] = idx.body(row.unit).decode("utf-8", errors="replace")
     code_text = {p: strip_literals(t) for p, t in src_text.items()}
     file_tokens = {p: Counter(IDENT_RE.findall(t)) for p, t in code_text.items()}
     all_tokens: Counter = Counter()
     for c in file_tokens.values():
         all_tokens.update(c)
+
+    expected_counts = {"decomp": 1022, "special": 3, "extra": 8, "extra_alias": 95}
+    counts = Counter(r.kind for r in unit_rows)
+    check("unit manifest rows", len(unit_rows) == 1128, str(len(unit_rows)))
+    check("unit kind counts", dict(counts) == expected_counts, f"{dict(counts)}")
+    clusters = {r.cluster for r in unit_rows}
+    check("cluster count", len(clusters) == 26, str(len(clusters)))
+    check("cluster block coverage", all(
+        set(idx.cluster_units(c)) == {r.unit for r in unit_rows if r.cluster == c}
+        for c in clusters
+    ))
+    lab_path = ROOT / "src" / "lab_alias_map.tsv"
+    lab_rows = [
+        l for l in lab_path.read_text(encoding="utf-8").splitlines()
+        if l and not l.startswith("#")
+    ] if lab_path.is_file() else []
+    check("lab alias map rows", len(lab_rows) == 95, str(len(lab_rows)))
+    stems = [r.object_stem for r in unit_rows if r.object_stem]
+    check("object stems unique", len(stems) == len(set(stems)), str(len(stems)))
     protos = PROTOS.read_text(encoding="utf-8", errors="replace") if PROTOS.is_file() else ""
     globals_rel = GLOBALS_REL.read_text(encoding="utf-8", errors="replace") if GLOBALS_REL.is_file() else ""
     globals_h = GLOBALS.read_text(encoding="utf-8", errors="replace") if GLOBALS.is_file() else ""
@@ -203,10 +227,10 @@ def main(argv: list[str] | None = None) -> int:
         kind, scope, old, new, old_addr, file = r[:6]
         if kind == "func":
             fp = ROOT / file if file else None
-            check(f"{old}: source file exists", bool(fp and fp.is_file()), str(file))
-            if fp and fp.is_file():
-                raw = src_text.get(fp, "")
-                toks = file_tokens.get(fp, Counter())
+            check(f"{old}: source unit exists", bool(fp and fp in src_text), str(file))
+            if fp and fp in src_text:
+                raw = src_text[fp]
+                toks = file_tokens[fp]
                 check(f"{old}: new C name defined in source", re.search(r"\b" + re.escape(new) + r"\s*\(", raw) is not None)
                 check(f"{old}: asm alias present in source", f'__asm__("{old}")' in raw)
                 check(f"{old}: old name absent from source code", toks.get(old, 0) == 0)
@@ -230,7 +254,8 @@ def main(argv: list[str] | None = None) -> int:
             check(f"{old}: old name absent from source code", all_tokens.get(old, 0) == 0)
         elif kind in ("local", "param", "static"):
             fp = ROOT / file if file else None
-            if fp and fp.is_file():
+            check(f"{old}: source unit exists", bool(fp and fp in src_text), str(file))
+            if fp and fp in src_text:
                 toks = file_tokens[fp]
                 check(f"{old}: old local absent in {file}", toks.get(old, 0) == 0)
                 check(f"{old}: new local present in {file}", toks.get(new, 0) > 0)
@@ -255,13 +280,12 @@ def main(argv: list[str] | None = None) -> int:
     secs = parse_readelf_sections(sec_txt)
     defined, funcs, und = parse_symbols(sym_txt)
 
-    # File suffix == defined FUNC
-    for p in sorted(DECOMP.glob("[0-9a-f]*.c")):
-        if p.name in SPECIAL:
+    # Unit symbol == defined FUNC
+    for row in unit_rows:
+        if row.kind != "decomp":
             continue
-        name = p.name.split("_", 1)[1][:-2]
-        check(f"{p.name}: suffix is a defined FUNC", name in funcs)
-        check(f"{p.name}: old ELF symbol defined", name in defined)
+        check(f"{row.unit}: suffix is a defined FUNC", row.symbol in funcs)
+        check(f"{row.unit}: old ELF symbol defined", row.symbol in defined)
 
     # Golden defined / UND invariants
     base_defined = clean_symset(set((args.baseline / "rebuilt_defined.txt").read_text(encoding="utf-8").splitlines()))
@@ -289,8 +313,8 @@ def main(argv: list[str] | None = None) -> int:
                   f"0x{secs[sec][0]:x}/0x{secs[sec][2]:x} vs 0x{base_layout[sec][0]:x}/0x{base_layout[sec][1]:x}")
 
     # Objects
-    expected_objs = {p.stem for p in DECOMP.glob("[0-9a-f]*.c") if p.name not in SPECIAL}
-    expected_objs |= {p.stem for p in (ROOT / "build" / "objs").glob("extra_LAB_*.o")}
+    expected_objs = {r.object_stem for r in unit_rows if r.kind == "decomp"}
+    expected_objs |= {r.object_stem for r in unit_rows if r.kind == "extra"}
     actual_objs = {p.stem for p in (ROOT / "build" / "objs").glob("*.o")}
     check("build/objs has no stale objects", actual_objs == expected_objs,
           f"extra={sorted(actual_objs - expected_objs)[:5]} missing={sorted(expected_objs - actual_objs)[:5]}")

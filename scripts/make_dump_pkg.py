@@ -2,9 +2,9 @@
 """Build the RMDump rootfs-return firmware .encx for MC02.
 
 Payload layout (MC02 update container, 32-byte table + concatenated files):
-    u32 version=1, u32 total_len_after_table,
+    u32 magic=0x899a1bcd, u32 version=1, u32 total_len_after_table,
     u32 update.sh size, u32 file2 (dumper) size, u32 file3 (errno csv) size,
-    3 x u32 zero, then update.sh || dumper || csv
+    2 x u32 zero, then update.sh || dumper || csv
 
 Outer IMAGE_HEADER is taken from the stock MC02 package (keeps format/version/
 hardware_code), with size, plaintext digest and CRC refreshed by pack_encx.py.
@@ -73,7 +73,7 @@ def template_header(template: Path) -> bytes:
 
 def build_payload(script: bytes, dumper: bytes, csv: bytes) -> bytes:
     body = script + dumper + csv
-    table = struct.pack(">8I", 1, len(body), len(script), len(dumper), len(csv), 0, 0, 0)
+    table = struct.pack(">8I", 0x899A1BCD, 1, len(body), len(script), len(dumper), len(csv), 0, 0)
     assert len(table) == 32
     return table + body
 

@@ -2,9 +2,12 @@
 
 ## Scope
 
-Rename meaningless Ghidra identifiers in the **compiled** tree only:
-`src/decomp/*.c` and `src/decomp_extra/*.c`. `src/decomp2` is a read-only raw Ghidra
-reference; use it to recover original `local_XX` offsets but never edit it.
+Rename meaningless Ghidra identifiers in the **compiled** tree only. The original
+per-function units now live inside `src/decomp/cluster_NN_*.c` and
+`src/decomp_extra/cluster_extra_units.c`; edit a unit only through
+`scripts/unit_source.py` (or `apply_renames.py`), never by globbing container files.
+`src/decomp2_ghidra.tar.gz` is the archived raw Ghidra reference; extract it to
+recover original `local_XX` offsets but never edit it in the live tree.
 
 ## Convention
 
@@ -38,10 +41,12 @@ reference; use it to recover original `local_XX` offsets but never edit it.
 
 ## Function rename mechanism (layout-preserving)
 
-Function renames keep the old Ghidra ELF symbol and file suffix; only the C identifier changes:
+Function renames keep the old Ghidra ELF symbol and unit suffix; only the C identifier changes.
+The unit still has a logical source path such as
+`src/decomp/0043e284_FUN_0043e284.c` (its block lives in the `pro_cmd` container):
 
 ```c
-/* src/decomp/0043e284_FUN_0043e284.c */
+/* 0043e284 FUN_0043e284 */
 void pro_cmd_publish_0x0080(undefined4 param_1) __asm__("FUN_0043e284");
 void pro_cmd_publish_0x0080(undefined4 param_1) { ... }
 ```
@@ -54,12 +59,15 @@ int pro_cmd_publish_0x0080() __asm__("FUN_0043e284");
 #endif
 ```
 
-This keeps `relocate_blobs.py`'s `filename==symbol` invariant, `.dynstr`/section layout, and all
-hardcoded golden addresses unchanged. Do **not** rename the file. Do **not** add a new-name
-`OWN_` guard; `-DOWN_<file-suffix>` must suppress the prototype in the defining TU.
+This keeps `.dynstr`/section layout, object names, link order, and all hardcoded golden
+addresses unchanged. The build extracts the unit to
+`build/unit_src/<unit>.c`, so `-DOWN_<file-suffix>` and the original `try_compile*.sh`
+behavior are unchanged. Do **not** rename the unit/symbol. Do **not** add a new-name
+`OWN_` guard.
 
-Batch 0 (the 70 one-line command publishers and their `g_pro_cmd_publisher_*` macros) is already
-applied in this mode.
+`relocate_blobs.py` now reads the unit/symbol pairs from `src/merge_units.tsv` instead of
+source filenames; `rename_check.py` resolves rename-map `file` paths through
+`scripts/unit_source.py`.
 
 ## Rename map
 
@@ -79,27 +87,41 @@ Apply with:
 python3 -I scripts/apply_renames.py --asm-aliases [--dry-run|--validate-only]
 ```
 
-For Wave 2 file-local edits, agents edit their own files directly; the orchestrator runs the
-gate wrapper.
+`--validate-only` is intended for a **not-yet-applied** map. Once the map has been
+applied, its `new_name` identifiers are present in the source, so running validation
+again on the same map reports self-collisions by design.
+
+For unit-local edits, use `scripts/unit_source.py::replace_unit` (see `docs/CLUSTERS.md`); the
+rename map's `file` column is the original logical source path and is resolved to the unit block.
+The orchestrator runs the gate wrapper.
 
 ## Gates
 
 ```
-bash scripts/rename_batch.sh            # clean build + compile/reloc/ABI/rename checks
-bash scripts/rename_batch.sh --qemu     # also run qemu smoke
+bash scripts/rename_batch.sh                       # clean build + compile/reloc/ABI/rename checks
+bash scripts/rename_batch.sh --qemu                # also run qemu smoke
+bash scripts/rename_batch.sh --qemu --require-merged  # final merged-tree gate
 ```
 
+`--require-merged` additionally checks: `src/decomp2` absent, the raw archive present, no
+original `<addr>_*.c` files, `file_count_gate.py --max 200`, and frozen `include/*.h`
+sha256.
+
 `scripts/rename_check.py` enforces: map applied, asm aliases/prototype guards, global macro RHS
-unchanged, file suffix==defined FUNC, golden defined/UND invariant, `.dynstr`/section layout
-unchanged, object `.text`/`.rodata`/`.data` hashes unchanged, and no stale `build/objs`.
+unchanged, unit suffix==defined FUNC, golden defined/UND invariant, `.dynstr`/section layout
+unchanged, object `.text`/`.rodata`/`.data` hashes unchanged, no stale `build/objs`, 1128-unit
+manifest coverage, 95 alias rows, and cluster-block coverage.
 
 A codegen hash difference is a bug, not an expected layout shift: the layout-preserving mode must
 produce byte-identical object sections.
 
 ## Current status (2026-12-01)
 
-All three waves are applied: 286 function renames, 1160 global macro renames, 2977 local/static,
-1408 parameter, and 681 file-local constant entries; see `src/rename_map.tsv` and
-`build/rename_batches/FINAL_STATUS.md`. The final gate is `bash scripts/rename_batch.sh --qemu`
-(1022/1022 compile, 0 reloc rejects, ABI 7/0/16, 18217 rename checks, SMOKE OK). Shared protocol
-constant proposals remain in `build/rename_batches/wave1_constants.tsv` for a later opt-in pass.
+All three rename waves are applied: 286 function renames, 1160 global macro renames, 2977
+local/static, 1408 parameter, and 681 file-local constant entries; see `src/rename_map.tsv` and
+`build/rename_batches/FINAL_STATUS.md`. The cluster merge is also complete: 25 decomp containers +
+1 extras container, 1128 units, `src/decomp2_ghidra.tar.gz`, 95 maintained files. The final gate is
+`bash scripts/rename_batch.sh --qemu --require-merged` → 22609 rename checks passed / 0 failed,
+all 1030 object section hashes baseline-equal, qemu SMOKE OK.
+Shared protocol constant proposals remain in
+`build/rename_batches/wave1_constants.tsv` for a later opt-in pass.

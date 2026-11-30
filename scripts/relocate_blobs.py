@@ -53,16 +53,26 @@ def main():
             try: funcs.append((int(p[0],16),int(p[1],16),p[4]))
             except Exception: pass
     funcs.sort()
-    # Decompiled source files define the authoritative function boundaries;
-    # Ghidra's exported FUNC sizes miss re-created labels, so prefer these.
+    # Clustered unit manifest defines the authoritative function boundaries;
+    # include the 3 specials (_init/__start/_fini) exactly as the old source
+    # filename scan did, otherwise code-offset relocation can shift.
     dstart=[]; dmap={}
-    for f in sorted((ROOT/'src/decomp').glob('[0-9a-f]*.c')):
-        m=re.match(r'([0-9a-f]{8})_(.+)\.c$', f.name)
-        if not m: continue
-        ga=int(m.group(1),16); name=m.group(2)
-        if name in nm:
-            dstart.append(ga); dmap[ga]=nm[name]
+    manifest=ROOT/'src/merge_units.tsv'
+    if not manifest.is_file():
+        raise SystemExit(f"missing {manifest}")
+    for line in manifest.read_text().splitlines():
+        if not line or line.startswith('#'):
+            continue
+        p=line.split('\t')
+        if len(p)<6 or p[0] not in ('decomp','special'):
+            continue
+        ga=int(p[4],16); name=p[5]
+        if name not in nm:
+            raise SystemExit(f"merge_units: {p[1]} symbol {name!r} not defined in {elf}")
+        dstart.append(ga); dmap[ga]=nm[name]
     dstart.sort()
+    if len(dmap) != 1025:
+        raise SystemExit(f"merge_units: expected 1025 decomp/special boundaries, got {len(dmap)}")
     code_map={}
     for name,oldaddr in old.items():
         if name in nm: code_map[oldaddr]=nm[name]

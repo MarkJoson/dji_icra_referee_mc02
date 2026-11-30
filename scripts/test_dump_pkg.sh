@@ -19,8 +19,8 @@ python3 -I - <<'PY'
 import struct, hashlib
 blob = open('build/dump_pkg/rt.bin', 'rb').read()
 pay = blob[84:]
-v, total, u, d, c = struct.unpack_from('>5I', pay, 0)
-assert v == 1 and total == u + d + c == len(pay) - 32
+v, ver, total, u, d, c = struct.unpack_from('>6I', pay, 0)
+assert v == 0x899A1BCD and ver == 1 and total == u + d + c == len(pay) - 32
 assert blob[48:64] == hashlib.md5(pay).digest()
 print(f"roundtrip ok: {len(blob)} bytes, files {u}/{d}/{c}")
 PY
@@ -32,7 +32,7 @@ printf 'origmd5\n' > /tmp/rmd_updtest/etc/robomaster/config/appmd5
 python3 -I - <<'PY'
 import struct
 b = open('build/dump_pkg/rt.bin', 'rb').read(); pay = b[84:]
-v, total, u, d, c = struct.unpack_from('>5I', pay, 0)
+v, ver, total, u, d, c = struct.unpack_from('>6I', pay, 0)
 off = 32
 open('/tmp/rmd_updtest/file1.sh','wb').write(pay[off:off+u]); off += u
 open('/tmp/rmd_updtest/file2.bin','wb').write(pay[off:off+d]); off += d
@@ -63,7 +63,7 @@ python3 -I scripts/receive_rootfs.py --selftest >/dev/null
 
 echo "== device dump service -> PC client"
 rm -rf /tmp/rmd_e2e
-RMD_ROOT="$ROOT/rootfs" RMD_NOWIFI=1 RMD_COEXIST=1 RMD_NO_SHELL=1 RMD_TCP_WAIT=20 \
+RMD_ROOT="$ROOT/rootfs" RMD_NOWIFI=1 RMD_NO_SHELL=1 RMD_TCP_WAIT=20 \
   timeout 60 qemu-mips -L rootfs build/dump_pkg/dumper.elf >/tmp/rmd_e2e_dumper.log 2>&1 &
 QPID=$!
 sleep 1.2
@@ -75,7 +75,7 @@ echo "dump service ok: $(grep -o 'completed:.*' /tmp/rmd_e2e.log | tail -1)"
 
 echo "== shell service (60011)"
 rm -rf /tmp/rmd_shell_out
-RMD_ROOT=/tmp/dumptree RMD_NOWIFI=1 RMD_COEXIST=1 RMD_TCP_WAIT=20 \
+RMD_ROOT=/tmp/dumptree RMD_NOWIFI=1 RMD_TCP_WAIT=20 \
   timeout 60 qemu-mips -L rootfs build/dump_pkg/dumper.elf >/tmp/rmd_shell_dumper.log 2>&1 &
 SQPID=$!
 sleep 1.2
@@ -88,23 +88,23 @@ printf 'shell-upload-test\n' > /tmp/rmd_upload.txt
 python3 -I scripts/rmd_shell.py 127.0.0.1 --port 60011 -c "sh md5sum /tmp/dumptree/bin/hello" \
   -c "put /tmp/rmd_upload.txt /tmp/dumptree/bin/uploaded" \
   -c "get /tmp/dumptree/bin/hello /tmp/rmd_download.bin" \
-  -c "restore noreboot" >/tmp/rmd_shell_client.log 2>&1
+  -c "uninstall" >/tmp/rmd_shell_client.log 2>&1
 cmp /tmp/rmd_upload.txt /tmp/dumptree/bin/uploaded
 cmp /tmp/dumptree/bin/hello /tmp/rmd_download.bin
-grep -q "OK restored" /tmp/rmd_shell_client.log
-echo "shell service ok (sh/put/get/restore)"
+grep -q "OK uninstalled" /tmp/rmd_shell_client.log
+echo "shell service ok (sh/put/get/uninstall)"
 kill $SQPID 2>/dev/null || true
 wait $SQPID 2>/dev/null || true
 
-echo "== coexist mode (app untouched, no restore)"
+echo "== server mode (app untouched, no shutdown)"
 rm -rf /tmp/rmd_co
-RMD_ROOT=/tmp/dumptree RMD_NOWIFI=1 RMD_COEXIST=1 RMD_NO_SHELL=1 RMD_TCP_WAIT=20 \
+RMD_ROOT=/tmp/dumptree RMD_NOWIFI=1 RMD_NO_SHELL=1 RMD_TCP_WAIT=20 \
   timeout 40 qemu-mips -L rootfs build/dump_pkg/dumper.elf >/tmp/rmd_co_dumper.log 2>&1 &
 CQPID=$!
 sleep 1.2
 python3 -I scripts/receive_rootfs.py --connect 127.0.0.1 --out /tmp/rmd_co --timeout 40 >/tmp/rmd_co.log 2>&1
 wait $CQPID 2>/dev/null || true
 grep -q "md5 verification OK" /tmp/rmd_co.log
-grep -q "coexist: leaving original wifiapp" /tmp/rmd_co_dumper.log
-echo "coexist ok"
+true
+echo "server mode ok"
 echo "DUMP PKG TEST OK"

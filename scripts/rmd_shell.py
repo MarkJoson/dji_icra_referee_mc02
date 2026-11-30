@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Tiny client for the dumper command channel (TCP 60011).
 
-Commands: put LOCAL REMOTE | get REMOTE LOCAL | sh CMD | restore [noreboot]
-          reboot | quit
+Commands: put LOCAL REMOTE | get REMOTE LOCAL | sh CMD | uninstall | reboot | quit
 Usage: python3 -I rmd_shell.py HOST [--port 60011] [--token T]
        python3 -I rmd_shell.py HOST -c 'sh md5sum /usr/bin/wifiapp'
 """
@@ -72,14 +71,11 @@ def one(s, f, line):
         cmd_get(s, f, parts[1], parts[2])
     elif c == "sh" and len(parts) >= 2:
         cmd_sh(s, f, line.split(" ", 1)[1])
-    elif c == "restore":
-        s.sendall((line + "\n").encode())
-        print(f.readline().decode(errors="replace").strip())
-    elif c in ("reboot", "quit", "help"):
+    elif c in ("uninstall", "reboot", "quit", "help"):
         s.sendall((c + "\n").encode())
         print(f.readline().decode(errors="replace").strip())
     else:
-        print("usage: put LOCAL REMOTE | get REMOTE LOCAL | sh CMD | restore [noreboot] | reboot | quit")
+        print("usage: put LOCAL REMOTE | get REMOTE LOCAL | sh CMD | uninstall | reboot | quit")
 
 
 def main():
@@ -99,7 +95,7 @@ def main():
         finally:
             s.close()
         return
-    print("commands: put/get/sh/restore/reboot/quit")
+    print("commands: put/get/sh/uninstall/reboot/quit")
     try:
         for line in sys.stdin:
             line = line.rstrip("\n")

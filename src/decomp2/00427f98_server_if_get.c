@@ -1,9 +1,0 @@
-/* 00427f98 server_if_get */
-
-undefined4 server_if_get(void)
-
-{
-  return DAT_004916cc;
-}
-
-

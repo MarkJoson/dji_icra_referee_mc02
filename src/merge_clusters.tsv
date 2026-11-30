@@ -1,0 +1,26 @@
+# order	cluster	pattern	fallback_lo	fallback_hi
+1	boot_main	^(main$|_init$|__start$|_fini$)
+2	pro_cmd	^pro_cmd_
+3	protocol_core	^(protocol_|tiny_protocol|pack_|route)
+4	event_fifo	^(fifo_s_|event_|stimer_)
+5	ui_pages	^(ui_|Ui|UI_|menu_|language_|Common|key_|gui_)
+6	ui_render	^(oled_|buffer_|scroll_|light_|led_|display)
+7	comm	^(com_|svrsock_|ipc_|wifi_|WIFI_|camera_)
+8	sysparam	^(sysparam_|param_|thread_|module_|mon_|server_)
+9	game_state	^(GameState_|RobotState_|game_|hp_|robot_|RobotCfgTab_)
+10	power_shooter	^(Power|power_|Shooter_|ntp_)
+11	armor_ir	^(armor_|IR_|ir_)
+12	atcab	^atcab_
+13	atcah_atsha	^(atcah_|atcac_|atsha204a_|ATSHA_)
+14	crypto_algo	^(AES_|tea_|sw_sha|SHA|crc|md5|verify_crc|append_crc)
+15	autotest	^(autotest|req_|case_|obse_|send_autotest|check_auto_test|add_case|rm_autotest)
+16	heap_mem	^(heap_|mem|Mem|file_|fs_|fix_system)
+17	err_log	^(err_|log_|debug_log|coredump|printd|dump_)
+18	gpio_key	^(gpio_|adc_|pwm_)
+19	time	^(time_|timer_|sleepus|get_timediff|systemtime|sys_tick)
+20	misc_0		0x411000	0x419fff
+21	misc_1		0x41a000	0x422fff
+22	misc_2		0x423000	0x42bfff
+23	misc_3		0x42c000	0x434fff
+24	misc_4		0x435000	0x43dfff
+25	misc_5		0x43e000	0x446fff

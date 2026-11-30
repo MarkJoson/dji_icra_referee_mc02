@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
-import re, pathlib
+"""Legacy address-macro generator (pre-rename); see docs/CLUSTERS.md."""
+import re, pathlib, sys
 root=pathlib.Path(__file__).resolve().parent.parent
-texts=[f.read_text(errors='replace') for f in list((root/'src/decomp').glob('*.c'))+list((root/'src/decomp_extra').glob('*.c'))]
+if "--legacy" not in sys.argv and (root/'src/merge_units.tsv').is_file():
+    raise SystemExit("gen_globals_rel.py is legacy: headers are frozen after the rename; use --legacy only for archaeology")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import unit_source as us
+rows=us.load_units()
+idx=us.SourceIndex(rows)
+texts=[text for _row,text in idx.iter_texts()]
 pat=re.compile(r'\b((?:DAT|UNK|PTR|_DAT|s)_[A-Za-z0-9_]*?_?([0-9a-fA-F]{5,8}))\b')
 tokens={}
 objsize={}

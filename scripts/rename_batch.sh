@@ -5,11 +5,13 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 QEMU=0
 SKIP_OBJECTS=0
+REQUIRE_MERGED=0
 for a in "$@"; do
   case "$a" in
     --qemu) QEMU=1 ;;
     --skip-objects) SKIP_OBJECTS=1 ;;
-    *) echo "usage: $0 [--qemu] [--skip-objects]" >&2; exit 2 ;;
+    --require-merged) REQUIRE_MERGED=1 ;;
+    *) echo "usage: $0 [--qemu] [--skip-objects] [--require-merged]" >&2; exit 2 ;;
   esac
 done
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
@@ -48,8 +50,16 @@ else
   python3 -I scripts/rename_check.py || fail "rename_check failed"
 fi
 
+if [ "$REQUIRE_MERGED" = 1 ]; then
+  echo "== merged-tree checks =="
+  [ ! -d src/decomp2 ] || fail "src/decomp2 still present"
+  [ -f src/decomp2_ghidra.tar.gz ] || fail "src/decomp2_ghidra.tar.gz missing"
+  python3 -I scripts/file_count_gate.py --max 200 || fail "file_count_gate failed"
+  sha256sum -c build/merge_baseline/headers.sha256 >/dev/null || fail "frozen header hash mismatch"
+fi
+
 if [ "$QEMU" = 1 ]; then
-  echo "== qemu smoke =="
+  echo "== qemu smoke ==="
   timeout 120 bash scripts/qemu_smoke.sh || fail "qemu_smoke failed"
 fi
 

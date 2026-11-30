@@ -8,6 +8,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import unit_source as us
+
 ROOT = Path(__file__).resolve().parent.parent
 PATTERNS = {
     "param": re.compile(r"\bparam_[0-9]+\b"),
@@ -58,13 +61,15 @@ def main(argv: list[str] | None = None) -> int:
     counts = Counter()
     per_file = Counter()
     samples = {}
-    for p in sorted(list((ROOT / "src" / "decomp").glob("*.c")) + list((ROOT / "src" / "decomp_extra").glob("*.c"))):
-        text = strip_literals(p.read_text(encoding="utf-8", errors="replace"))
+    rows = us.load_units()
+    idx = us.SourceIndex(rows)
+    for row, text in idx.iter_texts():
+        text = strip_literals(text)
         for name, pat in PATTERNS.items():
             for m in pat.finditer(text):
                 counts[name] += 1
-                per_file[str(p.relative_to(ROOT))] += 1
-                samples.setdefault(name, []).append((p.name, m.group(0)))
+                per_file[row.source] += 1
+                samples.setdefault(name, []).append((row.unit, m.group(0)))
     print("residual counts:")
     for name in PATTERNS:
         print(f"  {name:12s} {counts[name]}")

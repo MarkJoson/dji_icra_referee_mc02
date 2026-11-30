@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """RMD1 rootfs receiver.
 
-Client mode by default: connects to the device dump service (192.168.1.50:60010,
-AUTH/TOKEN), receives a rootfs dump, rebuilds it
+Connects to the device dump service (192.168.1.50:60010, AUTH/TOKEN), receives
+a rootfs dump, rebuilds it
 under ``rootfs_dump/<timestamp>/``, records an MD5 manifest, packs the dump
 into a ``.tar.gz`` archive, verifies every file's MD5 against the manifest,
-and exits with status 0 only if the rebuild verified.  Legacy server mode is
-available with ``--listen``; ``--stdin`` reads a serial capture.
+and exits with status 0 only if the rebuild verified.
 
 Wire format (unsigned integers, big-endian)::
 
@@ -798,57 +797,6 @@ def fetch_from_device(host: str, port: int, token: str, out_base: str,
             return receive_stream(reader, out_base)
 
 
-def serve(host: str, port: int, out_base: str, timeout: float) -> dict:
-    if not 0 <= port <= 65535:
-        raise ReceiveError(f"invalid port: {port}")
-
-    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    try:
-        try:
-            server.bind((host, port))
-            server.listen(1)
-        except OSError as exc:
-            raise ReceiveError(
-                f"cannot listen on {host}:{port}: {exc}"
-            ) from exc
-
-        if timeout and timeout > 0:
-            server.settimeout(timeout)
-        print(
-            f"[recv] listening on {host}:{port} "
-            f"(output base: {os.path.abspath(out_base)})",
-            flush=True,
-        )
-
-        try:
-            connection, peer = server.accept()
-        except (TimeoutError, socket.timeout) as exc:
-            raise ReceiveError(
-                f"no client connected within {timeout:g}s"
-            ) from exc
-        except OSError as exc:
-            raise ReceiveError(f"accept failed: {exc}") from exc
-
-        print(
-            f"[recv] client connected from {peer[0]}:{peer[1]}",
-            flush=True,
-        )
-        with connection:
-            if timeout and timeout > 0:
-                connection.settimeout(timeout)
-            try:
-                reader = connection.makefile("rb")
-            except OSError as exc:
-                raise ReceiveError(
-                    f"cannot create socket reader: {exc}"
-                ) from exc
-            with reader:
-                return receive_stream(reader, out_base)
-    finally:
-        server.close()
-
-
 # ---------------------------------------------------------------------------
 # Self test
 # ---------------------------------------------------------------------------
@@ -1190,28 +1138,16 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument(
-        "--connect",
-        nargs="?", const="192.168.1.50", default=None,
-        help="device address (client mode, default when neither --listen/--stdin)",
-    )
-    parser.add_argument(
-        "--listen",
-        action="store_true",
-        help="legacy server mode: listen instead of connecting to the device",
+        "--connect", default="192.168.1.50", help="device address"
     )
     parser.add_argument(
         "--token", default="rmdump-shell", help="dump service token"
     )
     parser.add_argument(
-        "--host",
-        default=DEFAULT_HOST,
-        help=f"listen address (default: {DEFAULT_HOST})",
-    )
-    parser.add_argument(
         "--port",
         type=int,
         default=DEFAULT_PORT,
-        help=f"listen port (default: {DEFAULT_PORT})",
+        help=f"device port (default: {DEFAULT_PORT})",
     )
     parser.add_argument(
         "--out",
@@ -1226,11 +1162,6 @@ def build_parser() -> argparse.ArgumentParser:
             "socket timeout in seconds; 0 disables it "
             f"(default: {DEFAULT_TIMEOUT:g})"
         ),
-    )
-    parser.add_argument(
-        "--stdin",
-        action="store_true",
-        help="read the stream from stdin instead of listening (serial fallback)",
     )
     parser.add_argument(
         "--selftest",
@@ -1257,14 +1188,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     try:
-        if args.stdin:
-            result = receive_stream(sys.stdin.buffer, args.out)
-        elif args.listen:
-            result = serve(args.host, args.port, args.out, args.timeout)
-        else:
-            host = args.connect or "192.168.1.50"
-            result = fetch_from_device(host, args.port, args.token,
-                                       args.out, args.timeout)
+        result = fetch_from_device(args.connect, args.port, args.token,
+                                   args.out, args.timeout)
     except KeyboardInterrupt:
         print("[recv] interrupted", file=sys.stderr, flush=True)
         return 130

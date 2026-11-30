@@ -1,6 +1,6 @@
-/* MC02 rootfs dumper, device-side server model: listen on :60010
- * (AUTH/TOKEN -> RMD1) and :60011 (shell) on the known device address; the
- * PC connects to the device.  Coexist mode leaves wifiapp/app running.
+/* MC02 rootfs dumper, device-side server: listen on :60010 (AUTH/TOKEN ->
+ * RMD1) and :60011 (shell); the PC connects to the known device address.
+ * The original wifiapp/app keeps running the whole time.
  *
  * Wire: "RMD1" + records (u16 pathlen, u16 mode, u32 size, path, data) + "END".
  * For S_IFCHR/S_IFBLK the data is one u32 rdev in new_encode_dev layout.
@@ -22,7 +22,6 @@
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/wait.h>
-#include <termios.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -81,7 +80,7 @@ static int net_ok(void)
 static int wifi_up(void)
 {
     const char *ssid = getenv("RMD_SSID") ? getenv("RMD_SSID") : "RMDump";
-    const char *psk = getenv("RMD_PSK") ? getenv("RMD_PSK") : "rmdump12345678";
+    const char *psk = getenv("RMD_PSK") ? getenv("RMD_PSK") : "12345678";
     run("killall -q wpa_supplicant; killall -q udhcpc; ifconfig wlan0 down");
     run("rmmod ath9k; rmmod ath9k_common; rmmod ath9k_hw; rmmod ath; "
         "rmmod mac80211; rmmod cfg80211");
@@ -272,25 +271,22 @@ static int line_out(int fd, const char *fmt, ...)
     return write_full(fd, b, (size_t)n);
 }
 
-static int restore_done;
-static int coexist;
-static void restore(void);
+
 
 /* Shell service on TCP 60011.  Line protocol:
  *   TOKEN <tok>                      (TCP only, first line)
  *   sh <command>                     run via popen, output + "DONE <rc>"
  *   put <abs-path> <size>            then raw bytes, answer OK/ERR
  *   get <abs-path>                   answer "OK <size>" + raw or ERR
- *   restore [noreboot]               put the original wifiapp back
  *   reboot
  *   quit
- * Idle timeout (TCP) and EOF trigger the same safety restore.
+ * Idle timeout and EOF end the shell.
  */
-static int shell_run(int fd, int serial, int idle_sec)
+static int shell_run(int fd, int idle_sec)
 {
     char line[1024];
     const char *tok = getenv("RMD_TOKEN") ? getenv("RMD_TOKEN") : "rmdump-shell";
-    if (!serial) {
+    {
         line_out(fd, "AUTH\n");
         int n = 0;
         while (n < (int)sizeof line - 1) {
@@ -309,7 +305,7 @@ static int shell_run(int fd, int serial, int idle_sec)
     for (;;) {
         int got = 0, n = 0;
         for (;;) {
-            if (!serial && idle_sec > 0) {
+            if (idle_sec > 0) {
                 fd_set r;
                 FD_ZERO(&r);
                 FD_SET(fd, &r);
@@ -390,25 +386,17 @@ static int shell_run(int fd, int serial, int idle_sec)
             while ((r = read(in, b, sizeof b)) > 0)
                 write_full(fd, b, (size_t)r);
             close(in);
-        } else if (!strcmp(line, "restore") || !strncmp(line, "restore ", 8)) {
-            restore();
-            restore_done = 1;
-            line_out(fd, "OK restored\n");
-            run("sync");
-            if (strncmp(line, "restore n", 9) && !getenv("RMD_NO_REBOOT"))
-                run("reboot");
         } else if (!strcmp(line, "uninstall")) {
             run("rm -f /usr/bin/rmdump");
             run("if [ -f /etc/init.d/S99rmdump ]; then rm -f /etc/init.d/S99rmdump; fi");
             run("if [ -f /etc/rc.local ]; then sed -i '/rmdump/d' /etc/rc.local; fi");
-            restore_done = 1;
             line_out(fd, "OK uninstalled\n");
         } else if (!strcmp(line, "reboot")) {
             line_out(fd, "OK rebooting\n");
             run("sync");
             run("reboot");
         } else if (!strcmp(line, "help")) {
-            line_out(fd, "sh|put|get|restore [noreboot]|uninstall|reboot|quit\n");
+            line_out(fd, "sh|put|get|uninstall|reboot|quit\n");
         } else {
             line_out(fd, "ERR unknown\n");
         }
@@ -436,7 +424,7 @@ static int shell_server(int port)
         fd_set r;
         FD_ZERO(&r);
         FD_SET(s, &r);
-        struct timeval tv = {coexist ? 300 : 120, 0};
+        struct timeval tv = {180, 0};
         int sr = select(s + 1, &r, NULL, NULL, &tv);
         if (sr == 0) {
             logmsg("no shell client, restoring");
@@ -449,7 +437,7 @@ static int shell_server(int port)
         if (c < 0)
             continue;
         logmsg("shell client connected");
-        int idle = shell_run(c, 0, coexist ? 300 : 600);
+        int idle = shell_run(c, 300);
         close(c);
         logmsg("shell client gone");
         if (idle) {
@@ -538,43 +526,19 @@ static int dump_server(int port, int wait_sec)
     return 0;
 }
 
-static void restore(void)
-{
-    if (getenv("RMD_SKIP_RESTORE"))
-        return;
-    if (access("/tmp/wifiapp.orig", R_OK)) {
-        logmsg("no /tmp/wifiapp.orig backup, leaving current app");
-        return;
-    }
-    run("cp /tmp/wifiapp.orig /usr/bin/wifiapp && chmod +x /usr/bin/wifiapp");
-    if (!access("/tmp/wifiapp.orig.md5", R_OK))
-        run("cp /tmp/wifiapp.orig.md5 /etc/robomaster/config/appmd5");
-    else
-        run("md5sum /usr/bin/wifiapp | awk '{print $1}' > /etc/robomaster/config/appmd5");
-    run("sync");
-    logmsg("original wifiapp restored");
-    if (!getenv("RMD_NO_REBOOT")) {
-        logmsg("rebooting");
-        run("reboot");
-    }
-}
-
 int main(void)
 {
     logf = fopen("/tmp/rmd.log", "w");
-    coexist = getenv("RMD_COEXIST") != NULL;
-    logmsg("RMDump dumper start%s", coexist ? " (coexist)" : "");
+    logmsg("RMDump dumper start");
     if (getenv("RMD_MAX_FILE"))
         file_cap = (unsigned)strtoul(getenv("RMD_MAX_FILE"), NULL, 0);
     if (getenv("RMD_MAX_TOTAL"))
         total_cap = (unsigned)strtoul(getenv("RMD_MAX_TOTAL"), NULL, 0);
     if (!getenv("RMD_NOWIFI")) {
-        if (!(coexist && net_ok())) {
-            if (wifi_up())
-                logmsg("wifi setup not ready, will still try direct connect");
-        } else {
-            logmsg("existing wifi link OK, keep wpa/app untouched");
-        }
+        if (net_ok())
+            logmsg("wlan0 has an address, keep wpa/app untouched");
+        else if (wifi_up())
+            logmsg("wifi setup not ready, still listening");
     }
     int wait_sec = getenv("RMD_TCP_WAIT") ? atoi(getenv("RMD_TCP_WAIT")) : 180;
     for (;;) {
@@ -592,11 +556,6 @@ int main(void)
     if (!getenv("RMD_NO_SHELL")) {
         if (shell_server(60011) != 0)
             logmsg("shell server failed");
-    }
-    if (!coexist) {
-        restore();
-    } else {
-        logmsg("coexist: leaving original wifiapp untouched");
     }
     logmsg("RMDump dumper done");
     return 0;

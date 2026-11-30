@@ -24,6 +24,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import unit_source as us
+
 ROOT = Path(__file__).resolve().parent.parent
 DECOMP = ROOT / "src" / "decomp"
 EXTRA = ROOT / "src" / "decomp_extra"
@@ -33,6 +36,46 @@ GLOBALS = INCLUDE / "ghidra_globals.h"
 GLOBALS_REL = INCLUDE / "ghidra_globals_rel.h"
 BANLIST = ROOT / "build" / "rename_baseline" / "banlist.txt"
 SYMBOLS = ROOT / "src" / "symbols.tsv"
+
+_INDEX = None
+
+
+def unit_index() -> us.SourceIndex:
+    global _INDEX
+    if _INDEX is None:
+        _INDEX = us.SourceIndex(us.load_units())
+    return _INDEX
+
+
+def source_exists(path: Path) -> bool:
+    if us.MAP.is_file():
+        try:
+            unit_index().by_unit[Path(path).stem]
+            return True
+        except KeyError:
+            pass
+    return Path(path).is_file()
+
+
+def read_text_any(path: Path) -> str:
+    if us.MAP.is_file():
+        try:
+            return unit_index().text_for(path)
+        except KeyError:
+            pass
+    return Path(path).read_text(encoding="utf-8", errors="replace")
+
+
+def write_text_any(path: Path, text: str) -> None:
+    if us.MAP.is_file():
+        try:
+            unit_index().by_unit[Path(path).stem]
+            unit_index().replace_unit(Path(path).stem, text.encode("utf-8"))
+            return
+        except KeyError:
+            pass
+    Path(path).write_text(text, encoding="utf-8")
+
 
 C_KEYWORDS = set("""auto break case char const continue default do double else enum extern float
 for goto if inline int long register restrict return short signed sizeof static struct switch
@@ -93,6 +136,8 @@ def load_banlist() -> set[str]:
 
 
 def source_files() -> list[Path]:
+    if us.MAP.is_file():
+        return sorted(ROOT / r.source for r in us.load_units())
     return sorted([p for p in DECOMP.glob("[0-9a-f]*.c")] + list(EXTRA.glob("*.c")))
 
 
@@ -111,7 +156,7 @@ def identifier_set(paths: list[Path]) -> set[str]:
     names: set[str] = set()
     for p in paths:
         try:
-            text = p.read_text(encoding="utf-8", errors="replace")
+            text = read_text_any(p)
         except OSError:
             continue
         names.update(IDENT_RE.findall(strip_literals(text)))
@@ -218,22 +263,22 @@ def find_function_span(text: str, name: str) -> tuple[int, int] | None:
 
 
 def apply_function_scope(path: Path, scope: str, repl: dict[str, str], dry_run: bool = False) -> int:
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = read_text_any(path)
     span = find_function_span(text, scope)
     if span is None:
         return 0
     start, end = span
     body, n = replace_code_tokens(text[start:end], repl)
     if n and not dry_run:
-        path.write_text(text[:start] + body + text[end:], encoding="utf-8")
+        write_text_any(path, text[:start] + body + text[end:])
     return n
 
 
 def apply_file_scope(path: Path, repl: dict[str, str], dry_run: bool = False) -> int:
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = read_text_any(path)
     new_text, n = replace_code_tokens(text, repl)
     if n and not dry_run:
-        path.write_text(new_text, encoding="utf-8")
+        write_text_any(path, new_text)
     return n
 
 
@@ -336,12 +381,12 @@ def rename_global_headers(entries: list[Rename]) -> tuple[int, list[str]]:
 
 
 def update_file_header(path: Path, old: str, new: str, _addr: str = "") -> None:
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = read_text_any(path)
     # First line is usually: /* 0043e284 FUN_0043e284 */
     m = re.match(r"^\s*/\*\s*([0-9a-fA-F]+)\s+" + re.escape(old) + r"\s*\*/\s*$", text, re.M)
     if m:
         text = text[:m.start()] + f"/* {m.group(1)} {new} (was {old}) */" + text[m.end():]
-        path.write_text(text, encoding="utf-8")
+        write_text_any(path, text)
 
 
 def validate(rows: list[Rename], ban: set[str], all_ids: set[str],
@@ -374,11 +419,11 @@ def validate(rows: list[Rename], ban: set[str], all_ids: set[str],
             if r.old in NO_PROTO_FUNCS and r.status.upper() != "FORCE":
                 errors.append(f"{r.old}: no prototype; keep DO_NOT_RENAME unless status=FORCE")
             f = ROOT / r.file if r.file else None
-            if f is None or not f.is_file():
+            if f is None or not source_exists(f):
                 # Derive from old_addr if needed.
                 if r.old_addr:
                     cand = DECOMP / f"{int(r.old_addr, 16):08x}_{r.old}.c"
-                    f = cand if cand.is_file() else None
+                    f = cand if source_exists(cand) else None
             if f is None:
                 errors.append(f"{r.old}: source file not found ({r.file})")
             elif not asm_aliases:
@@ -448,16 +493,16 @@ def main(argv: list[str] | None = None) -> int:
     source_repl = {r.old: r.new for r in funcs + globals_}
     if source_repl:
         for p in files:
-            text = p.read_text(encoding="utf-8", errors="replace")
+            text = read_text_any(p)
             new_text, n = replace_code_tokens(text, source_repl)
             if n:
                 if not args.dry_run:
-                    p.write_text(new_text, encoding="utf-8")
+                    write_text_any(p, new_text)
                 report_lines.append(f"source\t{p.relative_to(ROOT)}\t{n}")
     # 2) Function-scope locals/params.
     for r in locals_:
         target = ROOT / r.file if r.file else None
-        if target is None or not target.is_file():
+        if target is None or not source_exists(target):
             continue
         if args.scope_files and str(target.resolve()) not in {str(p.resolve()) for p in files}:
             continue
@@ -473,18 +518,18 @@ def main(argv: list[str] | None = None) -> int:
             src = ROOT / r.file if r.file else None
             if src is None and r.old_addr:
                 cand = DECOMP / f"{int(r.old_addr, 16):08x}_{r.old}.c"
-                if cand.is_file():
+                if source_exists(cand):
                     src = cand
-            if src is None or not src.is_file():
+            if src is None or not source_exists(src):
                 report_lines.append(f"warn\tfile-not-found\t{r.old}")
                 continue
             if args.dry_run:
                 report_lines.append(f"asm\t{r.file}\t{r.old}->{r.new}")
                 continue
-            text = src.read_text(encoding="utf-8", errors="replace")
+            text = read_text_any(src)
             text2, ok = insert_asm_decl(text, r.old, r.new)
             if ok:
-                src.write_text(text2, encoding="utf-8")
+                write_text_any(src, text2)
                 report_lines.append(f"asm\t{r.file}\t{r.old}->{r.new}")
             else:
                 report_lines.append(f"warn\tasm-decl-not-found\t{r.file}\t{r.old}")
@@ -508,12 +553,17 @@ def main(argv: list[str] | None = None) -> int:
             report_lines.extend("warn\t" + w for w in warns)
     # 5) File renames (only in non-asm mode; asm mode keeps the old file/symbol name).
     if not args.asm_aliases:
+        if us.MAP.is_file():
+            for r in funcs:
+                report_lines.append(f"warn\tfile-rename-unsupported-in-cluster-mode\t{r.old}")
         for r in funcs:
+            if us.MAP.is_file():
+                continue
             src = ROOT / r.file if r.file else None
-            if src is None or not src.is_file():
+            if src is None or not source_exists(src):
                 if r.old_addr:
                     cand = DECOMP / f"{int(r.old_addr, 16):08x}_{r.old}.c"
-                    if cand.is_file():
+                    if source_exists(cand):
                         src = cand
             if src is None:
                 report_lines.append(f"warn\tfile-not-found\t{r.old}")

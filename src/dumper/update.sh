@@ -1,8 +1,7 @@
 #!/bin/sh
 # RMDump side-install: keep /usr/bin/wifiapp (and its appmd5) untouched.
-# Install a persistent copy of the dumper and run it in the background in
-# coexist mode.  No boot hook: each use is triggered by another firmware flash.
-# RMTool keeps working the whole time.
+# Side-install the dumper and start its services.  wifiapp/appmd5 stay intact;
+# no boot hook: each use is triggered by another firmware flash.
 SRC_APP_BIN_PATH=/tmp/file2.bin
 RMDUMP=/usr/bin/rmdump
 SRC_ERRNO_CSV_PATH=/tmp/file3.bin
@@ -25,4 +24,5 @@ fi
 
 echo "success."
 echo "start dumper in background."
-( sleep 2; RMD_COEXIST=1 /usr/bin/rmdump >>/tmp/rmdump.log 2>&1 ) &
+( sleep 2; exec /usr/bin/rmdump ) </dev/null >>/tmp/rmdump.log 2>&1 &
+sync
