@@ -461,7 +461,7 @@ def _verify_dump(dump_dir: str, entries: Dict[str, dict]) -> int:
                 "char": stat.S_ISCHR,
                 "block": stat.S_ISBLK,
             }[entry["type"]]
-            if entry.get("node_fallback") and entry["type"] != "fifo":
+            if entry.get("node_fallback"):
                 if not stat.S_ISREG(st.st_mode):
                     problems.append(
                         f"{rel!r}: node fallback is not a regular file"
@@ -675,11 +675,19 @@ def receive_stream(reader: BinaryIO, out_base: str) -> dict:
                         raise ReceiveError(
                             f"fifo record {rel!r} has data size {size}"
                         )
+                    fallback = False
                     try:
                         os.mkfifo(path, perm)
                     except PermissionError:
                         open(path, "wb").close()
+                        fallback = True
+                        print(
+                            f"[recv] note     {rel!r}: mkfifo denied, empty-file fallback",
+                            flush=True,
+                        )
                     entries[rel] = {"type": "fifo", "mode": perm}
+                    if fallback:
+                        entries[rel]["node_fallback"] = True
                     print(f"[recv] fifo     {rel!r} mode=0o{perm:04o}", flush=True)
                 else:
                     if size != 4:

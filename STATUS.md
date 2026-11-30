@@ -109,27 +109,34 @@
 
 ## 2026-11-30 T4/T5 完成（本地闸门均通过）
 
-- T4 产物：`src/dumper/dump.c`（静态 MIPS，设备服务端）。启动即在设备 `192.168.1.50:60010` 监听（AUTH → `TOKEN rmdump-shell` → RMD1），PC 主动连接取流；dump 完同一进程在 `192.168.1.50:60011` 提供命令口（同一令牌）。update.sh 只把它侧装为 `/usr/bin/rmdump` 并后台启动，不覆盖 wifiapp/appmd5，不加开机钩子。只要 wlan0 已有 IP 就复用原 app/wpa；无 IP 才走原厂 kill/rmmod/insmod/wpa 流程并静态配 `.50`。无串口路径。卸载用 `uninstall`。
-- 包里层沿用 MC02 的 32B 表 + update.sh/dumper/csv 布局（`u32 magic=0x899a1bcd, version=1, body_len, script_len, file2_len, file3_len, 0, 0`，big-endian；RMTool/更新器先验 magic，缺了会直接报更新失败）；外层 84B IMAGE_HEADER 取原包模板，size/digest/CRC 由 `pack_encx.py` 刷新；`decrypt_encx.py` 复解逐字节一致。产物 `build/dump_pkg/FQ1702_MC02_v07.00.00.18_RMDump.encx`（84,240 B，sha256 `7d77df90…f1b2a2e9`）。兜底 WiFi 默认 `RMDump` / `12345678`（`RMD_SSID`/`RMD_PSK` 可覆盖）。
+- T4 产物：`src/dumper/dump.c`（静态 MIPS，设备服务端）。启动即**同时**监听 60010（AUTH → `TOKEN rmdump-shell` → RMD1）与 60011（同一令牌的命令口），两个监听各自独立线程、常驻不退：dump 期间 shell 照样能连，dump 可重复拉，shell 可多会话。update.sh 只把它侧装为 `/usr/bin/rmdump` 并后台启动，不覆盖 wifiapp/appmd5，不加开机钩子。**默认被动**：完全不碰 wpa/模块，轮询等 wlan0 出现现有 IP 后才开服务；只有设置 `RMD_WIFI_UP` 时才跑原厂 kill/rmmod/insmod/wpa 兜底并配 `.50`。无串口路径。卸载用 `uninstall`（删文件、临时日志与 tmp 载荷，进程活到重启；重刷会先 `killall rmdump` 并 `rm` 旧文件，避免 ETXTBSY 和端口占用）。鉴权读取有 10 s select 超时，SIGPIPE 已忽略：乱连/秒断不会打死或卡死服务。
+- 包里层沿用 MC02 的 32B 表 + update.sh/dumper/csv 布局（`u32 magic=0x899a1bcd, version=1, body_len, script_len, file2_len, file3_len, 0, 0`，big-endian；RMTool/更新器先验 magic，缺了会直接报更新失败）；外层 84B IMAGE_HEADER 取原包模板，size/digest/CRC 由 `pack_encx.py` 刷新；`decrypt_encx.py` 复解逐字节一致。产物 `build/dump_pkg/FQ1702_MC02_v07.00.00.18_RMDump.encx`（103,696 B，sha256 `4ac4b83e…ad8c026a`）。update.sh 在 wlan0 无 IP 时会先原地拉起 dump AP（同一套 kill/rmmod/insmod/wpa，默认 `RMDump`/`12345678`，静态 `.50`，并最多等 15 s 能 ping 通 `.2`）再返回，避免 rm_deamon 的 WiFi 状态通道缺失导致升级卡死；`RMD_NO_WIFI_UP=1` 可跳过。后台服务仍用整段子 shell 重定向（`( sleep 2; exec rmdump ) </dev/null >log 2>&1 &`）再加 `sync`，copy/chmod 失败显式 `exit 1`。
 - 设备侧不依赖 Python：Python 只在 PC 上。设备命令集来自原厂 update.sh 本身（`/bin/sh`、`cp/chmod/md5sum/awk/xargs/echo`）与固件 WiFi 流程（`killall/ifconfig/rmmod/insmod/wpa_supplicant`）。
-- 60011 命令：`sh`、`put`、`get`、`uninstall`、`reboot`、`quit`、`help`；单连接、令牌校验、空闲 300 s 结束；60010 等不到客户端时每 180 s 记日志继续监听（`RMD_TCP_WAIT` 可调）。
+- 60011 命令：`sh`、`put`、`get`、`uninstall`、`reboot`、`quit`、`help`；每连接独立线程、无空闲超时（只在 EOF/quit 结束），多会话可同时开；令牌校验 10 s 超时。60010 等不到客户端时每 180 s 记日志继续监听（`RMD_TCP_WAIT` 可调）。两个服务互不阻塞，进程常驻到重启。
 - 接收器 `scripts/receive_rootfs.py` 为客户端：`--connect`（默认 192.168.1.50），令牌握手后重建、按清单 MD5 校验；字符/块设备记录 rdev，非 root mknod 拒绝会标 empty-file fallback；selftest 覆盖 fifo。
 - T5：`scripts/make_rootfs.sh` 可重复清空重建；`scripts/test_rootfs.sh` 重生成后跑 smoke。
 - 闸门：`scripts/test_dump_pkg.sh`（构建→复解→update.sh 沙箱→receiver selftest→qemu 设备端 60010 回传 4.1 MB→60011 sh/put/get/uninstall→服务端模式，md5 全过）与 `scripts/test_rootfs.sh` 均 rc=0，日志 `build/dump_test.log`、`build/rootfs_test.log`。
 
 ### 设备上传步骤（待用户执行）
 
-1. 设备在 RMTool 会话里为 `192.168.1.50`（dumper 兜底也用 `.50`），PC 只需同网段。
-2. 用 RoboMaster Tool 升级页选择上面的 `.encx`。update.sh 会侧装并后台启动 `/usr/bin/rmdump`；原 app、60000/60001、wpa 保持在线。
-3. PC 主动取：
+1. 最好保持现有 WiFi 在线再升级（`192.168.1.50` 或 RMTool 当前会话地址），PC 同网段。RMTool 链路是 USB，但 rm_deamon 通过 WiFi UDP 向 `192.168.1.2` 回升级状态，wlan0 down 会停在“升级中”；新 update.sh 检测到无 IP 会先自动拉起 dump AP，所以没连 WiFi 也能完成。
+2. WiFi 在线后，USB 接 RMTool，在升级页选择上面的 `.encx`。update.sh 会侧装并后台启动 `/usr/bin/rmdump`；原 app、60000/60001、wpa 不动。若升级过程中 WiFi 短暂掉线，dumper 会一直等它恢复再开服务。
+3. PC 用设备的实际地址主动取（下面按 `.50` 写，地址不同就替换）：
 
 ```
 python3 -I scripts/receive_rootfs.py --connect 192.168.1.50 --out rootfs_dump
 ```
 
 （容器版把脚本挂进 `--network host` 的 privileged 容器，`--out /out`。）
-4. 接收器校验 md5 并出 tar.gz；随后用 `python3 -I scripts/rmd_shell.py 192.168.1.50` 交互或补取文件；用完执行 `uninstall`，下次要用再刷包。
+4. 接收器校验 md5 并出 tar.gz；`rmd_shell.py` 随时可连（dump 中也能连）补取文件；用完执行 `uninstall`，文件即删，进程活到重启。
 5. 回退：`uninstall`；必要时用原包 `裁判系统固件/FQ1702_MC02_v07.00.00.18_20211122.encx` 整包重刷。闸门全在 qemu 本机回环完成（qemu 用户态 socket 直接落宿主，无需 hostfwd）。
+
+### 设备全片备份（2026-12-01，SSH，只读）
+
+- 全片：`device_flash/20261201-041652/spi_flash_16MiB.bin`（16,777,216 B，sha256 `54758ae8…8c70e6b5`，md5 `4981c439…4dca44d4`）。由 mtd0..mtd4 经 `/dev/mtdNro` 抓取后按序拼接，含 U-Boot 1.1.4-5e61c857-clean、u-boot-env、kernel（OpenWrt r48549 头）、JFFS2 rootfs、ART。
+- 同目录保留各分区原文件、`05_mtd5_firmware.bin`、`metadata.txt`（含 `fw_printenv` 全量）、`system.txt`、`MANIFEST.txt`（逐文件 md5/sha256）。
+- 一致性：各分区远端 md5 与本地一致；`mtd5 == mtd2+mtd3`（md5 `a1762552…5260ab79`）。
+- U-Boot env 关键项：`bootcmd=bootm 0x9F030000`、`fw_addr=0x9F030000`、`uboot_addr=0x9F000000`、TFTP `serverip=192.168.1.2`、按键恢复流程（10 s 上限）。
 
 ## 下一步
 

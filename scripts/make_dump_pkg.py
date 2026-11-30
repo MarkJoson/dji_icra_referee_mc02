@@ -91,6 +91,12 @@ def main() -> int:
         if not p.is_file():
             raise SystemExit(f"missing input: {p}")
     script, dumper, csv = a.script.read_bytes(), a.dumper.read_bytes(), a.csv.read_bytes()
+    if not script.startswith(b"#!/bin/sh\n"):
+        raise SystemExit("update.sh does not start with #!/bin/sh")
+    if dumper[:4] != b"\x7fELF":
+        raise SystemExit("dumper is not an ELF file")
+    if not script or len(script) > 0x10000:
+        raise SystemExit("update.sh size out of range")
     payload = build_payload(script, dumper, csv)
     header = bytearray(template_header(a.template))
     struct.pack_into("<I", header, 24, len(payload))

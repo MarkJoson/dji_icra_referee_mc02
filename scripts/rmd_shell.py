@@ -8,7 +8,6 @@ Usage: python3 -I rmd_shell.py HOST [--port 60011] [--token T]
 import argparse
 import shlex
 import socket
-import struct
 import sys
 
 DEFAULT_TOKEN = "rmdump-shell"
@@ -16,7 +15,6 @@ DEFAULT_TOKEN = "rmdump-shell"
 
 def connect(host, port, token):
     s = socket.create_connection((host, port), timeout=15)
-    s.settimeout(None)
     f = s.makefile("rb")
     banner = f.readline().decode(errors="replace").strip()
     if banner != "AUTH":
@@ -25,6 +23,7 @@ def connect(host, port, token):
     reply = f.readline().decode(errors="replace").strip()
     if reply != "OK":
         raise SystemExit(reply)
+    s.settimeout(None)
     return s, f
 
 
@@ -44,7 +43,10 @@ def cmd_get(s, f, remote, local):
     size = int(head.split()[1])
     data = f.read(size)
     open(local, "wb").write(data)
-    print(f"got {remote} -> {local} ({size} bytes)")
+    if len(data) != size:
+        print(f"short get {remote}: {len(data)} of {size} bytes -> {local}")
+    else:
+        print(f"got {remote} -> {local} ({size} bytes)")
 
 
 def cmd_sh(s, f, command):

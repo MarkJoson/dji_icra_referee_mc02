@@ -12,7 +12,10 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <netinet/in.h>
+#include <pthread.h>
+#include <signal.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,20 +33,28 @@ static unsigned file_cap = 4u * 1024u * 1024u;
 static unsigned total_cap = 128u * 1024u * 1024u;
 #define MAX_WALK_DEPTH 32
 
-static FILE *logf;
+static FILE *logfp;
 static void logmsg(const char *fmt, ...)
 {
+    char line[2048];
     va_list ap;
     va_start(ap, fmt);
-    vfprintf(stderr, fmt, ap);
+    int n = vsnprintf(line, sizeof line, fmt, ap);
     va_end(ap);
+    if (n < 0)
+        return;
+    if (n > (int)sizeof line - 1)
+        n = sizeof line - 1;
+    flockfile(stderr);
+    fwrite(line, 1, (size_t)n, stderr);
     fputc('\n', stderr);
-    if (logf) {
-        va_start(ap, fmt);
-        vfprintf(logf, fmt, ap);
-        va_end(ap);
-        fputc('\n', logf);
-        fflush(logf);
+    funlockfile(stderr);
+    if (logfp) {
+        flockfile(logfp);
+        fwrite(line, 1, (size_t)n, logfp);
+        fputc('\n', logfp);
+        fflush(logfp);
+        funlockfile(logfp);
     }
 }
 
@@ -65,16 +76,36 @@ static int run(const char *fmt, ...)
     return WIFEXITED(rc) ? WEXITSTATUS(rc) : -1;
 }
 
+static int run_quiet(const char *cmd)
+{
+    int rc = system(cmd);
+    return WIFEXITED(rc) ? WEXITSTATUS(rc) : -1;
+}
+
 static const char *dump_token(void)
 {
     return getenv("RMD_TOKEN") ? getenv("RMD_TOKEN") : "rmdump-shell";
 }
 
-/* Coexist mode: leave wpa/app alone when wlan0 already has an IPv4 address. */
+/* Passive by default: reuse whatever wlan0 the running app already has.
+   Only touch wpa/modules when RMD_WIFI_UP is set in the environment. */
 static int net_ok(void)
 {
-    return run("ifconfig wlan0 2>/dev/null | grep -q 'inet addr'") == 0 ||
-           run("ifconfig wlan0 2>/dev/null | grep -q 'inet '") == 0;
+    return run_quiet("ifconfig wlan0 2>/dev/null | grep -q 'inet addr'") == 0 ||
+           run_quiet("ifconfig wlan0 2>/dev/null | grep -q 'inet '") == 0;
+}
+
+static void wait_for_net(void)
+{
+    unsigned waited = 0;
+    for (;;) {
+        if (net_ok())
+            return;
+        if (waited == 0 || waited % 10 == 0)
+            logmsg("%swlan0 has no address, waiting for existing wifi", waited ? "still " : "");
+        sleep(1);
+        waited++;
+    }
 }
 
 static int wifi_up(void)
@@ -271,6 +302,33 @@ static int line_out(int fd, const char *fmt, ...)
     return write_full(fd, b, (size_t)n);
 }
 
+/* Bound the auth read so a stray connect cannot wedge a service thread. */
+static int read_line_timeout(int fd, char *line, int max, int sec)
+{
+    int n = 0;
+    time_t deadline = time(NULL) + sec;
+    while (n < max - 1) {
+        time_t left = deadline - time(NULL);
+        if (left < 0)
+            left = 0;
+        fd_set r;
+        FD_ZERO(&r);
+        FD_SET(fd, &r);
+        struct timeval tv = {(long)left, 0};
+        int sr = select(fd + 1, &r, NULL, NULL, &tv);
+        if (sr <= 0)
+            return -1;
+        char c;
+        if (read(fd, &c, 1) != 1)
+            return -1;
+        if (c == '\n')
+            break;
+        line[n++] = c;
+    }
+    line[n] = 0;
+    return 0;
+}
+
 
 
 /* Shell service on TCP 60011.  Line protocol:
@@ -280,22 +338,23 @@ static int line_out(int fd, const char *fmt, ...)
  *   get <abs-path>                   answer "OK <size>" + raw or ERR
  *   reboot
  *   quit
- * Idle timeout and EOF end the shell.
+ * EOF ends the session; sessions have no idle timeout and run concurrently.
  */
 static int shell_run(int fd, int idle_sec)
 {
     char line[1024];
     const char *tok = getenv("RMD_TOKEN") ? getenv("RMD_TOKEN") : "rmdump-shell";
     {
+        time_t auth_t0 = time(NULL);
+        logmsg("shell auth wait");
         line_out(fd, "AUTH\n");
-        int n = 0;
-        while (n < (int)sizeof line - 1) {
-            char c;
-            if (read(fd, &c, 1) != 1 || c == '\n')
-                break;
-            line[n++] = c;
+        int auth_rc = read_line_timeout(fd, line, sizeof line, 10);
+        logmsg("shell auth rc=%d after %lds", auth_rc,
+               (long)(time(NULL) - auth_t0));
+        if (auth_rc) {
+            line_out(fd, "ERR auth timeout\n");
+            return 0;
         }
-        line[n] = 0;
         if (strncmp(line, "TOKEN ", 6) || strcmp(line + 6, tok)) {
             line_out(fd, "ERR bad token\n");
             return 0;
@@ -329,8 +388,12 @@ static int shell_run(int fd, int idle_sec)
                 line[n++] = c;
         }
         line[n] = 0;
-        if (!got || !strcmp(line, "quit"))
+        if (!got)
             return 0;
+        if (!strcmp(line, "quit")) {
+            line_out(fd, "OK bye\n");
+            return 0;
+        }
         if (!strncmp(line, "sh ", 3)) {
             FILE *pp = popen(line + 3, "r");
             if (!pp) {
@@ -390,6 +453,8 @@ static int shell_run(int fd, int idle_sec)
             run("rm -f /usr/bin/rmdump");
             run("if [ -f /etc/init.d/S99rmdump ]; then rm -f /etc/init.d/S99rmdump; fi");
             run("if [ -f /etc/rc.local ]; then sed -i '/rmdump/d' /etc/rc.local; fi");
+            run("rm -f /tmp/rmdump.log /tmp/rmd.log /tmp/file1.sh /tmp/file2.bin "
+                "/tmp/file3.bin /tmp/RM-wpa.conf");
             line_out(fd, "OK uninstalled\n");
         } else if (!strcmp(line, "reboot")) {
             line_out(fd, "OK rebooting\n");
@@ -404,6 +469,16 @@ static int shell_run(int fd, int idle_sec)
 }
 
 
+static void *shell_conn(void *arg)
+{
+    int fd = (int)(intptr_t)arg;
+    logmsg("shell client connected");
+    shell_run(fd, 0);
+    close(fd);
+    logmsg("shell client gone");
+    return NULL;
+}
+
 static int shell_server(int port)
 {
     int s = socket(AF_INET, SOCK_STREAM, 0);
@@ -415,7 +490,7 @@ static int shell_server(int port)
     memset(&sa, 0, sizeof sa);
     sa.sin_family = AF_INET;
     sa.sin_port = htons(port);
-    if (bind(s, (struct sockaddr *)&sa, sizeof sa) || listen(s, 1)) {
+    if (bind(s, (struct sockaddr *)&sa, sizeof sa) || listen(s, 4)) {
         close(s);
         return -1;
     }
@@ -426,25 +501,36 @@ static int shell_server(int port)
         FD_SET(s, &r);
         struct timeval tv = {180, 0};
         int sr = select(s + 1, &r, NULL, NULL, &tv);
-        if (sr == 0) {
-            logmsg("no shell client, restoring");
-            close(s);
-            return 0;
-        }
         if (sr < 0 && errno == EINTR)
             continue;
+        if (sr == 0) {
+            logmsg("shell still listening");
+            continue;
+        }
         int c = accept(s, NULL, NULL);
         if (c < 0)
             continue;
-        logmsg("shell client connected");
-        int idle = shell_run(c, 300);
-        close(c);
-        logmsg("shell client gone");
-        if (idle) {
-            close(s);
-            return 0;
+        pthread_t th;
+        if (pthread_create(&th, NULL, shell_conn, (void *)(intptr_t)c) == 0) {
+            pthread_detach(th);
+            continue;
+        }
+        shell_conn((void *)(intptr_t)c);
+    }
+}
+
+static void *shell_thread(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        if (shell_server(60011) != 0) {
+            logmsg("shell server failed");
+            sleep(5);
+        } else {
+            logmsg("no shell client, still listening");
         }
     }
+    return NULL;
 }
 
 static const char *roots[] = { "etc", "lib", "bin", "sbin", "usr",
@@ -506,14 +592,11 @@ static int dump_server(int port, int wait_sec)
         return 1;
     line_out(c, "AUTH\n");
     char line[256];
-    int n = 0;
-    while (n < (int)sizeof line - 1) {
-        char ch;
-        if (read(c, &ch, 1) != 1 || ch == '\n')
-            break;
-        line[n++] = ch;
+    if (read_line_timeout(c, line, sizeof line, 10)) {
+        line_out(c, "ERR auth timeout\n");
+        close(c);
+        return 1;
     }
-    line[n] = 0;
     if (strncmp(line, "TOKEN ", 6) || strcmp(line + 6, dump_token())) {
         line_out(c, "ERR bad token\n");
         close(c);
@@ -521,42 +604,60 @@ static int dump_server(int port, int wait_sec)
     }
     line_out(c, "OK\n");
     logmsg("dump client accepted");
-    dump_all(c);
+    if (dump_all(c))
+        logmsg("dump aborted");
     close(c);
     return 0;
 }
 
+static void *dump_thread(void *arg)
+{
+    int wait_sec = *(int *)arg;
+    for (;;) {
+        int rv = dump_server(60010, wait_sec);
+        if (rv < 0) {
+            logmsg("dump server failed to listen");
+            sleep(5);
+        } else if (rv > 0) {
+            logmsg("no dump client within %ds, still listening", wait_sec);
+        }
+    }
+    return NULL;
+}
+
 int main(void)
 {
-    logf = fopen("/tmp/rmd.log", "w");
+    signal(SIGPIPE, SIG_IGN);
+    logfp = fopen("/tmp/rmd.log", "w");
     logmsg("RMDump dumper start");
     if (getenv("RMD_MAX_FILE"))
         file_cap = (unsigned)strtoul(getenv("RMD_MAX_FILE"), NULL, 0);
     if (getenv("RMD_MAX_TOTAL"))
         total_cap = (unsigned)strtoul(getenv("RMD_MAX_TOTAL"), NULL, 0);
     if (!getenv("RMD_NOWIFI")) {
-        if (net_ok())
-            logmsg("wlan0 has an address, keep wpa/app untouched");
-        else if (wifi_up())
-            logmsg("wifi setup not ready, still listening");
+        if (getenv("RMD_WIFI_UP") && !net_ok()) {
+            logmsg("RMD_WIFI_UP set, running active wifi setup");
+            if (wifi_up())
+                logmsg("wifi setup not ready, waiting for wlan0 address");
+        }
+        wait_for_net();
+        logmsg("wlan0 has an address, services enabled");
     }
     int wait_sec = getenv("RMD_TCP_WAIT") ? atoi(getenv("RMD_TCP_WAIT")) : 180;
-    for (;;) {
-        int srv = dump_server(60010, wait_sec);
-        if (srv == 0)
-            break;
-        if (srv < 0) {
-            logmsg("dump server failed to listen");
-            sleep(5);
-        } else {
-            logmsg("no dump client within %ds, still listening", wait_sec);
-        }
+    pthread_t td;
+    if (pthread_create(&td, NULL, dump_thread, &wait_sec) != 0) {
+        logmsg("cannot start dump thread");
+        return 1;
     }
-    sleep(1);
+    pthread_detach(td);
     if (!getenv("RMD_NO_SHELL")) {
-        if (shell_server(60011) != 0)
-            logmsg("shell server failed");
+        pthread_t ts;
+        if (pthread_create(&ts, NULL, shell_thread, NULL) != 0)
+            logmsg("cannot start shell thread");
+        else
+            pthread_detach(ts);
     }
-    logmsg("RMDump dumper done");
-    return 0;
+    logmsg("services ready");
+    for (;;)
+        sleep(3600);
 }
