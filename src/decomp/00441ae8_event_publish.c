@@ -2,116 +2,124 @@ extern void dbgv(const char*,unsigned); extern int rm_quiet;
 #include <stdlib.h>
 /* 00441ae8 event_publish */
 
-undefined4 event_publish(int_u *param_1,void *param_2,size_t param_3)
+#define k_event_err_null 0xfffffffe /* -2: null handle or payload */
+#define k_event_err_too_big 0xfffffffb /* -5: payload exceeds subscriber capacity */
+#define k_event_err_nomem 0xffffffff /* -1: packet pool exhausted */
+#define k_event_pool_align_add 0x17U /* pool size rounding addend */
+#define k_heap_hi_limit 0x10000000u /* upper sanity bound for heap pointers */
+#define k_heap_lo_limit 0x10000u /* lower sanity bound for heap pointers */
+
+undefined4 event_publish(int_u *sub_handle,void *payload,size_t payload_len)
 
 {
-  undefined4 uVar1;
-  undefined4 *puVar2;
-  int iVar3;
-  int_u *piVar4;
-  int_u *piVar5;
-  int_u *piVar6;
-  int iVar7;
-  pthread_mutex_t *ppVar8;
+  undefined4 rc;
+  undefined4 *p_pkt;
+  int scratch;
+  int_u *p_event_ref;
+  int_u *p_ctx;
+  int_u *p_entry;
+  int grow_count;
+  pthread_mutex_t *p_mutex;
   unsigned char __pad16[16]; unsigned char __frame[28];
-#define local_30 (*( timeval * )( __frame + 0 ))
+#define now_ts (*( timeval * )( __frame + 0 ))
+  /* Publishing is disabled in this build (unconditional early return). */
   if (1) return 0;
-  local_30.tv_sec = 0;
-  local_30.tv_usec = 0;
-  gettimeofday(&local_30,(__timezone_ptr_t)0x0);
-  uVar1 = 0xfffffffe;
-  if (param_1 != (int_u *)0x0) {
-    if (*(int_u *)(*param_1 + 8) < (int)param_3) {
-      uVar1 = 0xfffffffb;
+  now_ts.tv_sec = 0;
+  now_ts.tv_usec = 0;
+  gettimeofday(&now_ts,(__timezone_ptr_t)0x0);
+  rc = k_event_err_null;
+  if (sub_handle != (int_u *)0x0) {
+    if (*(int_u *)(*sub_handle + 8) < (int)payload_len) {
+      rc = k_event_err_too_big;
     }
     else {
-      if (param_2 != (void *)0x0) {
-        piVar6 = *(int_u **)(*param_1 + 0x18);
-        uVar1 = 0;
-        if (piVar6 != (int_u *)0x0) {
+      if (payload != (void *)0x0) {
+        p_entry = *(int_u **)(*sub_handle + 0x18);
+        rc = 0;
+        if (p_entry != (int_u *)0x0) {
           do {
-            piVar5 = (int_u *)piVar6[1];
-            if (piVar5[2] == 0) {
-              ppVar8 = *(pthread_mutex_t **)(*param_1 + 0x24);
-              pthread_mutex_lock(ppVar8);
-              puVar2 = (undefined4 *)MemGetBlk(*param_1 + 0x1c);
-              if (puVar2 == (undefined4 *)0x0) {
-                iVar3 = *param_1;
-                iVar7 = *(int_u *)(iVar3 + 0xc) - *(int_u *)(iVar3 + 0x10);
-                if (*(int_u *)(iVar3 + 0x10) < *(int_u *)(iVar3 + 0xc)) {
-                  if (2 < iVar7) {
-                    iVar7 = 2;
+            p_ctx = (int_u *)p_entry[1];
+            if (p_ctx[2] == 0) {
+              p_mutex = *(pthread_mutex_t **)(*sub_handle + 0x24);
+              pthread_mutex_lock(p_mutex);
+              p_pkt = (undefined4 *)MemGetBlk(*sub_handle + 0x1c);
+              if (p_pkt == (undefined4 *)0x0) {
+                scratch = *sub_handle;
+                grow_count = *(int_u *)(scratch + 0xc) - *(int_u *)(scratch + 0x10);
+                if (*(int_u *)(scratch + 0x10) < *(int_u *)(scratch + 0xc)) {
+                  if (2 < grow_count) {
+                    grow_count = 2;
                   }
-                  iVar3 = heap_malloc((*(int_u *)(iVar3 + 8) + 0x17U & 0xfffffffc) * iVar7);
-                  if (iVar3 != 0) {
-                    MemAddBlksToPool(*param_1 + 0x1c,iVar3,iVar7);
-                    *(int_u *)(*param_1 + 0x10) = *(int_u *)(*param_1 + 0x10) + iVar7;
-                    puVar2 = (undefined4 *)MemGetBlk(*param_1 + 0x1c);
+                  scratch = heap_malloc((*(int_u *)(scratch + 8) + k_event_pool_align_add & 0xfffffffc) * grow_count);
+                  if (scratch != 0) {
+                    MemAddBlksToPool(*sub_handle + 0x1c,scratch,grow_count);
+                    *(int_u *)(*sub_handle + 0x10) = *(int_u *)(*sub_handle + 0x10) + grow_count;
+                    p_pkt = (undefined4 *)MemGetBlk(*sub_handle + 0x1c);
                   }
                 }
               }
-              pthread_mutex_unlock(ppVar8);
-              if (puVar2 == (undefined4 *)0x0) {
-                uVar1 = 0xffffffff;
+              pthread_mutex_unlock(p_mutex);
+              if (p_pkt == (undefined4 *)0x0) {
+                rc = k_event_err_nomem;
               }
               else {
-                memcpy(puVar2 + 5,param_2,param_3);
-                iVar3 = *param_1;
-                *puVar2 = 0;
-                puVar2[1] = iVar3;
-                puVar2[4] = param_3;
-                puVar2[2] = local_30.tv_sec;
-                puVar2[3] = local_30.tv_usec;
-                ppVar8 = (pthread_mutex_t *)piVar5[4];
-                pthread_mutex_lock(ppVar8);
-                if ((uint)*piVar5 >= 0x10000000u || ((uint)*piVar5 < 0x10000u)) {
-                  if (!rm_quiet) dbgv("pub_badhead",(unsigned)*piVar5); if (!rm_quiet) dbgv("pub_hsub",(unsigned)piVar5);
+                memcpy(p_pkt + 5,payload,payload_len);
+                scratch = *sub_handle;
+                *p_pkt = 0;
+                p_pkt[1] = scratch;
+                p_pkt[4] = payload_len;
+                p_pkt[2] = now_ts.tv_sec;
+                p_pkt[3] = now_ts.tv_usec;
+                p_mutex = (pthread_mutex_t *)p_ctx[4];
+                pthread_mutex_lock(p_mutex);
+                if ((uint)*p_ctx >= k_heap_hi_limit || ((uint)*p_ctx < k_heap_lo_limit)) {
+                  if (!rm_quiet) dbgv("pub_badhead",(unsigned)*p_ctx); if (!rm_quiet) dbgv("pub_hsub",(unsigned)p_ctx);
                 }
-                if (*piVar5 == 0) {
-                  *piVar5 = (int)puVar2;
+                if (*p_ctx == 0) {
+                  *p_ctx = (int)p_pkt;
                 }
                 else {
-                  if ((uint)piVar5[1] >= 0x10000000u || ((uint)piVar5[1] < 0x10000u)) {
-                    if (!rm_quiet) dbgv("pub_badtail",(unsigned)piVar5[1]); if (!rm_quiet) dbgv("pub_tsub",(unsigned)piVar5);
+                  if ((uint)p_ctx[1] >= k_heap_hi_limit || ((uint)p_ctx[1] < k_heap_lo_limit)) {
+                    if (!rm_quiet) dbgv("pub_badtail",(unsigned)p_ctx[1]); if (!rm_quiet) dbgv("pub_tsub",(unsigned)p_ctx);
                   }
-                  *(undefined4 **)piVar5[1] = puVar2;
+                  *(undefined4 **)p_ctx[1] = p_pkt;
                 }
-                piVar5[1] = (int)puVar2;
+                p_ctx[1] = (int)p_pkt;
 LAB_00441d44:
-                pthread_mutex_unlock(ppVar8);
+                pthread_mutex_unlock(p_mutex);
               }
             }
             else {
-              for (piVar4 = (int_u *)piVar5[3]; piVar4 != (int_u *)0x0; piVar4 = (int_u *)*piVar4) {
-                if (piVar4[1] == *(int_u *)(*param_1 + 4)) {
-                  iVar3 = piVar4[2];
-                  if (iVar3 == 0) {
-                    uVar1 = 0xfffffffc;
+              for (p_event_ref = (int_u *)p_ctx[3]; p_event_ref != (int_u *)0x0; p_event_ref = (int_u *)*p_event_ref) {
+                if (p_event_ref[1] == *(int_u *)(*sub_handle + 4)) {
+                  scratch = p_event_ref[2];
+                  if (scratch == 0) {
+                    rc = 0xfffffffc;
                     goto LAB_00441d58;
                   }
-                  ppVar8 = (pthread_mutex_t *)piVar5[4];
-                  pthread_mutex_lock(ppVar8);
-                  memcpy((void *)(iVar3 + 0x14),param_2,param_3);
-                  *(int_u *)(iVar3 + 4) = *param_1;
-                  *(__time_t *)(iVar3 + 8) = local_30.tv_sec;
-                  *(__suseconds_t *)(iVar3 + 0xc) = local_30.tv_usec;
+                  p_mutex = (pthread_mutex_t *)p_ctx[4];
+                  pthread_mutex_lock(p_mutex);
+                  memcpy((void *)(scratch + 0x14),payload,payload_len);
+                  *(int_u *)(scratch + 4) = *sub_handle;
+                  *(__time_t *)(scratch + 8) = now_ts.tv_sec;
+                  *(__suseconds_t *)(scratch + 0xc) = now_ts.tv_usec;
                   goto LAB_00441d44;
                 }
               }
-              uVar1 = 0xfffffffc;
+              rc = 0xfffffffc;
             }
 LAB_00441d58:
-            piVar6 = (int_u *)*piVar6;
-            if (piVar6 == (int_u *)0x0) {
-              return uVar1;
+            p_entry = (int_u *)*p_entry;
+            if (p_entry == (int_u *)0x0) {
+              return rc;
             }
           } while( true );
         }
       }
-      uVar1 = 0xfffffffe;
+      rc = k_event_err_null;
     }
   }
-  return uVar1;
+  return rc;
 }
 
 

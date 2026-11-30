@@ -1,9 +1,10 @@
 /* 0043f2ec set_serverport */
+/* Renamed: param_1 -> port */
 
-void set_serverport(undefined1 param_1)
+void set_serverport(undefined1 port)
 
 {
-  DAT_01893234 = param_1;
+  g_protocol_server_port = port;
   return;
 }
 

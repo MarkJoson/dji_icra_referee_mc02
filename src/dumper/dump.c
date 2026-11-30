@@ -1,6 +1,6 @@
-/* MC02 rootfs dumper: connect Wi-Fi (RMDump) and stream RMD1 to the PC,
- * fall back to /dev/ttyGS0.  Restores /usr/bin/wifiapp from the backup the
- * update.sh saved before installing this binary.
+/* MC02 rootfs dumper, device-side server model: listen on :60010
+ * (AUTH/TOKEN -> RMD1) and :60011 (shell) on the known device address; the
+ * PC connects to the device.  Coexist mode leaves wifiapp/app running.
  *
  * Wire: "RMD1" + records (u16 pathlen, u16 mode, u32 size, path, data) + "END".
  * For S_IFCHR/S_IFBLK the data is one u32 rdev in new_encode_dev layout.
@@ -66,68 +66,22 @@ static int run(const char *fmt, ...)
     return WIFEXITED(rc) ? WEXITSTATUS(rc) : -1;
 }
 
-static int connect_pc(void)
+static const char *dump_token(void)
 {
-    const char *hosts[4];
-    const char *override = getenv("RMD_HOST");
-    int n = 0;
-    if (override && *override) {
-        hosts[n++] = override;
-        if (getenv("RMD_ONLY_HOST"))
-            goto single;
-    }
-    hosts[n++] = "192.168.1.2";
-    hosts[n++] = "192.168.1.4";
-    hosts[n++] = "192.168.1.1";
-single:
-    for (int i = 0; i < n; i++) {
-        int fd = socket(AF_INET, SOCK_STREAM, 0);
-        if (fd < 0)
-            continue;
-        struct sockaddr_in sa;
-        memset(&sa, 0, sizeof sa);
-        sa.sin_family = AF_INET;
-        sa.sin_port = htons(PORT);
-        if (inet_pton(AF_INET, hosts[i], &sa.sin_addr) != 1) {
-            close(fd);
-            continue;
-        }
-        int rc = connect(fd, (struct sockaddr *)&sa, sizeof sa);
-        if (rc == 0) {
-            struct timeval tv = {10, 0};
-            setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
-            logmsg("connected %s:%d", hosts[i], PORT);
-            return fd;
-        }
-        close(fd);
-        logmsg("connect %s:%d failed: %s", hosts[i], PORT, strerror(errno));
-    }
-    return -1;
+    return getenv("RMD_TOKEN") ? getenv("RMD_TOKEN") : "rmdump-shell";
 }
 
-static const char *pc_ip(void)
-{
-    return getenv("RMD_HOST") ? getenv("RMD_HOST") : "192.168.1.2";
-}
-
-/* Coexist mode: the original wifiapp keeps running; only (re)connect Wi-Fi
- * when the current association already fails. */
+/* Coexist mode: leave wpa/app alone when wlan0 already has an IPv4 address. */
 static int net_ok(void)
 {
-    const char *pc = pc_ip();
-    for (int i = 0; i < 15; i++) {
-        if (run("ping -c1 -W1 %s >/dev/null 2>&1", pc) == 0)
-            return 1;
-        sleep(1);
-    }
-    return 0;
+    return run("ifconfig wlan0 2>/dev/null | grep -q 'inet addr'") == 0 ||
+           run("ifconfig wlan0 2>/dev/null | grep -q 'inet '") == 0;
 }
 
 static int wifi_up(void)
 {
     const char *ssid = getenv("RMD_SSID") ? getenv("RMD_SSID") : "RMDump";
     const char *psk = getenv("RMD_PSK") ? getenv("RMD_PSK") : "rmdump12345678";
-    const char *pc = pc_ip();
     run("killall -q wpa_supplicant; killall -q udhcpc; ifconfig wlan0 down");
     run("rmmod ath9k; rmmod ath9k_common; rmmod ath9k_hw; rmmod ath; "
         "rmmod mac80211; rmmod cfg80211");
@@ -145,22 +99,8 @@ static int wifi_up(void)
                " pairwise=CCMP TKIP\n ssid=\"%s\"\n psk=\"%s\"\n}\n", ssid, psk);
     fclose(f);
     run("wpa_supplicant -B -D nl80211 -i wlan0 -c /tmp/RM-wpa.conf");
-    /* Link-layer association needs a moment; the station address is static,
-       so configure it before probing the PC (ping without an IP cannot work). */
-    sleep(1);
+    sleep(2);
     run("ifconfig wlan0 192.168.1.50 netmask 255.255.255.0");
-    int ok = 0;
-    for (int i = 0; i < 30; i++) {
-        if (run("ping -c1 -W1 %s >/dev/null 2>&1", pc) == 0) {
-            ok = 1;
-            break;
-        }
-        sleep(1);
-    }
-    if (!ok) {
-        logmsg("ping %s failed", pc);
-        return -1;
-    }
     return 0;
 }
 
@@ -336,7 +276,7 @@ static int restore_done;
 static int coexist;
 static void restore(void);
 
-/* One command channel (TCP 60011 or the serial fallback).  Line protocol:
+/* Shell service on TCP 60011.  Line protocol:
  *   TOKEN <tok>                      (TCP only, first line)
  *   sh <command>                     run via popen, output + "DONE <rc>"
  *   put <abs-path> <size>            then raw bytes, answer OK/ERR
@@ -546,6 +486,58 @@ static int dump_all(int fd)
     return 0;
 }
 
+/* Device-side dump service: AUTH/TOKEN, then the RMD1 stream on the socket. */
+static int dump_server(int port, int wait_sec)
+{
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0)
+        return -1;
+    int one = 1;
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+    struct sockaddr_in sa;
+    memset(&sa, 0, sizeof sa);
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(port);
+    if (bind(s, (struct sockaddr *)&sa, sizeof sa) || listen(s, 1)) {
+        close(s);
+        return -1;
+    }
+    logmsg("dump service listening on :%d", port);
+    fd_set r;
+    FD_ZERO(&r);
+    FD_SET(s, &r);
+    struct timeval tv = {wait_sec, 0};
+    int sr = select(s + 1, &r, NULL, NULL, &tv);
+    if (sr <= 0) {
+        close(s);
+        return 1;
+    }
+    int c = accept(s, NULL, NULL);
+    close(s);
+    if (c < 0)
+        return 1;
+    line_out(c, "AUTH\n");
+    char line[256];
+    int n = 0;
+    while (n < (int)sizeof line - 1) {
+        char ch;
+        if (read(c, &ch, 1) != 1 || ch == '\n')
+            break;
+        line[n++] = ch;
+    }
+    line[n] = 0;
+    if (strncmp(line, "TOKEN ", 6) || strcmp(line + 6, dump_token())) {
+        line_out(c, "ERR bad token\n");
+        close(c);
+        return 1;
+    }
+    line_out(c, "OK\n");
+    logmsg("dump client accepted");
+    dump_all(c);
+    close(c);
+    return 0;
+}
+
 static void restore(void)
 {
     if (getenv("RMD_SKIP_RESTORE"))
@@ -584,64 +576,22 @@ int main(void)
             logmsg("existing wifi link OK, keep wpa/app untouched");
         }
     }
-    int fd = -1, serial = 0;
-    int attempts = coexist ? 30 : 3;
-    for (int attempt = 0; attempt < attempts && fd < 0; attempt++) {
-        fd = connect_pc();
-        if (fd < 0)
-            sleep(2);
-    }
-    int app_stopped = 0;
-    if (fd < 0) {
-        logmsg("TCP failed, falling back to serial");
-        if (coexist) {
-            /* wifiapp keeps ttyGS0 open for its USB protocol and would eat our
-               bytes; freeze it (no unbind, fd stays open) and resume after. */
-            run("killall -STOP wifiapp");
-            app_stopped = 1;
-            sleep(1);
+    int wait_sec = getenv("RMD_TCP_WAIT") ? atoi(getenv("RMD_TCP_WAIT")) : 180;
+    for (;;) {
+        int srv = dump_server(60010, wait_sec);
+        if (srv == 0)
+            break;
+        if (srv < 0) {
+            logmsg("dump server failed to listen");
+            sleep(5);
+        } else {
+            logmsg("no dump client within %ds, still listening", wait_sec);
         }
-        const char *ser = getenv("RMD_SERIAL") ? getenv("RMD_SERIAL") : "/dev/ttyGS0";
-        fd = open(ser, O_RDWR | O_NOCTTY);
-        if (fd >= 0) {
-            struct termios tio;
-            if (tcgetattr(fd, &tio) == 0) {
-                cfmakeraw(&tio);
-                tcsetattr(fd, TCSANOW, &tio);
-            }
-        }
-        if (fd < 0)
-            fd = open("/dev/console", O_RDWR | O_NOCTTY);
-        serial = fd >= 0;
-        if (fd < 0) {
-            logmsg("no serial sink: %s", strerror(errno));
-            if (app_stopped)
-                run("killall -CONT wifiapp");
-            restore();
-            return 1;
-        }
-    }
-    dump_all(fd);
-    if (!serial) {
-        close(fd);
-        fd = -1;
     }
     sleep(1);
     if (!getenv("RMD_NO_SHELL")) {
-        if (serial) {
-            logmsg("serial shell; idle/EOF restores");
-            shell_run(fd, 1, 0);
-        } else if (shell_server(60011) == 0) {
-            /* idle timeout */
-        } else {
-            logmsg("shell server failed, restoring immediately");
-        }
-    }
-    if (fd >= 0)
-        close(fd);
-    if (app_stopped) {
-        run("killall -CONT wifiapp");
-        logmsg("wifiapp resumed");
+        if (shell_server(60011) != 0)
+            logmsg("shell server failed");
     }
     if (!coexist) {
         restore();

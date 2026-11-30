@@ -1,12 +1,12 @@
 /* 0042d374 RobotState_GetModuleInUse */
 
-uint RobotState_GetModuleInUse(undefined4 param_1)
+uint RobotState_GetModuleInUse(undefined4 bit_index)
 
 {
-  uint extraout_v1;
+  uint shift_result;
   
-  __ashldi3(0,1,param_1);
-  return extraout_v1 & (byte)DAT_00491e34;
+  __ashldi3(0,1,bit_index);
+  return shift_result & (byte)g_robot_state_module_inuse_mask_lo;
 }
 
 

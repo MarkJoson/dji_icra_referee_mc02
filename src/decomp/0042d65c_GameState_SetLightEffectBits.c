@@ -1,9 +1,9 @@
 /* 0042d65c GameState_SetLightEffectBits */
 
-void GameState_SetLightEffectBits(uint param_1)
+void GameState_SetLightEffectBits(uint effect_bits)
 
 {
-  DAT_00491ddc = param_1 | DAT_00491ddc;
+  g_game_state_light_effect = effect_bits | g_game_state_light_effect;
   return;
 }
 

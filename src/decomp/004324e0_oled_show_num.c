@@ -2,52 +2,52 @@
 
 /* WARNING: Removing unreachable block (ram,0x00432598) */
 
-void oled_show_num(char param_1,undefined1 param_2,uint param_3,uint param_4,byte param_5)
+void oled_show_num(char x_pos,undefined1 page_y,uint value,uint digits,byte glyph_size)
 
 {
-  bool bVar1;
-  uint uVar2;
-  uint uVar3;
-  char cVar4;
-  int iVar5;
-  uint uVar6;
-  char cVar7;
-  int iVar8;
+  bool started;
+  uint digit_scale;
+  uint dec_place;
+  char draw_x;
+  int glyph_ch;
+  uint digit_idx;
+  char space_x;
+  int last_digit;
   
-  uVar6 = 0;
-  bVar1 = false;
-  iVar8 = (param_4 & 0xff) - 1;
-  cVar7 = param_1;
+  digit_idx = 0;
+  started = false;
+  last_digit = (digits & 0xff) - 1;
+  space_x = x_pos;
   do {
-    if ((param_4 & 0xff) <= (uVar6 & 0xff)) {
+    if ((digits & 0xff) <= (digit_idx & 0xff)) {
       return;
     }
-    uVar3 = iVar8 - (uVar6 & 0xff) & 0xff;
-    uVar2 = 1;
-    while (uVar3 = uVar3 - 1 & 0xff, uVar3 != 0xff) {
-      uVar2 = uVar2 * 10;
+    dec_place = last_digit - (digit_idx & 0xff) & 0xff;
+    digit_scale = 1;
+    while (dec_place = dec_place - 1 & 0xff, dec_place != 0xff) {
+      digit_scale = digit_scale * 10;
     }
-    if ((uVar2 & 0xffff) == 0) {
+    if ((digit_scale & 0xffff) == 0) {
       trap(0x1c00);
     }
-    uVar2 = (param_3 / (uVar2 & 0xffff)) % 10;
-    if ((bVar1) || (iVar8 <= (int)uVar6)) {
+    digit_scale = (value / (digit_scale & 0xffff)) % 10;
+    if ((started) || (last_digit <= (int)digit_idx)) {
 LAB_004325d8:
-      iVar5 = uVar2 + 0x30;
-      cVar4 = param_1;
+      glyph_ch = digit_scale + 0x30;
+      draw_x = x_pos;
     }
     else {
-      if (uVar2 != 0) {
-        bVar1 = true;
+      if (digit_scale != 0) {
+        started = true;
         goto LAB_004325d8;
       }
-      iVar5 = 0x20;
-      cVar4 = cVar7;
+      glyph_ch = 0x20;
+      draw_x = space_x;
     }
-    uVar6 = uVar6 + 1;
-    oled_show_char(0,cVar4,param_2,iVar5,param_5,0);
-    cVar7 = cVar7 + (param_5 >> 1);
-    param_1 = param_1 + (param_5 >> 1);
+    digit_idx = digit_idx + 1;
+    oled_show_char(0,draw_x,page_y,glyph_ch,glyph_size,0);
+    space_x = space_x + (glyph_size >> 1);
+    x_pos = x_pos + (glyph_size >> 1);
   } while( true );
 }
 

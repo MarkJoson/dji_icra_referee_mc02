@@ -1,12 +1,13 @@
 /* 0043d540 fifo_get */
+/* Renamed: param_1 -> p_fifo, param_2 -> p_item_out, uVar1 -> rc, __mutex -> mutex */
 
-undefined4 fifo_get(undefined4 *param_1,void *param_2)
+undefined4 fifo_get(undefined4 *p_fifo,void *p_item_out)
 
 {
-  undefined4 uVar1;
-  pthread_mutex_t *__mutex;
+  undefined4 rc;
+  pthread_mutex_t *mutex;
   
-  if (param_1 == (undefined4 *)0x0) {
+  if (p_fifo == (undefined4 *)0x0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x34e);
@@ -14,7 +15,7 @@ undefined4 fifo_get(undefined4 *param_1,void *param_2)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  if (param_2 == (void *)0x0) {
+  if (p_item_out == (void *)0x0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x34f);
@@ -22,29 +23,29 @@ undefined4 fifo_get(undefined4 *param_1,void *param_2)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  __mutex = (pthread_mutex_t *)(param_1 + 7);
-  if (param_1[3] == 0) {
-    uVar1 = 0xffffffff;
+  mutex = (pthread_mutex_t *)(p_fifo + 7);
+  if (p_fifo[3] == 0) {
+    rc = 0xffffffff;
   }
   else {
-    pthread_mutex_lock(__mutex);
-    if (param_1[3] == 0) {
-      pthread_mutex_unlock(__mutex);
-      uVar1 = 0xffffffff;
+    pthread_mutex_lock(mutex);
+    if (p_fifo[3] == 0) {
+      pthread_mutex_unlock(mutex);
+      rc = 0xffffffff;
     }
     else {
-      if ((uint)param_1[1] < (uint)param_1[5]) {
-        param_1[5] = *param_1;
+      if ((uint)p_fifo[1] < (uint)p_fifo[5]) {
+        p_fifo[5] = *p_fifo;
       }
-      memcpy(param_2,(void *)param_1[5],param_1[4]);
-      param_1[5] = param_1[5] + param_1[4];
-      param_1[2] = param_1[2] + 1;
-      param_1[3] = param_1[3] + -1;
-      pthread_mutex_unlock(__mutex);
-      uVar1 = 0;
+      memcpy(p_item_out,(void *)p_fifo[5],p_fifo[4]);
+      p_fifo[5] = p_fifo[5] + p_fifo[4];
+      p_fifo[2] = p_fifo[2] + 1;
+      p_fifo[3] = p_fifo[3] + -1;
+      pthread_mutex_unlock(mutex);
+      rc = 0;
     }
   }
-  return uVar1;
+  return rc;
 }
 
 

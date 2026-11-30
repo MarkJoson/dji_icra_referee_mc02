@@ -1,60 +1,60 @@
 /* 00415414 CommonUiRefresh */
 
-void CommonUiRefresh(int param_1)
+void CommonUiRefresh(int page) /* page: page object to redraw */
 
 {
-  bool bVar1;
-  uint uVar2;
-  uint uVar3;
-  undefined4 uVar4;
-  char cVar6;
-  int iVar5;
-  int iVar7;
+  bool not_selected; /* true when the row is NOT the selected one */
+  uint flags; /* dirty flags, reused as row index */
+  uint selected; /* selected row index */
+  undefined4 p_text; /* row text pointer */
+  char y_char; /* y coordinate, bottom-up mode */
+  int y_pos; /* y coordinate, top-down mode */
+  int row_ptr; /* row text pointer walker */
   
-  uVar2 = *(uint *)(param_1 + 8);
-  if ((uVar2 & 3) == 0) {
+  flags = *(uint *)(page + 8);
+  if ((flags & 3) == 0) {
     return;
   }
-  if ((uVar2 & 1) != 0) {
-    *(uint *)(param_1 + 8) = uVar2 & 0xfffffffe;
+  if ((flags & 1) != 0) {
+    *(uint *)(page + 8) = flags & 0xfffffffe;
   }
   oled_clear(0);
-  if (*(byte *)(param_1 + 5) < *(byte *)(param_1 + 4)) {
-    *(byte *)(param_1 + 4) = *(byte *)(param_1 + 5);
+  if (*(byte *)(page + 5) < *(byte *)(page + 4)) {
+    *(byte *)(page + 4) = *(byte *)(page + 5);
   }
-  uVar2 = (uint)*(byte *)(param_1 + 4);
-  if (uVar2 < 6) {
-    iVar5 = 0;
-    iVar7 = param_1;
-    for (uVar2 = 0; ((uVar2 & 0xff) < (uint)*(byte *)(param_1 + 5) && (uVar2 != 5));
-        uVar2 = uVar2 + 1) {
-      bVar1 = uVar2 != *(byte *)(param_1 + 4) - 1;
-      if (bVar1) {
-        uVar4 = *(undefined4 *)(iVar7 + 0x14);
+  flags = (uint)*(byte *)(page + 4);
+  if (flags < 6) {
+    y_pos = 0;
+    row_ptr = page;
+    for (flags = 0; ((flags & 0xff) < (uint)*(byte *)(page + 5) && (flags != 5));
+        flags = flags + 1) {
+      not_selected = flags != *(byte *)(page + 4) - 1;
+      if (not_selected) {
+        p_text = *(undefined4 *)(row_ptr + 0x14);
       }
       else {
-        uVar4 = *(undefined4 *)(iVar7 + 0x14);
+        p_text = *(undefined4 *)(row_ptr + 0x14);
       }
-      iVar7 = iVar7 + 4;
-      buffer_TextPrintf(0,0,iVar5,!bVar1,uVar4);
-      iVar5 = iVar5 + 0xc;
+      row_ptr = row_ptr + 4;
+      buffer_TextPrintf(0,0,y_pos,!not_selected,p_text);
+      y_pos = y_pos + 0xc;
     }
   }
   else {
-    cVar6 = '0';
+    y_char = '0';
     while( true ) {
-      uVar2 = uVar2 - 1 & 0xff;
-      uVar3 = (uint)*(byte *)(param_1 + 4);
-      if (5 < (int)(uVar3 - uVar2)) break;
-      bVar1 = uVar2 != uVar3 - 1;
-      if (bVar1) {
-        uVar4 = *(undefined4 *)(param_1 + (uVar2 + 4) * 4 + 4);
+      flags = flags - 1 & 0xff;
+      selected = (uint)*(byte *)(page + 4);
+      if (5 < (int)(selected - flags)) break;
+      not_selected = flags != selected - 1;
+      if (not_selected) {
+        p_text = *(undefined4 *)(page + (flags + 4) * 4 + 4);
       }
       else {
-        uVar4 = *(undefined4 *)(param_1 + (uVar3 + 3) * 4 + 4);
+        p_text = *(undefined4 *)(page + (selected + 3) * 4 + 4);
       }
-      buffer_TextPrintf(0,0,cVar6,!bVar1,uVar4);
-      cVar6 = cVar6 + -0xc;
+      buffer_TextPrintf(0,0,y_char,!not_selected,p_text);
+      y_char = y_char + -0xc;
     }
   }
   oled_refresh();

@@ -1,11 +1,13 @@
 /* 00412680 sysparam_get_identity */
 
-void sysparam_get_identity(void *param_1)
+/* out_identity: 5-byte robot identity output buffer */
+
+void sysparam_get_identity(void *out_identity)
 
 {
-  pthread_mutex_lock((pthread_mutex_t *)&DAT_0048a830);
-  memcpy(param_1,&DAT_0048a85c,5);
-  pthread_mutex_unlock((pthread_mutex_t *)&DAT_0048a830);
+  pthread_mutex_lock((pthread_mutex_t *)&g_sysparam_mutex);
+  memcpy(out_identity,&g_sysparam_robot_type,5);
+  pthread_mutex_unlock((pthread_mutex_t *)&g_sysparam_mutex);
   return;
 }
 

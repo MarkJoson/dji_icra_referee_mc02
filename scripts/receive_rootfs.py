@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """RMD1 rootfs receiver.
 
-Listens on TCP 0.0.0.0:60010 by default, receives a rootfs dump, rebuilds it
+Client mode by default: connects to the device dump service (192.168.1.50:60010,
+AUTH/TOKEN), receives a rootfs dump, rebuilds it
 under ``rootfs_dump/<timestamp>/``, records an MD5 manifest, packs the dump
 into a ``.tar.gz`` archive, verifies every file's MD5 against the manifest,
-and exits with status 0 only if the rebuild verified.
+and exits with status 0 only if the rebuild verified.  Legacy server mode is
+available with ``--listen``; ``--stdin`` reads a serial capture.
 
 Wire format (unsigned integers, big-endian)::
 
@@ -774,6 +776,28 @@ def receive_stream(reader: BinaryIO, out_base: str) -> dict:
 # ---------------------------------------------------------------------------
 
 
+def fetch_from_device(host: str, port: int, token: str, out_base: str,
+                      timeout: float) -> dict:
+    """Client mode: connect to the device dump service and rebuild locally."""
+    try:
+        sock = socket.create_connection((host, port), timeout=timeout or 30.0)
+    except OSError as exc:
+        raise ReceiveError(f"cannot connect {host}:{port}: {exc}") from exc
+    with sock:
+        sock.settimeout(timeout or None)
+        reader = sock.makefile("rb")
+        banner = reader.readline().decode(errors="replace").strip()
+        if banner != "AUTH":
+            raise ReceiveError(f"unexpected banner {banner!r}")
+        sock.sendall(f"TOKEN {token}\n".encode())
+        reply = reader.readline().decode(errors="replace").strip()
+        if reply != "OK":
+            raise ReceiveError(f"dump service refused: {reply!r}")
+        print(f"[recv] connected {host}:{port}, token accepted", flush=True)
+        with reader:
+            return receive_stream(reader, out_base)
+
+
 def serve(host: str, port: int, out_base: str, timeout: float) -> dict:
     if not 0 <= port <= 65535:
         raise ReceiveError(f"invalid port: {port}")
@@ -1166,6 +1190,19 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument(
+        "--connect",
+        nargs="?", const="192.168.1.50", default=None,
+        help="device address (client mode, default when neither --listen/--stdin)",
+    )
+    parser.add_argument(
+        "--listen",
+        action="store_true",
+        help="legacy server mode: listen instead of connecting to the device",
+    )
+    parser.add_argument(
+        "--token", default="rmdump-shell", help="dump service token"
+    )
+    parser.add_argument(
         "--host",
         default=DEFAULT_HOST,
         help=f"listen address (default: {DEFAULT_HOST})",
@@ -1222,8 +1259,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         if args.stdin:
             result = receive_stream(sys.stdin.buffer, args.out)
-        else:
+        elif args.listen:
             result = serve(args.host, args.port, args.out, args.timeout)
+        else:
+            host = args.connect or "192.168.1.50"
+            result = fetch_from_device(host, args.port, args.token,
+                                       args.out, args.timeout)
     except KeyboardInterrupt:
         print("[recv] interrupted", file=sys.stderr, flush=True)
         return 130

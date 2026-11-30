@@ -3,7 +3,7 @@
 undefined2 GameState_GetBaseInvertedShield(void)
 
 {
-  return DAT_00491e0a;
+  return g_game_state_base_inverted_shield;
 }
 
 

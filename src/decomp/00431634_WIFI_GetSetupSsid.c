@@ -3,7 +3,7 @@
 char * WIFI_GetSetupSsid(void)
 
 {
-  return s_uNkNoWn1297nxiFwp2Lk_0048a260;
+  return g_wifi_setup_ssid_buf;
 }
 
 

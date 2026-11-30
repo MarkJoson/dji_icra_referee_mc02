@@ -1,20 +1,20 @@
 /* 0042d9cc GetRobotNameStrDynamic */
 
-undefined * GetRobotNameStrDynamic(uint param_1)
+undefined * GetRobotNameStrDynamic(uint robot_id)
 
 {
-  char *__format;
+  char *fmt;
   
-  param_1 = param_1 & 0xff;
-  if (param_1 < 0x65) {
-    __format = "Red %d";
+  robot_id = robot_id & 0xff;
+  if (robot_id < 0x65) {
+    fmt = "Red %d";
   }
   else {
-    __format = "Blue %d";
-    param_1 = param_1 - 100;
+    fmt = "Blue %d";
+    robot_id = robot_id - 100;
   }
-  sprintf(&DAT_00491d40,__format,param_1);
-  return &DAT_00491d40;
+  sprintf(&g_robot_name_buf,fmt,robot_id);
+  return &g_robot_name_buf;
 }
 
 

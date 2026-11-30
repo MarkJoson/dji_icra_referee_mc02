@@ -1,6 +1,6 @@
 /* LAB_00427b7c */
 
-void FUN_00427b7c(undefined4 param_1,undefined4 *param_2)
+void ir_cmd_cb(undefined4 param_1,undefined4 *param_2)
 
 {
   int iVar1;
@@ -9,9 +9,9 @@ void FUN_00427b7c(undefined4 param_1,undefined4 *param_2)
   light_manager_ir_recv_handler();
   switch(*param_2) {
   case 1:
-    event_unsubscribe(&DAT_0049168c,0x1600);
-    DAT_00491681 = 1;
-    event_unsubscribe(&DAT_0049168c,0x20000003);
+    event_unsubscribe(&g_module_mon_event_subscriber,0x1600);
+    g_kick_out_mode_active = 1;
+    event_unsubscribe(&g_module_mon_event_subscriber,0x20000003);
     uVar2 = 1;
     goto LAB_00427c0c;
   case 2:

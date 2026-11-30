@@ -1,9 +1,9 @@
 /* 0042d640 GameState_SetMaxHP */
 
-void GameState_SetMaxHP(undefined4 param_1)
+void GameState_SetMaxHP(undefined4 max_hp)
 
 {
-  DAT_00491dd0 = param_1;
+  g_game_state_max_hp = max_hp;
   return;
 }
 

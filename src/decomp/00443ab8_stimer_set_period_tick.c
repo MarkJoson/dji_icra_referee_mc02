@@ -1,10 +1,12 @@
 /* 00443ab8 stimer_set_period_tick */
 
-void stimer_set_period_tick(int param_1,undefined4 param_2)
+#define k_stimer_period_off 0x14 /* period-in-ticks field offset */
+
+void stimer_set_period_tick(int timer,undefined4 ticks)
 
 {
-  if (param_1 != 0) {
-    *(undefined4 *)(param_1 + 0x14) = param_2;
+  if (timer != 0) {
+    *(undefined4 *)(timer + k_stimer_period_off) = ticks;
   }
   return;
 }

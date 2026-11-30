@@ -3,7 +3,7 @@
 undefined1 RobotState_GetArea(void)
 
 {
-  return DAT_00491e11;
+  return g_robot_state_area;
 }
 
 

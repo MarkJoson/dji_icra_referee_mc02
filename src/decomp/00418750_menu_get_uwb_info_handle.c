@@ -1,11 +1,11 @@
 /* 00418750 menu_get_uwb_info_handle */
 
-void menu_get_uwb_info_handle(undefined4 param_1,int param_2)
+void menu_get_uwb_info_handle(undefined4 ctx,int packet) /* ctx: unused, packet: uwb info packet */
 
 {
-  DAT_0048b304 = HOST_ENDIAN_FLOAT(*(undefined4 *)(param_2 + 0xf));
-  DAT_0048b300 = HOST_ENDIAN_FLOAT(*(undefined4 *)(param_2 + 0x13));
-  DAT_0048b2f8 = *(undefined1 *)(param_2 + 0x21);
+  g_ui_uwb_x = HOST_ENDIAN_FLOAT(*(undefined4 *)(packet + 0xf));
+  g_ui_uwb_y = HOST_ENDIAN_FLOAT(*(undefined4 *)(packet + 0x13));
+  g_ui_uwb_status = *(undefined1 *)(packet + 0x21);
   return;
 }
 

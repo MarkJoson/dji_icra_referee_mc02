@@ -1,13 +1,13 @@
 /* 00415290 CommonShortPressEsc */
 
-void CommonShortPressEsc(int param_1)
+void CommonShortPressEsc(int page) /* page object whose short ESC returns to parent page */
 
 {
-  if (param_1 != 0) {
-    if (*(int_u *)(param_1 + 0xc) != 0) {
-      DAT_0048aec4 = *(int_u *)(param_1 + 0xc);
+  if (page != 0) {
+    if (*(int_u *)(page + 0xc) != 0) {
+      p_ui_page_current = *(int_u *)(page + 0xc);
     }
-    *(uint *)(DAT_0048aec4 + 8) = *(uint *)(DAT_0048aec4 + 8) | 0x11;
+    *(uint *)(p_ui_page_current + 8) = *(uint *)(p_ui_page_current + 8) | 0x11;
   }
   return;
 }

@@ -1,45 +1,45 @@
 /* 00432a50 oled_show_picture */
 
-void oled_show_picture(char param_1,uint param_2,ushort *param_3,char param_4)
+void oled_show_picture(char page_y,uint x_start,ushort *pic,char invert)
 
 {
-  ushort uVar1;
-  ushort uVar2;
-  char cVar3;
-  int iVar4;
-  char cVar5;
-  uint uVar6;
-  uint uVar7;
-  uint uVar8;
+  ushort pic_height;
+  ushort pic_width;
+  char pixel_on;
+  int data_idx;
+  char data_byte;
+  uint x_next;
+  uint x_pos;
+  uint bit_idx;
   
-  uVar1 = param_3[1];
-  uVar2 = *param_3;
-  param_2 = param_2 & 0xff;
-  iVar4 = 0;
-  uVar7 = param_2;
+  pic_height = pic[1];
+  pic_width = *pic;
+  x_start = x_start & 0xff;
+  data_idx = 0;
+  x_pos = x_start;
   do {
-    if (iVar4 == ((uint)(uVar1 >> 3) + (uint)((uVar1 & 7) != 0)) * (uint)uVar2) {
+    if (data_idx == ((uint)(pic_height >> 3) + (uint)((pic_height & 7) != 0)) * (uint)pic_width) {
       return;
     }
-    cVar5 = *(char *)(*(int_u *)(param_3 + 2) + iVar4);
-    uVar8 = 0;
+    data_byte = *(char *)(*(int_u *)(pic + 2) + data_idx);
+    bit_idx = 0;
     do {
-      cVar3 = param_4;
-      if (cVar5 < '\0') {
-        cVar3 = param_4 == '\0';
+      pixel_on = invert;
+      if (data_byte < '\0') {
+        pixel_on = invert == '\0';
       }
-      oled_draw_point(0,param_1,(uVar8 & 0xff) + uVar7 & 0xff,cVar3);
-      uVar6 = (uVar7 + 1 & 0xff) + (uVar8 & 0xff) & 0xff;
-      cVar5 = cVar5 << 1;
-      if (uVar6 - param_2 == (uint)param_3[1]) {
-        param_1 = param_1 + '\x01';
-        uVar6 = param_2;
+      oled_draw_point(0,page_y,(bit_idx & 0xff) + x_pos & 0xff,pixel_on);
+      x_next = (x_pos + 1 & 0xff) + (bit_idx & 0xff) & 0xff;
+      data_byte = data_byte << 1;
+      if (x_next - x_start == (uint)pic[1]) {
+        page_y = page_y + '\x01';
+        x_next = x_start;
         break;
       }
-      uVar8 = uVar8 + 1;
-    } while (uVar8 != 8);
-    iVar4 = iVar4 + 1;
-    uVar7 = uVar6;
+      bit_idx = bit_idx + 1;
+    } while (bit_idx != 8);
+    data_idx = data_idx + 1;
+    x_pos = x_next;
   } while( true );
 }
 

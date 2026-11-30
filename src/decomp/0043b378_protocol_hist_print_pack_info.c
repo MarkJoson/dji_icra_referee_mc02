@@ -1,12 +1,13 @@
 /* 0043b378 protocol_hist_print_pack_info */
+/* Renamed: param_1 -> pack_buf, param_2 -> pack, local_18 -> datalen_field */
 
-void protocol_hist_print_pack_info(undefined4 param_1,int param_2)
+void protocol_hist_print_pack_info(undefined4 pack_buf,int pack)
 
 {
   unsigned char __pad16[16]; unsigned char __frame[20];
-#define local_18 (*( ushort (*)[6] )( __frame + 0 ))
-  protocol_get_ver_datalen(local_18);
-  protocol_print_array(param_1,param_2 + 0xe,local_18[0] & 0xfff,"message body");
+#define datalen_field (*( ushort (*)[6] )( __frame + 0 )) /* was local_18 */
+  protocol_get_ver_datalen(datalen_field);
+  protocol_print_array(pack_buf,pack + 0xe,datalen_field[0] & 0xfff,"message body");
   return;
 }
 

@@ -1,9 +1,11 @@
-/* 00412d5c FUN_00412d5c */
+/* 00412d5c lurk_state_set_handle (was FUN_00412d5c) */
+/* event_id: unused; payload: lurk-state event data */
 
-void FUN_00412d5c(undefined4 param_1,int param_2)
+void lurk_state_set_handle(undefined4 event_id,int payload) __asm__("FUN_00412d5c");
+void lurk_state_set_handle(undefined4 event_id,int payload)
 
 {
-  lurk_state = *(undefined1 *)(param_2 + 0xf);
+  lurk_state = *(undefined1 *)(payload + 0xf);
   return;
 }
 

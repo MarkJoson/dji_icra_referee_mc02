@@ -1,25 +1,26 @@
 /* 00439e98 wifi_throughput_test */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-uint wifi_throughput_test(char *param_1)
+uint wifi_throughput_test(char *server_ip)
 
 {
-  int iVar1;
-  uint uVar2;
-  char acStack_108 [128];
-  char acStack_88 [132];
+  int cmd_result;
+  uint mbps;
+  char cmd_buf [128];
+  char val_buf [132];
   
-  if (param_1 == (char *)0x0) {
+  if (server_ip == (char *)0x0) {
     return 0;
   }
-  sprintf(acStack_108,"iperf -c %s -t 1|grep Mbits|awk \'{print $8}\'",param_1);
-  memset(acStack_88,0,0x80);
-  iVar1 = get_popen_result(acStack_108,acStack_88,0x80,1);
-  uVar2 = 0;
-  if (0 < iVar1) {
-    uVar2 = atoi(acStack_88);
-    uVar2 = uVar2 & 0xffff;
+  sprintf(cmd_buf,"iperf -c %s -t 1|grep Mbits|awk \'{print $8}\'",server_ip);
+  memset(val_buf,0,0x80);
+  cmd_result = get_popen_result(cmd_buf,val_buf,0x80,1);
+  mbps = 0;
+  if (0 < cmd_result) {
+    mbps = atoi(val_buf);
+    mbps = mbps & 0xffff;
   }
-  return uVar2;
+  return mbps;
 }
 
 

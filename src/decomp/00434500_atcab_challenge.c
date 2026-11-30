@@ -1,44 +1,45 @@
 /* 00434500 atcab_challenge */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_challenge(void *param_1)
+int atcab_challenge(void *challenge)
 
 {
-  undefined4 uVar1;
-  int iVar2;
-  undefined1 uStack_a0;
+  undefined4 exec_time_ms;
+  int status;
+  undefined1 cmd_packet;
   unsigned char __pad16[16]; unsigned char __frame[383];
-#define local_9f (*( undefined1 * )( __frame + 0 ))
-#define local_9d (*( undefined1 * )( __frame + 2 ))
-#define local_9c (*( undefined2 * )( __frame + 3 ))
-#define local_16 (*( ushort * )( __frame + 137 ))
+#define cmd_count (*( undefined1 * )( __frame + 0 ))
+#define cmd_mode (*( undefined1 * )( __frame + 2 ))
+#define cmd_param1 (*( undefined2 * )( __frame + 3 ))
+#define rsp_size (*( ushort * )( __frame + 137 ))
 
-  undefined1 auStack_9a [132];
+  undefined1 rsp_packet [132];
 
-  iVar2 = 0xe2;
-  if (param_1 != (void *)0x0) {
-    local_9d = 3;
-    local_9c = 0;
-    memcpy(auStack_9a,param_1,0x20);
-    iVar2 = atNonce(&uStack_a0);
-    if (iVar2 == 0) {
-      uVar1 = atGetExecTime(0xb);
-      iVar2 = atwake();
-      if ((iVar2 == 0) && (iVar2 = atsend(&uStack_a0,local_9f), iVar2 == 0)) {
-        atca_delay_ms(uVar1);
-        iVar2 = atreceive(auStack_9a,local_16);
-        if (iVar2 == 0) {
-          if (local_16 < 4) {
-            iVar2 = (local_16 == 0) + 0xe6;
+  status = 0xe2;
+  if (challenge != (void *)0x0) {
+    cmd_mode = 3;
+    cmd_param1 = 0;
+    memcpy(rsp_packet,challenge,0x20);
+    status = atNonce(&cmd_packet);
+    if (status == 0) {
+      exec_time_ms = atGetExecTime(0xb);
+      status = atwake();
+      if ((status == 0) && (status = atsend(&cmd_packet,cmd_count), status == 0)) {
+        atca_delay_ms(exec_time_ms);
+        status = atreceive(rsp_packet,rsp_size);
+        if (status == 0) {
+          if (rsp_size < 4) {
+            status = (rsp_size == 0) + 0xe6;
           }
           else {
-            iVar2 = isATCAError(auStack_9a);
+            status = isATCAError(rsp_packet);
           }
         }
       }
     }
   }
   atidle();
-  return iVar2;
+  return status;
 }
 
 

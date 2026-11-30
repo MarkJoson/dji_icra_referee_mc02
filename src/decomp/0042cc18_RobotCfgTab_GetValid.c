@@ -3,7 +3,7 @@
 bool RobotCfgTab_GetValid(void)
 
 {
-  return DAT_00491d38 != '\0';
+  return g_robot_cfg_valid != '\0';
 }
 
 

@@ -1,11 +1,12 @@
 /* 0043d66c fifo_get_noprotect */
+/* Renamed: param_1 -> p_fifo, param_2 -> p_item_out, uVar1 -> rc */
 
-undefined4 fifo_get_noprotect(undefined4 *param_1,void *param_2)
+undefined4 fifo_get_noprotect(undefined4 *p_fifo,void *p_item_out)
 
 {
-  undefined4 uVar1;
+  undefined4 rc;
   
-  if (param_1 == (undefined4 *)0x0) {
+  if (p_fifo == (undefined4 *)0x0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x37c);
@@ -13,7 +14,7 @@ undefined4 fifo_get_noprotect(undefined4 *param_1,void *param_2)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  if (param_2 == (void *)0x0) {
+  if (p_item_out == (void *)0x0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x37d);
@@ -21,18 +22,18 @@ undefined4 fifo_get_noprotect(undefined4 *param_1,void *param_2)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  uVar1 = 0xffffffff;
-  if (param_1[3] != 0) {
-    if ((uint)param_1[1] < (uint)param_1[5]) {
-      param_1[5] = *param_1;
+  rc = 0xffffffff;
+  if (p_fifo[3] != 0) {
+    if ((uint)p_fifo[1] < (uint)p_fifo[5]) {
+      p_fifo[5] = *p_fifo;
     }
-    memcpy(param_2,(void *)param_1[5],param_1[4]);
-    param_1[5] = param_1[5] + param_1[4];
-    param_1[2] = param_1[2] + 1;
-    param_1[3] = param_1[3] + -1;
-    uVar1 = 0;
+    memcpy(p_item_out,(void *)p_fifo[5],p_fifo[4]);
+    p_fifo[5] = p_fifo[5] + p_fifo[4];
+    p_fifo[2] = p_fifo[2] + 1;
+    p_fifo[3] = p_fifo[3] + -1;
+    rc = 0;
   }
-  return uVar1;
+  return rc;
 }
 
 

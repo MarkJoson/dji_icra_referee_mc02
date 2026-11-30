@@ -3,7 +3,7 @@
 undefined4 get_ir_code_verify(void)
 
 {
-  return DAT_004921f0;
+  return g_ir_code;
 }
 
 

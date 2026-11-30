@@ -1,18 +1,21 @@
 /* 00412a58 get_ext_speed_mon_en */
 
+/* file-local function-mask constant */
+#define k_fun_mask_ext_speed_mon 8 /* function-mask bit enabling the external speed monitor */
+
 bool get_ext_speed_mon_en(void)
 
 {
-  bool bVar1;
+  bool enabled;
   
-  bVar1 = false;
-  if ((DAT_0048a87c & 8) != 0) {
-    if (2 < DAT_0048a85c - 1) {
-      return DAT_0048a85c == 5;
+  enabled = false;
+  if ((g_sysparam_fun_mask & k_fun_mask_ext_speed_mon) != 0) {
+    if (2 < g_sysparam_robot_type - 1) {
+      return g_sysparam_robot_type == 5;
     }
-    bVar1 = true;
+    enabled = true;
   }
-  return bVar1;
+  return enabled;
 }
 
 

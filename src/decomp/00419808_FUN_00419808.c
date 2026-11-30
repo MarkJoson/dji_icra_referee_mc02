@@ -1,20 +1,21 @@
-/* 00419808 FUN_00419808 */
-
-void FUN_00419808(int param_1)
+/* 00419808 ui_page_robot_id_red_cb (was FUN_00419808) */
+#define k_ui_event_short_enter 4
+void ui_page_robot_id_red_cb(int page) __asm__("FUN_00419808");
+void ui_page_robot_id_red_cb(int page) /* page: robot id (red) page */
 
 {
-  undefined1 uVar1;
-  int iVar2;
+  undefined1 robot_id; /* selected robot id */
+  int event_pending; /* pending event flag */
   
   CommonUiRefresh();
-  iVar2 = UiPageGetEvent(param_1,4);
-  if (iVar2 != 0) {
-    uVar1 = *(undefined1 *)(param_1 + 4);
-    UiTips(param_1,TIPS_REBOOT,1,0);
-    sysparam_set_robotid(uVar1);
+  event_pending = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (event_pending != 0) {
+    robot_id = *(undefined1 *)(page + 4);
+    UiTips(page,TIPS_REBOOT,1,0);
+    sysparam_set_robotid(robot_id);
     sysparam_save();
     WIFI_ConnToSsidType(0);
-    UiPageCleanEvent(param_1,4);
+    UiPageCleanEvent(page,k_ui_event_short_enter);
                     /* WARNING: Subroutine does not return */
     exit(0);
   }

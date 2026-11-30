@@ -1,12 +1,13 @@
 /* 00436e68 atCalcCrc */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-void atCalcCrc(int param_1)
+void atCalcCrc(int packet)
 
 {
-  uint uVar1;
+  uint crc_len;
   
-  uVar1 = *(byte *)(param_1 + 1) - 2 & 0xff;
-  atCRC(uVar1,param_1 + 1,param_1 + 1 + uVar1);
+  crc_len = *(byte *)(packet + 1) - 2 & 0xff;
+  atCRC(crc_len,packet + 1,packet + 1 + crc_len);
   return;
 }
 

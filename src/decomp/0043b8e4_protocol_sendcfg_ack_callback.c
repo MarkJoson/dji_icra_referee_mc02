@@ -1,9 +1,10 @@
 /* 0043b8e4 protocol_sendcfg_ack_callback */
+/* Renamed: param_1 -> cfg, param_2 -> ack_callback */
 
-undefined4 protocol_sendcfg_ack_callback(int param_1,undefined4 param_2)
+undefined4 protocol_sendcfg_ack_callback(int cfg,undefined4 ack_callback)
 
 {
-  *(undefined4 *)(param_1 + 0x14) = param_2;
+  *(undefined4 *)(cfg + 0x14) = ack_callback;
   return 0;
 }
 

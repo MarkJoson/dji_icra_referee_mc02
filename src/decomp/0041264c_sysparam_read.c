@@ -3,7 +3,7 @@
 void sysparam_read(void)
 
 {
-  param_read(0,1,&DAT_0048a84c);
+  param_read(0,1,&g_sysparam_magic);
   return;
 }
 

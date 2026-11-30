@@ -1,28 +1,28 @@
 /* 0042ddb0 robot_vtm_ch_get */
 
-undefined1 robot_vtm_ch_get(uint param_1,uint param_2)
+undefined1 robot_vtm_ch_get(uint channel,uint index)
 
 {
-  undefined1 uVar1;
-  undefined *puVar2;
+  undefined1 value;
+  undefined *channel_tab;
   
-  param_2 = param_2 & 0xff;
-  if ((param_1 & 0xff) < 3) {
-    puVar2 = (&PTR_DAT_0044acd8)[param_1 & 0xff];
+  index = index & 0xff;
+  if ((channel & 0xff) < 3) {
+    channel_tab = (&p_robot_vtm_channel_map)[channel & 0xff];
   }
   else {
-    puVar2 = &DAT_00491e7d;
+    channel_tab = &g_robot_vtm_tab_ch1;
   }
-  if (param_2 < 0xb) {
-    uVar1 = puVar2[param_2];
+  if (index < 0xb) {
+    value = channel_tab[index];
   }
   else {
-    uVar1 = 0;
-    if (param_2 - 0x65 < 10) {
-      return puVar2[param_2 - 0x5a];
+    value = 0;
+    if (index - 0x65 < 10) {
+      return channel_tab[index - 0x5a];
     }
   }
-  return uVar1;
+  return value;
 }
 
 

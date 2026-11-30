@@ -1,9 +1,10 @@
 /* 004369e4 atcab_hw_sha2_256_init */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-void atcab_hw_sha2_256_init(void *param_1)
+void atcab_hw_sha2_256_init(void *ctx)
 
 {
-  memset(param_1,0,0xa8);
+  memset(ctx,0,0xa8);
   atcab_sha_start();
   return;
 }

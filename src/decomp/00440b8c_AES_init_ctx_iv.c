@@ -1,10 +1,13 @@
 /* 00440b8c AES_init_ctx_iv */
 
-void AES_init_ctx_iv(int param_1,undefined4 param_2,void *param_3)
+#define k_aes_ctx_iv_off 0xb0 /* AES context IV offset in bytes */
+#define k_aes_iv_size 0x10 /* AES IV length in bytes */
+
+void AES_init_ctx_iv(int ctx,undefined4 key,void *iv)
 
 {
-  FUN_00440a40();
-  memcpy((void *)(param_1 + 0xb0),param_3,0x10);
+  aes_key_expansion();
+  memcpy((void *)(ctx + k_aes_ctx_iv_off),iv,k_aes_iv_size);
   return;
 }
 

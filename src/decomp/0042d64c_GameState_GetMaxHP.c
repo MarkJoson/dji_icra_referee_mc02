@@ -3,7 +3,7 @@
 undefined4 GameState_GetMaxHP(void)
 
 {
-  return DAT_00491dd0;
+  return g_game_state_max_hp;
 }
 
 

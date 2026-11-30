@@ -3,7 +3,7 @@
 undefined4 heap_get_ever_free(void)
 
 {
-  return DAT_00492eb4;
+  return g_heap_min_free_ever;
 }
 
 

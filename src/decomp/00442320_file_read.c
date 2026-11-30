@@ -1,29 +1,32 @@
 /* 00442320 file_read */
 
-ssize_t file_read(char *param_1,void *param_2,size_t param_3,__off_t param_4)
+#define k_file_io_err (-1) /* -1: open/seek/read/write failure */
+
+ssize_t file_read(char *path,void *buf,size_t count,__off_t offset)
 
 {
-  int __fd;
-  ssize_t sVar1;
-  __off_t _Var2;
+  int fd;
+  ssize_t nread;
+  __off_t seek_off;
   
-  __fd = open(param_1,0);
-  if (__fd < 0) {
-    printf("open %s Error\n",param_1);
-    sVar1 = -1;
+  /* Open, seek to the byte offset, transfer, and close. */
+  fd = open(path,0);
+  if (fd < 0) {
+    printf("open %s Error\n",path);
+    nread = k_file_io_err;
   }
   else {
-    _Var2 = lseek(__fd,param_4,0);
-    if (_Var2 < 0) {
-      close(__fd);
-      sVar1 = -1;
+    seek_off = lseek(fd,offset,0);
+    if (seek_off < 0) {
+      close(fd);
+      nread = k_file_io_err;
     }
     else {
-      sVar1 = read(__fd,param_2,param_3);
-      close(__fd);
+      nread = read(fd,buf,count);
+      close(fd);
     }
   }
-  return sVar1;
+  return nread;
 }
 
 

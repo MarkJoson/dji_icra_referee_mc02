@@ -1,13 +1,14 @@
 /* 0043a180 atcac_sw_sha2_256 */
+/* Renamed: param_1 -> data, param_2 -> datalen, param_3 -> digest_out, auStack_d0 -> sha256_ctx */
 
-undefined4 atcac_sw_sha2_256(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+undefined4 atcac_sw_sha2_256(undefined4 data,undefined4 datalen,undefined4 digest_out)
 
 {
-  undefined1 auStack_d0 [192];
+  undefined1 sha256_ctx [192];
   
-  sw_sha256_init(auStack_d0);
-  sw_sha256_update(auStack_d0,param_1,param_2);
-  sw_sha256_final(auStack_d0,param_3);
+  sw_sha256_init(sha256_ctx);
+  sw_sha256_update(sha256_ctx,data,datalen);
+  sw_sha256_final(sha256_ctx,digest_out);
   return 0;
 }
 

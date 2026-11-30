@@ -3,18 +3,18 @@
 undefined4 com_usb_deinit(void)
 
 {
-  int iVar1;
-  undefined4 uVar2;
+  int close_ret;
+  undefined4 ret;
   
-  iVar1 = serial_close(DAT_00489884);
-  if (iVar1 == 0) {
-    DAT_00489884 = 0xffffffff;
-    uVar2 = 0;
+  close_ret = serial_close(g_com_usb_fd);
+  if (close_ret == 0) {
+    g_com_usb_fd = 0xffffffff;
+    ret = 0;
   }
   else {
-    uVar2 = 0xffffffff;
+    ret = 0xffffffff;
   }
-  return uVar2;
+  return ret;
 }
 
 

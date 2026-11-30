@@ -1,9 +1,12 @@
 /* 00412904 sysparam_get_fun_en */
 
-bool sysparam_get_fun_en(uint param_1)
+/* file-local function-mask constant */
+#define k_func_index_mask 0x1f /* shift amount mask for 32 function bits */
+
+bool sysparam_get_fun_en(uint func_id)
 
 {
-  return (1 << (param_1 & 0x1f) & DAT_0048a87c) != 0;
+  return (1 << (func_id & k_func_index_mask) & g_sysparam_fun_mask) != 0;
 }
 
 

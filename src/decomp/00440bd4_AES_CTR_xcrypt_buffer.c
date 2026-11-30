@@ -1,138 +1,143 @@
 /* 00440bd4 AES_CTR_xcrypt_buffer */
 
-void AES_CTR_xcrypt_buffer(int param_1,int param_2,int param_3,int param_4)
+#define k_aes_block_size 0x10 /* AES block length in bytes */
+#define k_aes_ctx_iv_off 0xb0 /* AES context IV offset in bytes */
+#define k_aes_xtime_coeff (-0x1b) /* AES GF(2^8) reduction term for xtime */
+
+void AES_CTR_xcrypt_buffer(int ctx,int out,int in,int len)
 
 {
-  byte bVar1;
-  byte bVar2;
-  byte bVar3;
-  byte bVar4;
-  byte bVar5;
-  byte bVar6;
-  int iVar7;
-  byte *pbVar8;
-  byte *pbVar9;
-  int iVar10;
-  int iVar11;
-  byte *pbVar12;
-  int iVar13;
+  byte tmp_b0;
+  byte tmp_b1;
+  byte tmp_b2;
+  byte tmp_b3;
+  byte tmp_b4;
+  byte tmp_b5;
+  int ks_idx;
+  byte *p_col;
+  byte *p_col_next;
+  int round;
+  int next_round;
+  byte *p_byte;
+  int inout_idx;
   unsigned char __pad16[16]; unsigned char __frame[40];
-#define local_48 (*( byte (*)[16] )( __frame + 0 ))
-#define local_38 (*( undefined4 * )( __frame + 16 ))
-#define local_30 (*( int_u * )( __frame + 24 ))
+#define aes_block (*( byte (*)[16] )( __frame + 0 ))
+#define p_col_end (*( undefined4 * )( __frame + 16 ))
+#define saved_ks_idx (*( int_u * )( __frame + 24 ))
 
-  byte *local_34;
+  byte *p_mix_end;
 
-  iVar7 = 0x10;
-  iVar13 = 0;
-  local_34 = (byte *)((int)&local_38 + 2);
+  /* CTR mode: AES-encrypt the 16-byte counter block, XOR it into the stream, then increment the counter. */
+  ks_idx = k_aes_block_size;
+  inout_idx = 0;
+  p_mix_end = (byte *)((int)&p_col_end + 2);
   do {
-    if (iVar13 == param_4) {
+    if (inout_idx == len) {
       return;
     }
-    if (iVar7 == 0x10) {
-      memcpy(local_48,(void *)(param_1 + 0xb0),0x10);
-      FUN_00440b30(0,local_48,param_1);
-      local_38 = local_48 + 4;
-      iVar7 = 0x10;
-      iVar10 = 1;
+    if (ks_idx == k_aes_block_size) {
+      memcpy(aes_block,(void *)(ctx + k_aes_ctx_iv_off),k_aes_block_size);
+      aes_add_round_key(0,aes_block,ctx);
+      p_col_end = aes_block + 4;
+      ks_idx = k_aes_block_size;
+      round = 1;
       do {
-        pbVar8 = local_48;
-        iVar11 = 0;
+        p_col = aes_block;
+        next_round = 0;
         do {
           do {
-            pbVar12 = pbVar8 + iVar11;
-            iVar11 = iVar11 + 4;
-            *pbVar12 = (&DAT_004743ec)[*pbVar12];
-            bVar6 = local_48[0xd];
-            bVar5 = local_48[7];
-            bVar4 = local_48[6];
-            bVar3 = local_48[3];
-            bVar2 = local_48[2];
-            bVar1 = local_48[1];
-          } while (iVar11 != iVar7);
-          pbVar8 = pbVar8 + 1;
-          iVar11 = 0;
-        } while (pbVar8 != local_38);
-        local_48[1] = local_48[5];
-        local_48[5] = local_48[9];
-        local_48[0xd] = bVar1;
-        local_48[9] = bVar6;
-        local_48[2] = local_48[10];
-        local_48[10] = bVar2;
-        local_48[6] = local_48[0xe];
-        local_48[0xe] = bVar4;
-        local_48[3] = local_48[0xf];
-        local_48[0xf] = local_48[0xb];
-        local_48[7] = bVar3;
-        local_48[0xb] = bVar5;
-        pbVar8 = local_48 + 2;
+            p_byte = p_col + next_round;
+            next_round = next_round + 4;
+            *p_byte = (&k_aes_sbox)[*p_byte];
+            tmp_b5 = aes_block[0xd];
+            tmp_b4 = aes_block[7];
+            tmp_b3 = aes_block[6];
+            tmp_b2 = aes_block[3];
+            tmp_b1 = aes_block[2];
+            tmp_b0 = aes_block[1];
+          } while (next_round != ks_idx);
+          p_col = p_col + 1;
+          next_round = 0;
+        } while (p_col != p_col_end);
+        aes_block[1] = aes_block[5];
+        aes_block[5] = aes_block[9];
+        aes_block[0xd] = tmp_b0;
+        aes_block[9] = tmp_b5;
+        aes_block[2] = aes_block[10];
+        aes_block[10] = tmp_b1;
+        aes_block[6] = aes_block[0xe];
+        aes_block[0xe] = tmp_b3;
+        aes_block[3] = aes_block[0xf];
+        aes_block[0xf] = aes_block[0xb];
+        aes_block[7] = tmp_b2;
+        aes_block[0xb] = tmp_b4;
+        p_col = aes_block + 2;
         do {
-          pbVar12 = local_34;
-          bVar1 = pbVar8[-2];
-          bVar2 = bVar1 ^ pbVar8[-1];
-          bVar3 = bVar2 ^ pbVar8[1] ^ *pbVar8;
-          pbVar9 = pbVar8 + 4;
-          pbVar8[-2] = bVar3 ^ bVar1 ^ ((char)bVar2 >> 7) * -0x1b ^ bVar2 << 1;
-          bVar2 = pbVar8[-1] ^ *pbVar8;
-          pbVar8[-1] = bVar3 ^ pbVar8[-1] ^ ((char)bVar2 >> 7) * -0x1b ^ bVar2 << 1;
-          bVar2 = *pbVar8 ^ pbVar8[1];
-          *pbVar8 = bVar3 ^ *pbVar8 ^ ((char)bVar2 >> 7) * -0x1b ^ bVar2 << 1;
-          bVar1 = pbVar8[1] ^ bVar1;
-          pbVar8[1] = bVar3 ^ pbVar8[1] ^ ((char)bVar1 >> 7) * -0x1b ^ bVar1 << 1;
-          pbVar8 = pbVar9;
-        } while (pbVar9 != pbVar12);
-        iVar11 = iVar10 + 1;
-        local_30 = iVar7;
-        FUN_00440b30(iVar10,local_48,param_1);
-        iVar7 = local_30;
-        iVar10 = iVar11;
-      } while (iVar11 != 10);
-      pbVar8 = local_48;
-      iVar7 = 0;
+          p_byte = p_mix_end;
+          tmp_b0 = p_col[-2];
+          tmp_b1 = tmp_b0 ^ p_col[-1];
+          tmp_b2 = tmp_b1 ^ p_col[1] ^ *p_col;
+          p_col_next = p_col + 4;
+          p_col[-2] = tmp_b2 ^ tmp_b0 ^ ((char)tmp_b1 >> 7) * k_aes_xtime_coeff ^ tmp_b1 << 1;
+          tmp_b1 = p_col[-1] ^ *p_col;
+          p_col[-1] = tmp_b2 ^ p_col[-1] ^ ((char)tmp_b1 >> 7) * k_aes_xtime_coeff ^ tmp_b1 << 1;
+          tmp_b1 = *p_col ^ p_col[1];
+          *p_col = tmp_b2 ^ *p_col ^ ((char)tmp_b1 >> 7) * k_aes_xtime_coeff ^ tmp_b1 << 1;
+          tmp_b0 = p_col[1] ^ tmp_b0;
+          p_col[1] = tmp_b2 ^ p_col[1] ^ ((char)tmp_b0 >> 7) * k_aes_xtime_coeff ^ tmp_b0 << 1;
+          p_col = p_col_next;
+        } while (p_col_next != p_byte);
+        next_round = round + 1;
+        saved_ks_idx = ks_idx;
+        aes_add_round_key(round,aes_block,ctx);
+        ks_idx = saved_ks_idx;
+        round = next_round;
+      } while (next_round != 10);
+      p_col = aes_block;
+      ks_idx = 0;
       do {
         do {
-          pbVar12 = pbVar8 + iVar7;
-          iVar7 = iVar7 + 4;
-          *pbVar12 = (&DAT_004743ec)[*pbVar12];
-          bVar6 = local_48[0xd];
-          bVar5 = local_48[7];
-          bVar4 = local_48[6];
-          bVar3 = local_48[3];
-          bVar2 = local_48[2];
-          bVar1 = local_48[1];
-        } while (iVar7 != 0x10);
-        pbVar8 = pbVar8 + 1;
-        iVar7 = 0;
-      } while (pbVar8 != local_48 + 4);
-      local_48[1] = local_48[5];
-      local_48[5] = local_48[9];
-      local_48[0xd] = bVar1;
-      local_48[9] = bVar6;
-      local_48[2] = local_48[10];
-      local_48[10] = bVar2;
-      local_48[6] = local_48[0xe];
-      local_48[0xe] = bVar4;
-      local_48[3] = local_48[0xf];
-      local_48[0xf] = local_48[0xb];
-      local_48[7] = bVar3;
-      local_48[0xb] = bVar5;
-      FUN_00440b30(10,local_48,param_1);
-      iVar7 = 0xf;
+          p_byte = p_col + ks_idx;
+          ks_idx = ks_idx + 4;
+          *p_byte = (&k_aes_sbox)[*p_byte];
+          tmp_b5 = aes_block[0xd];
+          tmp_b4 = aes_block[7];
+          tmp_b3 = aes_block[6];
+          tmp_b2 = aes_block[3];
+          tmp_b1 = aes_block[2];
+          tmp_b0 = aes_block[1];
+        } while (ks_idx != k_aes_block_size);
+        p_col = p_col + 1;
+        ks_idx = 0;
+      } while (p_col != aes_block + 4);
+      aes_block[1] = aes_block[5];
+      aes_block[5] = aes_block[9];
+      aes_block[0xd] = tmp_b0;
+      aes_block[9] = tmp_b5;
+      aes_block[2] = aes_block[10];
+      aes_block[10] = tmp_b1;
+      aes_block[6] = aes_block[0xe];
+      aes_block[0xe] = tmp_b3;
+      aes_block[3] = aes_block[0xf];
+      aes_block[0xf] = aes_block[0xb];
+      aes_block[7] = tmp_b2;
+      aes_block[0xb] = tmp_b4;
+      aes_add_round_key(10,aes_block,ctx);
+      ks_idx = 0xf;
       do {
-        iVar10 = param_1 + iVar7;
-        if (*(char *)(iVar10 + 0xb0) != -1) {
-          *(char *)(iVar10 + 0xb0) = *(char *)(iVar10 + 0xb0) + '\x01';
+        round = ctx + ks_idx;
+        if (*(char *)(round + k_aes_ctx_iv_off) != -1) {
+          *(char *)(round + k_aes_ctx_iv_off) = *(char *)(round + k_aes_ctx_iv_off) + '\x01';
           break;
         }
-        iVar7 = iVar7 + -1;
-        *(undefined1 *)(iVar10 + 0xb0) = 0;
-      } while (iVar7 != -1);
-      iVar7 = 0;
+        ks_idx = ks_idx + -1;
+        *(undefined1 *)(round + k_aes_ctx_iv_off) = 0;
+      } while (ks_idx != -1);
+      ks_idx = 0;
     }
-    *(byte *)(param_2 + iVar13) = local_48[iVar7] ^ *(byte *)(param_3 + iVar13);
-    iVar13 = iVar13 + 1;
-    iVar7 = iVar7 + 1;
+    *(byte *)(out + inout_idx) = aes_block[ks_idx] ^ *(byte *)(in + inout_idx);
+    inout_idx = inout_idx + 1;
+    ks_idx = ks_idx + 1;
   } while( true );
 }
 

@@ -1,18 +1,20 @@
 /* 00436f24 atDeriveKey */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+#define k_atca_derivekey_opcode 0x1c /* DeriveKey command opcode */
 
-undefined4 atDeriveKey(int param_1,char param_2)
+undefined4 atDeriveKey(int packet,char has_mac)
 
 {
-  undefined1 uVar1;
+  undefined1 count;
   
-  *(undefined1 *)(param_1 + 2) = 0x1c;
-  uVar1 = 0x27;
-  if (param_2 == '\0') {
-    uVar1 = 7;
+  *(undefined1 *)(packet + 2) = k_atca_derivekey_opcode;
+  count = 0x27;
+  if (has_mac == '\0') {
+    count = 7;
   }
-  *(undefined1 *)(param_1 + 1) = uVar1;
-  *(undefined2 *)(param_1 + 0x8a) = 4;
-  *(ushort *)(param_1 + 4) = *(ushort *)(param_1 + 4) >> 8 | *(ushort *)(param_1 + 4) << 8;
+  *(undefined1 *)(packet + 1) = count;
+  *(undefined2 *)(packet + 0x8a) = 4;
+  *(ushort *)(packet + 4) = *(ushort *)(packet + 4) >> 8 | *(ushort *)(packet + 4) << 8;
   atCalcCrc();
   return 0;
 }

@@ -1,85 +1,86 @@
-/* 004181b8 FUN_004181b8 */
-
-void FUN_004181b8(int param_1)
+/* 004181b8 ui_page_cap_measure_info_cb (was FUN_004181b8) */
+#define k_ui_event_refresh 1
+void ui_page_cap_measure_info_cb(int page) __asm__("FUN_004181b8");
+void ui_page_cap_measure_info_cb(int page) /* page: capacitance measurement info page */
 
 { extern void dbgv(const char*,unsigned); unsigned exp_ra;
-  int iVar1;
-  undefined4 uVar2;
-  undefined4 uVar3;
-  undefined8 uVar4;
-  undefined8 uVar5;
-  undefined1 *puVar6;
+  int tmp_i; /* compare/event result, reused as energy */
+  undefined4 work_a; /* float scratch/charge-out */
+  undefined4 work_b; /* float scratch/charge-in */
+  undefined8 d_value; /* value promoted to double */
+  undefined8 d_rated; /* rated value promoted to double */
+  undefined1 *p_label; /* line label string */
   
   { __asm__ volatile("move %0,$31":"=r"(exp_ra)); }
   key_timeout_reset();
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  iVar1 = __eqsf2(DAT_0048b0d4,DAT_004472c8);
+  tmp_i = __eqsf2(g_ui_cap_info_fresh,k_ui_cap_info_unit_f);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  if (iVar1 == 0) {
-    DAT_0048b0d4 = 0;
-    *(uint *)(param_1 + 8) = *(uint *)(param_1 + 8) | 1;
+  if (tmp_i == 0) {
+    g_ui_cap_info_fresh = 0;
+    *(uint *)(page + 8) = *(uint *)(page + 8) | 1;
   }
-  iVar1 = UiPageGetEvent(param_1,1);
+  tmp_i = UiPageGetEvent(page,k_ui_event_refresh);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  uVar3 = DAT_0048b0f0;
-  if (iVar1 == 0) {
+  work_b = g_ui_cap_voltage;
+  if (tmp_i == 0) {
     { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_r1",r); } return;
   }
-  uVar2 = __mulsf3(DAT_0048b0f8,DAT_00446434);
+  work_a = __mulsf3(g_ui_cap_capacitance,k_common_round_half_f);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  uVar2 = __mulsf3(uVar2,uVar3);
+  work_a = __mulsf3(work_a,work_b);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  uVar3 = __mulsf3(uVar2,uVar3);
+  work_b = __mulsf3(work_a,work_b);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  uVar3 = __addsf3(uVar3,DAT_00446434);
+  work_b = __addsf3(work_b,k_common_round_half_f);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  iVar1 = __fixsfsi(uVar3);
+  tmp_i = __fixsfsi(work_b);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
   oled_clear(0);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  if (99999 < iVar1) {
-    iVar1 = 99999;
+  if (99999 < tmp_i) {
+    tmp_i = 99999;
   }
-  buffer_TextPrintf(0,0x56,0,0,CAP_INFO_PAGE_ENERGY,iVar1);
+  buffer_TextPrintf(0,0x56,0,0,CAP_INFO_PAGE_ENERGY,tmp_i);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  puVar6 = CAP_INFO_PAGE_TIME;
-  uVar3 = __addsf3(DAT_0048b0e8,DAT_00446434);
+  p_label = CAP_INFO_PAGE_TIME;
+  work_b = __addsf3(g_ui_cap_time_remaining,k_common_round_half_f);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  uVar3 = __fixunssfsi(uVar3);
+  work_b = __fixunssfsi(work_b);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  buffer_TextPrintf(0,0,0,0,puVar6,uVar3,0x78);
+  buffer_TextPrintf(0,0,0,0,p_label,work_b,0x78);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  puVar6 = CAP_INFO_PAGE_CAP;
-  uVar4 = __extendsfdf2(DAT_0048b0f8);
+  p_label = CAP_INFO_PAGE_CAP;
+  d_value = __extendsfdf2(g_ui_cap_capacitance);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  uVar5 = __extendsfdf2(DAT_0048b0f4);
+  d_rated = __extendsfdf2(g_ui_cap_capacitance_rated);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  buffer_TextPrintf(0,0,0xc,0,puVar6,uVar3,uVar4,uVar5);
+  buffer_TextPrintf(0,0,0xc,0,p_label,work_b,d_value,d_rated);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  puVar6 = CAP_INFO_PAGE_VOLTAGE;
-  uVar4 = __extendsfdf2(DAT_0048b0f0);
+  p_label = CAP_INFO_PAGE_VOLTAGE;
+  d_value = __extendsfdf2(g_ui_cap_voltage);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  uVar5 = __extendsfdf2(DAT_0048b0ec);
+  d_rated = __extendsfdf2(g_ui_cap_voltage_rated);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  buffer_TextPrintf(0,0,0x18,0,puVar6,uVar3,uVar4,uVar5);
+  buffer_TextPrintf(0,0,0x18,0,p_label,work_b,d_value,d_rated);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  puVar6 = CAP_INFO_PAGE_CURRENT;
-  uVar4 = __extendsfdf2(DAT_0048b0dc);
+  p_label = CAP_INFO_PAGE_CURRENT;
+  d_value = __extendsfdf2(g_ui_cap_current);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  uVar5 = __extendsfdf2(DAT_0048b0d8);
+  d_rated = __extendsfdf2(g_ui_cap_current_rated);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  buffer_TextPrintf(0,0,0x24,0,puVar6,uVar3,uVar4,uVar5);
+  buffer_TextPrintf(0,0,0x24,0,p_label,work_b,d_value,d_rated);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  puVar6 = CAP_INFO_PAGE_CHARGE;
-  uVar3 = __fixunssfsi(DAT_0048b0e4);
+  p_label = CAP_INFO_PAGE_CHARGE;
+  work_b = __fixunssfsi(g_ui_cap_charge_in);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  uVar2 = __fixunssfsi(DAT_0048b0e0);
+  work_a = __fixunssfsi(g_ui_cap_charge_out);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  buffer_TextPrintf(0,0,0x30,0,puVar6,uVar3,uVar2);
+  buffer_TextPrintf(0,0,0x30,0,p_label,work_b,work_a);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
   oled_refresh();
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
-  UiPageCleanEvent(param_1,1);
+  UiPageCleanEvent(page,k_ui_event_refresh);
   { unsigned r; __asm__ volatile("lw %0,212($30)":"=r"(r)); if(r!=exp_ra) dbgv("cb_chg",r); }
   return;
 }

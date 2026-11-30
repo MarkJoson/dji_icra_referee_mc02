@@ -1,29 +1,30 @@
 /* 0043f5b4 protocol_decrypt */
+/* Renamed: param_1 -> dst, param_2 -> src, param_3 -> len, param_4 -> crypt_mode, uVar1 -> rc, auStack_d0 -> crypt_ctx */
 
-undefined4 protocol_decrypt(void *param_1,void *param_2,size_t param_3,uint param_4)
+undefined4 protocol_decrypt(void *dst,void *src,size_t len,uint crypt_mode)
 
 {
-  undefined4 uVar1;
-  undefined1 auStack_d0 [192];
+  undefined4 rc;
+  undefined1 crypt_ctx [192];
   
-  if (DAT_018935c0 == '\0') {
-    memcpy(param_1,param_2,param_3);
-    uVar1 = 0x19;
+  if (g_protocol_encrypt_enabled == '\0') {
+    memcpy(dst,src,len);
+    rc = 0x19;
   }
-  else if ((param_4 & 7) == 2) {
-    tea_init_ctx_iv(auStack_d0,&DAT_018935d4,&DAT_004743ac);
-    tea_cfb_decrypt(auStack_d0,param_1,param_2,param_3);
-    uVar1 = 0;
+  else if ((crypt_mode & 7) == 2) {
+    tea_init_ctx_iv(crypt_ctx,&g_protocol_encrypt_key,&k_protocol_test_iv);
+    tea_cfb_decrypt(crypt_ctx,dst,src,len);
+    rc = 0;
   }
   else {
-    uVar1 = 0xd;
-    if ((param_4 & 7) == 1) {
-      AES_init_ctx_iv(auStack_d0,&DAT_018935d4,&DAT_004743ac);
-      AES_CTR_xcrypt_buffer(auStack_d0,param_1,param_2,param_3);
-      uVar1 = 0;
+    rc = 0xd;
+    if ((crypt_mode & 7) == 1) {
+      AES_init_ctx_iv(crypt_ctx,&g_protocol_encrypt_key,&k_protocol_test_iv);
+      AES_CTR_xcrypt_buffer(crypt_ctx,dst,src,len);
+      rc = 0;
     }
   }
-  return uVar1;
+  return rc;
 }
 
 

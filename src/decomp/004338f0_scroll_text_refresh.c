@@ -2,103 +2,105 @@
 
 /* WARNING: Removing unreachable block (ram,0x0043394c) */
 
-void scroll_text_refresh(char *param_1)
+void scroll_text_refresh(char *scroll_state)
 
 {
-  byte bVar1;
-  longlong lVar2;
-  size_t sVar3;
-  int iVar4;
-  byte *pbVar5;
-  uint uVar6;
-  uint uVar7;
-  int iVar8;
-  uint uVar9;
-  int iVar10;
-  int iVar11;
-  int iVar12;
+  byte box_w;
+  longlong now_ms64;
+  size_t text_len;
+  int draw_x;
+  byte *p_char;
+  uint ch_code;
+  uint now_ms;
+  int counter;
+  uint offset_or_x;
+  int phase_idx;
+  int text_len_i;
+  int scroll_off;
   unsigned char __pad16[16]; unsigned char __frame[1016];
-#define local_38 (*( timeval * )( __frame + 0 ))
-#define local_30 (*( short (*)[6] )( __frame + 8 ))
+#define now_timeval (*( timeval * )( __frame + 0 ))
+#define scroll_phases (*( short (*)[6] )( __frame + 8 ))
 
-  sVar3 = strlen(param_1);
-  bVar1 = param_1[0x82];
-  if (param_1[0x8d] != '\0') {
-    gettimeofday(&local_38,(__timezone_ptr_t)0x0);
-    lVar2 = (longlong)local_38.tv_sec * 1000 + (longlong)(local_38.tv_usec / 1000);
-    uVar7 = (uint)lVar2;
-    if (((uint)((ulonglong)lVar2 >> 0x20) != (uint)(uVar7 < uVar7 - *(int_u *)(param_1 + 0x90))) ||
-       (*(uint *)(param_1 + 0x84) <= uVar7 - *(int_u *)(param_1 + 0x90))) {
-      iVar8 = ((sVar3 * 6 & 0xffff) - (uint)bVar1) * 0x10000;
-      uVar9 = iVar8 >> 0x10;
-      oled_clear_frame(param_1[0x80],param_1[0x81],param_1[0x80] + param_1[0x82],
-                       param_1[0x81] + '\f',0);
-      iVar11 = (int)(short)sVar3;
-      if ((int)uVar9 < 1) {
-        if (param_1[0x8c] == '\x02') {
-          uVar9 = (uint)(short)((int)(uVar9 - (iVar8 >> 0x1f)) >> 1);
+  /* Scroll state layout: text at +0, x/y/width at +0x80..0x82, step at +0x84,
+     scroll counter at +0x88, alignment at +0x8c, timestamp at +0x90. */
+  text_len = strlen(scroll_state);
+  box_w = scroll_state[0x82];
+  if (scroll_state[0x8d] != '\0') {
+    gettimeofday(&now_timeval,(__timezone_ptr_t)0x0);
+    now_ms64 = (longlong)now_timeval.tv_sec * 1000 + (longlong)(now_timeval.tv_usec / 1000);
+    now_ms = (uint)now_ms64;
+    if (((uint)((ulonglong)now_ms64 >> 0x20) != (uint)(now_ms < now_ms - *(int_u *)(scroll_state + 0x90))) ||
+       (*(uint *)(scroll_state + 0x84) <= now_ms - *(int_u *)(scroll_state + 0x90))) {
+      counter = ((text_len * 6 & 0xffff) - (uint)box_w) * 0x10000;
+      offset_or_x = counter >> 0x10;
+      oled_clear_frame(scroll_state[0x80],scroll_state[0x81],scroll_state[0x80] + scroll_state[0x82],
+                       scroll_state[0x81] + '\f',0);
+      text_len_i = (int)(short)text_len;
+      if ((int)offset_or_x < 1) {
+        if (scroll_state[0x8c] == '\x02') {
+          offset_or_x = (uint)(short)((int)(offset_or_x - (counter >> 0x1f)) >> 1);
         }
         else {
-          uVar9 = uVar9 & -(uint)(param_1[0x8c] == '\x01');
+          offset_or_x = offset_or_x & -(uint)(scroll_state[0x8c] == '\x01');
         }
-        iVar8 = 0;
-        while (iVar8 < iVar11) {
-          uVar6 = (uint)(byte)param_1[iVar8];
-          uVar7 = (uint)(byte)param_1[0x80];
-          if (uVar6 - 0x20 < 0x5e) {
-            oled_show_char_box(0,(uVar7 - uVar9) + iVar8 * 6 & 0xff,param_1[0x81],uVar7,
-                               param_1[0x81],param_1[0x82],0xc,uVar6,0xc,0);
-            iVar8 = iVar8 + 1;
+        counter = 0;
+        while (counter < text_len_i) {
+          ch_code = (uint)(byte)scroll_state[counter];
+          now_ms = (uint)(byte)scroll_state[0x80];
+          if (ch_code - 0x20 < 0x5e) {
+            oled_show_char_box(0,(now_ms - offset_or_x) + counter * 6 & 0xff,scroll_state[0x81],now_ms,
+                               scroll_state[0x81],scroll_state[0x82],0xc,ch_code,0xc,0);
+            counter = counter + 1;
           }
           else {
             buffer_ShowChinese1212_box
-                      (0,(int)(((uVar7 - uVar9) + iVar8 * 6) * 0x1000000) >> 0x18,(int)param_1[0x81]
-                       ,uVar7,param_1[0x81],param_1[0x82],0xc,0,param_1 + iVar8);
-            iVar8 = iVar8 + 2;
+                      (0,(int)(((now_ms - offset_or_x) + counter * 6) * 0x1000000) >> 0x18,(int)scroll_state[0x81]
+                       ,now_ms,scroll_state[0x81],scroll_state[0x82],0xc,0,scroll_state + counter);
+            counter = counter + 2;
           }
         }
       }
       else {
-        iVar8 = *(int_u *)(param_1 + 0x88);
-        uVar9 = (int)(short)(sVar3 * 6) + 6;
-        if (uVar9 == 0) {
+        counter = *(int_u *)(scroll_state + 0x88);
+        offset_or_x = (int)(short)(text_len * 6) + 6;
+        if (offset_or_x == 0) {
           trap(0x1c00);
         }
-        *(uint *)(param_1 + 0x88) = iVar8 + 1U;
-        *(uint *)(param_1 + 0x90) = uVar7;
-        iVar10 = 0;
-        local_30[0] = (short)((iVar8 + 1U) % uVar9);
-        local_30[1] = local_30[0] - (short)uVar9;
+        *(uint *)(scroll_state + 0x88) = counter + 1U;
+        *(uint *)(scroll_state + 0x90) = now_ms;
+        phase_idx = 0;
+        scroll_phases[0] = (short)((counter + 1U) % offset_or_x);
+        scroll_phases[1] = scroll_phases[0] - (short)offset_or_x;
         do {
-          for (iVar8 = 0; iVar8 < iVar11; iVar8 = iVar8 + 1) {
-            bVar1 = param_1[0x80];
-            iVar12 = (int)*(short_u *)((int)local_30 + iVar10);
-            iVar4 = ((char)bVar1 - iVar12) + iVar8 * 6;
-            uVar7 = (uint)(byte)param_1[0x82];
-            if ((int)(uVar7 + 0x18) < iVar4) break;
-            pbVar5 = (byte *)(param_1 + iVar8);
-            if (((char)bVar1 + -0x18 <= iVar4) || (0x5d < (byte)(*pbVar5 - 0x20))) {
-              uVar9 = (uint)bVar1;
-              if (*pbVar5 - 0x20 < 0x5e) {
-                oled_show_char_box(0,(uVar9 - iVar12) + iVar8 * 6 & 0xff,param_1[0x81],uVar9,
-                                   param_1[0x81],uVar7,0xc,(uint)*pbVar5,0xc,0);
+          for (counter = 0; counter < text_len_i; counter = counter + 1) {
+            box_w = scroll_state[0x80];
+            scroll_off = (int)*(short_u *)((int)scroll_phases + phase_idx);
+            draw_x = ((char)box_w - scroll_off) + counter * 6;
+            now_ms = (uint)(byte)scroll_state[0x82];
+            if ((int)(now_ms + 0x18) < draw_x) break;
+            p_char = (byte *)(scroll_state + counter);
+            if (((char)box_w + -0x18 <= draw_x) || (0x5d < (byte)(*p_char - 0x20))) {
+              offset_or_x = (uint)box_w;
+              if (*p_char - 0x20 < 0x5e) {
+                oled_show_char_box(0,(offset_or_x - scroll_off) + counter * 6 & 0xff,scroll_state[0x81],offset_or_x,
+                                   scroll_state[0x81],now_ms,0xc,(uint)*p_char,0xc,0);
               }
               else {
-                iVar4 = iVar8 * 6;
-                iVar8 = iVar8 + 1;
+                draw_x = counter * 6;
+                counter = counter + 1;
                 buffer_ShowChinese1212_box
-                          (0,(int)(((uVar9 - iVar12) + iVar4) * 0x1000000) >> 0x18,
-                           (int)param_1[0x81],uVar9,param_1[0x81],uVar7,0xc,0,pbVar5);
+                          (0,(int)(((offset_or_x - scroll_off) + draw_x) * 0x1000000) >> 0x18,
+                           (int)scroll_state[0x81],offset_or_x,scroll_state[0x81],now_ms,0xc,0,p_char);
               }
-              if (iVar8 == iVar11 + -1) {
-                oled_show_char_box(0,((uint)(byte)param_1[0x80] - iVar12) + iVar11 * 6 & 0xff,
-                                   param_1[0x81],(uint)(byte)param_1[0x80],param_1[0x81],
-                                   param_1[0x82],0xc,0x20,0xc,0);
+              if (counter == text_len_i + -1) {
+                oled_show_char_box(0,((uint)(byte)scroll_state[0x80] - scroll_off) + text_len_i * 6 & 0xff,
+                                   scroll_state[0x81],(uint)(byte)scroll_state[0x80],scroll_state[0x81],
+                                   scroll_state[0x82],0xc,0x20,0xc,0);
               }
             }
           }
-          iVar10 = iVar10 + 2;
-        } while (iVar10 != 4);
+          phase_idx = phase_idx + 2;
+        } while (phase_idx != 4);
       }
     }
   }

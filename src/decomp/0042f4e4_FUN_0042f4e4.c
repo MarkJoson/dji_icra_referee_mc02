@@ -1,29 +1,29 @@
-/* 0042f4e4 FUN_0042f4e4 */
-
-undefined4 FUN_0042f4e4(void)
+/* 0042f4e4 camera_send_vtm_channel (was FUN_0042f4e4) */
+undefined4 camera_send_vtm_channel(void) __asm__("FUN_0042f4e4");
+undefined4 camera_send_vtm_channel(void)
 
 {
-  undefined4 uVar1;
-  undefined1 auStack_20 [28];
+  undefined4 send_result;
+  undefined1 sendcfg_buf [28];
   
-  DAT_004921ed = FUN_0042f320();
-  protocol_sendcfg_receiver(auStack_20,6,0,0);
-  if (DAT_0048a034 == 0) {
-    protocol_send_v0(auStack_20,0x1300,&DAT_004921ed,1);
-    DAT_004921e0 = get_systemtime_ms(1);
-    uVar1 = 0;
+  g_camera_setted_channel = camera_get_vtm_channel();
+  protocol_sendcfg_receiver(sendcfg_buf,6,0,0);
+  if (g_camera_version == 0) {
+    protocol_send_v0(sendcfg_buf,0x1300,&g_camera_setted_channel,1);
+    g_camera_last_send_ms = get_systemtime_ms(1);
+    send_result = 0;
   }
-  else if (DAT_0048a034 == 1) {
-    protocol_sendcfg_attr(auStack_20,2,500,1,2);
-    protocol_sendcfg_version(auStack_20,1);
-    protocol_send(auStack_20,0x1304,&DAT_004921ed,1);
-    DAT_004921e0 = get_systemtime_ms(1);
-    uVar1 = 1;
+  else if (g_camera_version == 1) {
+    protocol_sendcfg_attr(sendcfg_buf,2,500,1,2);
+    protocol_sendcfg_version(sendcfg_buf,1);
+    protocol_send(sendcfg_buf,0x1304,&g_camera_setted_channel,1);
+    g_camera_last_send_ms = get_systemtime_ms(1);
+    send_result = 1;
   }
   else {
-    uVar1 = 0xffffffff;
+    send_result = 0xffffffff;
   }
-  return uVar1;
+  return send_result;
 }
 
 

@@ -1,9 +1,9 @@
 /* 0041c4e8 set_ui_refresh_stop */
 
-void set_ui_refresh_stop(undefined1 param_1)
+void set_ui_refresh_stop(undefined1 stop_flag) /* stop_flag: value stored in g_ui_refresh_stopped */
 
 {
-  DAT_0048b351 = param_1;
+  g_ui_refresh_stopped = stop_flag;
   return;
 }
 

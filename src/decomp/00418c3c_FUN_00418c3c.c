@@ -1,51 +1,55 @@
-/* 00418c3c FUN_00418c3c */
-
-void FUN_00418c3c(int param_1)
+/* 00418c3c ui_page_debug_option_game_cb (was FUN_00418c3c) */
+#define k_ui_fun_mask_base_shield 8
+#define k_ui_module_list_count 0x21
+#define k_ui_event_refresh 1
+#define k_ui_event_short_enter 4
+void ui_page_debug_option_game_cb(int page) __asm__("FUN_00418c3c");
+void ui_page_debug_option_game_cb(int page) /* page: debug option page */
 
 {
-  char cVar1;
-  uint uVar2;
-  int iVar3;
-  undefined1 *puVar4;
-  undefined4 *local_28 [6];
+  char sel_index; /* selected line index */
+  uint fun_mask; /* sysparam function mask */
+  int event_pending; /* pending event flag */
+  undefined1 *tip_text; /* tip text */
+  undefined4 *cfg_page_buf [6]; /* protocol/dynamic page buffer */
   
-  uVar2 = sysparam_get_fun_mask();
-  CommonUiRefreshCheckBoxEx(param_1,(uint)((uVar2 & 8) != 0) << 1,2);
-  iVar3 = UiPageGetEvent(param_1,4);
-  if (iVar3 != 0) {
-    cVar1 = *(char *)(param_1 + 4);
-    if (cVar1 == '\x02') {
-      sysparam_set_fun_mask(uVar2 ^ 8);
+  fun_mask = sysparam_get_fun_mask();
+  CommonUiRefreshCheckBoxEx(page,(uint)((fun_mask & k_ui_fun_mask_base_shield) != 0) << 1,2);
+  event_pending = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (event_pending != 0) {
+    sel_index = *(char *)(page + 4);
+    if (sel_index == '\x02') {
+      sysparam_set_fun_mask(fun_mask ^ k_ui_fun_mask_base_shield);
       RobotCfgTab_SetValid(0);
       sysparam_save();
     }
-    else if (cVar1 == '\x04') {
-      if (DAT_00485028 == '\x02') {
-        DAT_00485028 = '\x01';
-        protocol_sendcfg_receiver(local_28,0x93,0,0);
-        protocol_send_v0(local_28,0x2003,&DAT_00485028,3);
-        puVar4 = TIPS_BASE_SHIELD_TURN_ON;
+    else if (sel_index == '\x04') {
+      if (g_ui_settings_base_shield_state == '\x02') {
+        g_ui_settings_base_shield_state = '\x01';
+        protocol_sendcfg_receiver(cfg_page_buf,0x93,0,0);
+        protocol_send_v0(cfg_page_buf,0x2003,&g_ui_settings_base_shield_state,3);
+        tip_text = TIPS_BASE_SHIELD_TURN_ON;
       }
       else {
-        DAT_00485028 = '\x02';
-        protocol_sendcfg_receiver(local_28,0x93,0,0);
-        protocol_send_v0(local_28,0x2003,&DAT_00485028,3);
-        puVar4 = TIPS_BASE_SHIELD_TURN_OFF;
+        g_ui_settings_base_shield_state = '\x02';
+        protocol_sendcfg_receiver(cfg_page_buf,0x93,0,0);
+        protocol_send_v0(cfg_page_buf,0x2003,&g_ui_settings_base_shield_state,3);
+        tip_text = TIPS_BASE_SHIELD_TURN_OFF;
       }
-      UiTips(param_1,puVar4,2000,1);
+      UiTips(page,tip_text,2000,1);
     }
-    else if (cVar1 == '\x01') {
-      UiPageDynamicInit(local_28,0x21,0);
-      if (local_28[0] == (undefined4 *)0x0) {
+    else if (sel_index == '\x01') {
+      UiPageDynamicInit(cfg_page_buf,k_ui_module_list_count,0);
+      if (cfg_page_buf[0] == (undefined4 *)0x0) {
         return;
       }
-      local_28[0][0x65] = FUN_00418de4;
-      *local_28[0] = *(undefined4 *)(param_1 + (*(byte *)(param_1 + 4) + 3) * 4 + 4);
-      *(undefined1 *)(local_28[0] + 1) = 1;
-      *(undefined1 *)((int)local_28[0] + 5) = 0;
+      cfg_page_buf[0][0x65] = ui_page_module_error_list_cb;
+      *cfg_page_buf[0] = *(undefined4 *)(page + (*(byte *)(page + 4) + 3) * 4 + 4);
+      *(undefined1 *)(cfg_page_buf[0] + 1) = 1;
+      *(undefined1 *)((int)cfg_page_buf[0] + 5) = 0;
     }
-    UiPageSetEvent(param_1,1);
-    UiPageCleanEvent(param_1,4);
+    UiPageSetEvent(page,k_ui_event_refresh);
+    UiPageCleanEvent(page,k_ui_event_short_enter);
   }
   return;
 }

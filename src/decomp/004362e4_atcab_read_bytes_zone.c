@@ -1,68 +1,69 @@
 /* 004362e4 atcab_read_bytes_zone */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_read_bytes_zone(byte param_1,ushort param_2,uint param_3,int param_4,uint param_5)
+int atcab_read_bytes_zone(byte zone,ushort slot,uint offset,int data,uint length)
 
 {
-  int iVar1;
-  int iVar2;
-  int iVar3;
-  uint uVar4;
-  uint uVar5;
-  uint uVar6;
-  undefined1 auStack_58 [32];
+  int read_size;
+  int status;
+  int offset_in_block;
+  uint data_idx;
+  uint block;
+  uint block_offset;
+  undefined1 block_buf [32];
   unsigned char __pad16[16]; unsigned char __frame[24];
-#define local_38 (*( uint (*)[2] )( __frame + 0 ))
-#define local_30 (*( size_t * )( __frame + 8 ))
+#define zone_size (*( uint (*)[2] )( __frame + 0 ))
+#define copy_len (*( size_t * )( __frame + 8 ))
 
-  local_38[0] = 0;
-  if (param_1 < 3) {
-    if ((param_1 == 2) && (0xf < param_2)) {
+  zone_size[0] = 0;
+  if (zone < 3) {
+    if ((zone == 2) && (0xf < slot)) {
       return 0xe2;
     }
-    if (param_5 == 0) {
+    if (length == 0) {
       return 0;
     }
-    if (param_4 != 0) {
-      iVar1 = atcab_get_zone_size(param_1,param_2,local_38);
-      if (iVar1 != 0) {
-        return iVar1;
+    if (data != 0) {
+      read_size = atcab_get_zone_size(zone,slot,zone_size);
+      if (read_size != 0) {
+        return read_size;
       }
-      if (local_38[0] < param_5 + param_3) {
+      if (zone_size[0] < length + offset) {
         return 0xe2;
       }
-      uVar5 = param_3 >> 5;
-      iVar1 = 0x20;
-      uVar6 = 0;
-      uVar4 = 0;
+      block = offset >> 5;
+      read_size = 0x20;
+      block_offset = 0;
+      data_idx = 0;
       while( true ) {
-        if (param_5 <= uVar4) {
+        if (length <= data_idx) {
           return 0;
         }
-        if ((iVar1 == 0x20) && (local_38[0] + uVar5 * -0x20 < 0x20)) {
-          uVar6 = uVar4 + param_3 >> 2 & 7;
-          iVar1 = 4;
+        if ((read_size == 0x20) && (zone_size[0] + block * -0x20 < 0x20)) {
+          block_offset = data_idx + offset >> 2 & 7;
+          read_size = 4;
         }
-        iVar2 = atcab_read_zone(param_1,param_2,uVar5 & 0xff,uVar6 & 0xff,auStack_58,iVar1);
-        if (iVar2 != 0) break;
-        iVar2 = uVar6 + uVar5 * 8;
-        iVar3 = 0;
-        if ((uint)(iVar2 * 4) < param_3) {
-          iVar3 = param_3 + iVar2 * -4;
+        status = atcab_read_zone(zone,slot,block & 0xff,block_offset & 0xff,block_buf,read_size);
+        if (status != 0) break;
+        status = block_offset + block * 8;
+        offset_in_block = 0;
+        if ((uint)(status * 4) < offset) {
+          offset_in_block = offset + status * -4;
         }
-        local_30 = iVar1 - iVar3;
-        if (param_5 - uVar4 < (uint)(iVar1 - iVar3)) {
-          local_30 = param_5 - uVar4;
+        copy_len = read_size - offset_in_block;
+        if (length - data_idx < (uint)(read_size - offset_in_block)) {
+          copy_len = length - data_idx;
         }
-        memcpy((void *)(param_4 + uVar4),auStack_58 + iVar3,local_30);
-        uVar4 = uVar4 + local_30;
-        if (iVar1 == 0x20) {
-          uVar5 = uVar5 + 1;
+        memcpy((void *)(data + data_idx),block_buf + offset_in_block,copy_len);
+        data_idx = data_idx + copy_len;
+        if (read_size == 0x20) {
+          block = block + 1;
         }
         else {
-          uVar6 = uVar6 + 1;
+          block_offset = block_offset + 1;
         }
       }
-      return iVar2;
+      return status;
     }
   }
   return 0xe2;

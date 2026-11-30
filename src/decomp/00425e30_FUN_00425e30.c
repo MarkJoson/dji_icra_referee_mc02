@@ -1,26 +1,29 @@
-/* 00425e30 FUN_00425e30 */
-
-void FUN_00425e30(undefined4 param_1,int param_2)
+/* 00425e30 module_mon_get_rootfs_version_cb (was FUN_00425e30) */
+#define k_rootfs_ver_cmd 0x140e
+void module_mon_get_rootfs_version_cb(undefined4 unused_ctx,int event_msg) __asm__("FUN_00425e30");
+void module_mon_get_rootfs_version_cb(undefined4 unused_ctx,int event_msg)
 
 {
-  int iVar1;
-  undefined1 auStack_30 [24];
+  /* wave 2: rootfs_ver_buf* form the 16-byte rootfs version reply buffer. */
+  /* wave 2: stack buffers and split packet fields renamed. */
+  int ver_len_ret;
+  undefined1 sendcfg_ctx [24];
   unsigned char __pad16[16]; unsigned char __frame[5150];
-#define local_18 (*( undefined4 * )( __frame + 0 ))
-#define local_14 (*( undefined4 * )( __frame + 4 ))
-#define local_10 (*( undefined4 * )( __frame + 8 ))
-#define local_c (*( undefined4 * )( __frame + 12 ))
+#define rootfs_ver_buf0 (*( undefined4 * )( __frame + 0 ))
+#define rootfs_ver_buf1 (*( undefined4 * )( __frame + 4 ))
+#define rootfs_ver_buf2 (*( undefined4 * )( __frame + 8 ))
+#define rootfs_ver_buf3 (*( undefined4 * )( __frame + 12 ))
 
-  local_18 = 0;
-  local_14 = 0;
-  local_10 = 0;
-  local_c = 0;
-  iVar1 = get_rootfs_version(&local_18,0x10);
-  if (-1 < iVar1) {
+  rootfs_ver_buf0 = 0;
+  rootfs_ver_buf1 = 0;
+  rootfs_ver_buf2 = 0;
+  rootfs_ver_buf3 = 0;
+  ver_len_ret = get_rootfs_version(&rootfs_ver_buf0,0x10);
+  if (-1 < ver_len_ret) {
     protocol_sendcfg_receiver
-              (auStack_30,*(undefined1 *)(param_2 + 8),*(byte *)(param_2 + 9) >> 5,
-               *(byte *)(param_2 + 9) & 0x1f);
-    protocol_send_v0(auStack_30,0x140e,&local_18,0x10);
+              (sendcfg_ctx,*(undefined1 *)(event_msg + 8),*(byte *)(event_msg + 9) >> 5,
+               *(byte *)(event_msg + 9) & 0x1f);
+    protocol_send_v0(sendcfg_ctx,k_rootfs_ver_cmd,&rootfs_ver_buf0,0x10);
   }
   return;
 }

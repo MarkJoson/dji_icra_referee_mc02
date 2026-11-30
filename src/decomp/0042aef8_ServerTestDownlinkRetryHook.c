@@ -1,21 +1,21 @@
 /* 0042aef8 ServerTestDownlinkRetryHook */
 
-void ServerTestDownlinkRetryHook(int param_1)
+void ServerTestDownlinkRetryHook(int hook_arg)
 
 {
-  byte bVar1;
-  byte bVar2;
-  int iVar3;
-  int iVar4;
+  byte robot_id;
+  byte robot_type;
+  int seq;
+  int pkt;
   
-  iVar4 = *(int_u *)(param_1 + 8);
-  iVar3 = ((uint)(*(ushort *)(iVar4 + 0x1b) >> 8) | (uint)*(ushort *)(iVar4 + 0x1b) << 8) + 1;
-  *(char *)(iVar4 + 0x1c) = (char)((uint)iVar3 >> 8);
-  bVar1 = *(byte *)(iVar4 + 1);
-  *(char *)(iVar4 + 0x1b) = (char)((uint)(iVar3 * 0x100) >> 8);
-  bVar2 = *(byte *)(iVar4 + 2);
-  append_crc8(iVar4,4);
-  append_crc16(iVar4,((ushort)bVar1 | (bVar2 & 0xf) << 8) + 0x11);
+  pkt = *(int_u *)(hook_arg + 8);
+  seq = ((uint)(*(ushort *)(pkt + 0x1b) >> 8) | (uint)*(ushort *)(pkt + 0x1b) << 8) + 1;
+  *(char *)(pkt + 0x1c) = (char)((uint)seq >> 8);
+  robot_id = *(byte *)(pkt + 1);
+  *(char *)(pkt + 0x1b) = (char)((uint)(seq * 0x100) >> 8);
+  robot_type = *(byte *)(pkt + 2);
+  append_crc8(pkt,4);
+  append_crc16(pkt,((ushort)robot_id | (robot_type & 0xf) << 8) + 0x11);
   return;
 }
 

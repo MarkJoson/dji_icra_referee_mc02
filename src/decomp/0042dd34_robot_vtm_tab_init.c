@@ -1,18 +1,19 @@
 /* 0042dd34 robot_vtm_tab_init */
+#define k_robot_vtm_tab_magic 0x5f23a123
 
 void robot_vtm_tab_init(void)
 
 {
-  int iVar1;
+  int read_ret;
   
-  iVar1 = param_read(0,0xc,&DAT_00491e68);
-  if (iVar1 < 0) {
-    robot_vtm_tab_update(&DAT_0044ace4);
+  read_ret = param_read(0,0xc,&g_robot_vtm_tab);
+  if (read_ret < 0) {
+    robot_vtm_tab_update(&k_robot_vtm_default_table);
   }
-  if (DAT_00491ea8 != 0x5f23a123) {
-    robot_vtm_tab_update(&DAT_0044ace4);
+  if (g_robot_vtm_tab_magic != k_robot_vtm_tab_magic) {
+    robot_vtm_tab_update(&k_robot_vtm_default_table);
   }
-  pthread_mutex_init((pthread_mutex_t *)&DAT_00491e50,(pthread_mutexattr_t *)0x0);
+  pthread_mutex_init((pthread_mutex_t *)&g_robot_vtm_tab_mutex,(pthread_mutexattr_t *)0x0);
   return;
 }
 

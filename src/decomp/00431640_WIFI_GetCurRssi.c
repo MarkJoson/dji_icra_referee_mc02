@@ -3,7 +3,7 @@
 undefined1 WIFI_GetCurRssi(void)
 
 {
-  return DAT_0048a05c;
+  return g_wifi_cur_rssi;
 }
 
 

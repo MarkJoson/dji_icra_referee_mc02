@@ -3,7 +3,7 @@
 undefined4 sysparam_get_ntp_ip(void)
 
 {
-  return DAT_0048a898;
+  return g_sysparam_ntp_ip;
 }
 
 

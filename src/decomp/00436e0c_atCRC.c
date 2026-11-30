@@ -1,30 +1,32 @@
 /* 00436e0c atCRC */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+#define k_atca_crc_poly 0x8005 /* ATCA CRC-16 polynomial */
 
-void atCRC(int param_1,byte *param_2,undefined1 *param_3)
+void atCRC(int length,byte *data,undefined1 *crc_out)
 
 {
-  uint uVar1;
-  byte bVar2;
-  byte *pbVar3;
-  int iVar4;
-  uint uVar5;
+  uint crc;
+  byte bit_mask;
+  byte *data_end;
+  int bit_count;
+  uint crc_bit;
   
-  pbVar3 = param_2 + param_1;
-  uVar1 = 0;
-  for (; iVar4 = 8, param_2 != pbVar3; param_2 = param_2 + 1) {
-    bVar2 = 1;
+  data_end = data + length;
+  crc = 0;
+  for (; bit_count = 8, data != data_end; data = data + 1) {
+    bit_mask = 1;
     do {
-      uVar5 = uVar1 >> 0xf;
-      uVar1 = (uVar1 & 0x7fff) << 1;
-      if (((bVar2 & *param_2) != 0) != uVar5) {
-        uVar1 = uVar1 ^ 0x8005;
+      crc_bit = crc >> 0xf;
+      crc = (crc & 0x7fff) << 1;
+      if (((bit_mask & *data) != 0) != crc_bit) {
+        crc = crc ^ k_atca_crc_poly;
       }
-      iVar4 = iVar4 + -1;
-      bVar2 = bVar2 << 1;
-    } while (iVar4 != 0);
+      bit_count = bit_count + -1;
+      bit_mask = bit_mask << 1;
+    } while (bit_count != 0);
   }
-  *param_3 = (char)uVar1;
-  param_3[1] = (char)(uVar1 >> 8);
+  *crc_out = (char)crc;
+  crc_out[1] = (char)(crc >> 8);
   return;
 }
 

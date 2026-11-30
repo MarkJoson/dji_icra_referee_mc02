@@ -1,9 +1,9 @@
 /* 0042d6ec GameState_GetShootHeat */
 
-undefined4 GameState_GetShootHeat(uint param_1)
+undefined4 GameState_GetShootHeat(uint robot_index)
 
 {
-  return (&DAT_00491dcc)[(param_1 & 0xff) + 6];
+  return (&g_game_state_cur_hp)[(robot_index & 0xff) + 6];
 }
 
 

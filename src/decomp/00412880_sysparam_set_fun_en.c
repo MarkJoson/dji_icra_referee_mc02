@@ -1,20 +1,23 @@
 /* 00412880 sysparam_set_fun_en */
 
-void sysparam_set_fun_en(uint param_1,char param_2)
+/* file-local function-mask constant */
+#define k_func_index_mask 0x1f /* shift amount mask for 32 function bits */
+
+void sysparam_set_fun_en(uint func_id,char enabled)
 
 {
-  uint uVar1;
+  uint func_bit;
   
-  pthread_mutex_lock((pthread_mutex_t *)&DAT_0048a830);
-  uVar1 = 1 << (param_1 & 0x1f);
-  if (param_2 == '\0') {
-    DAT_0048a87c = ~uVar1 & DAT_0048a87c;
+  pthread_mutex_lock((pthread_mutex_t *)&g_sysparam_mutex);
+  func_bit = 1 << (func_id & k_func_index_mask);
+  if (enabled == '\0') {
+    g_sysparam_fun_mask = ~func_bit & g_sysparam_fun_mask;
   }
   else {
-    DAT_0048a87c = uVar1 | DAT_0048a87c;
+    g_sysparam_fun_mask = func_bit | g_sysparam_fun_mask;
   }
-  DAT_0048a848 = 1;
-  pthread_mutex_unlock((pthread_mutex_t *)&DAT_0048a830);
+  g_sysparam_dirty = 1;
+  pthread_mutex_unlock((pthread_mutex_t *)&g_sysparam_mutex);
   return;
 }
 

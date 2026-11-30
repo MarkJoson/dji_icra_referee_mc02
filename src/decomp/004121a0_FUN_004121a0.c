@@ -1,22 +1,22 @@
-/* 004121a0 FUN_004121a0 */
-
-void FUN_004121a0(void)
+/* 004121a0 module_state_poll_thread (was FUN_004121a0) */
+void module_state_poll_thread(void) __asm__("FUN_004121a0");
+void module_state_poll_thread(void)
 
 {
-  short sVar1;
-  undefined1 auStack_28 [24];
-  undefined1 auStack_10 [8];
+  short tick_countdown;
+  undefined1 sendcfg_req_buf [24]; /* sendcfg packet scratch */
+  undefined1 cmd1500_payload [8]; /* payload for cmd 0x1500 */
   
-  sVar1 = 2;
+  tick_countdown = 2;
   do {
-    if (sVar1 == 0) {
-      auStack_10[0] = 0;
-      sVar1 = 2;
-      protocol_sendcfg_receiver(auStack_28,0xff,7,0x1f);
-      protocol_send_v0(auStack_28,0x1500,auStack_10,1);
+    if (tick_countdown == 0) {
+      cmd1500_payload[0] = 0;
+      tick_countdown = 2;
+      protocol_sendcfg_receiver(sendcfg_req_buf,0xff,7,0x1f);
+      protocol_send_v0(sendcfg_req_buf,0x1500,cmd1500_payload,1);
     }
     else {
-      sVar1 = sVar1 + -1;
+      tick_countdown = tick_countdown + -1;
     }
     sleepms(100);
   } while( true );

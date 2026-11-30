@@ -1,14 +1,14 @@
-/* 00431280 FUN_00431280 */
-
-void FUN_00431280(int param_1,int param_2,int param_3)
+/* 00431280 wifi_decode_ssid (was FUN_00431280) */
+void wifi_decode_ssid(int out_buf,int in_buf,int len) __asm__("FUN_00431280");
+void wifi_decode_ssid(int out_buf,int in_buf,int len)
 
 {
-  int iVar1;
+  int idx;
   
-  for (iVar1 = 0; iVar1 != param_3; iVar1 = iVar1 + 1) {
-    *(char *)(param_1 + iVar1) = *(char *)(param_2 + iVar1) + -3;
+  for (idx = 0; idx != len; idx = idx + 1) {
+    *(char *)(out_buf + idx) = *(char *)(in_buf + idx) + -3;
   }
-  *(char *)(param_1 + iVar1) = '\0';
+  *(char *)(out_buf + idx) = '\0';
   return;
 }
 

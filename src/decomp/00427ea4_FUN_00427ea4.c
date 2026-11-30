@@ -1,28 +1,29 @@
-/* 00427ea4 FUN_00427ea4 */
-
-void FUN_00427ea4(char *param_1,int param_2,int_u *param_3)
+/* 00427ea4 com_forword_check_magic (was FUN_00427ea4) */
+void com_forword_check_magic(char *scan_ptr,int scan_len,int_u *p_magic_pos) __asm__("FUN_00427ea4");
+void com_forword_check_magic(char *scan_ptr,int scan_len,int_u *p_magic_pos)
 
 {
-  int iVar1;
-  char *pcVar2;
+  /* wave 2: scan_ptr/scan_len walk the receive buffer while p_magic_pos tracks the sync magic. */
+  int next_pos;
+  char *p_end;
   
-  pcVar2 = param_1 + param_2;
+  p_end = scan_ptr + scan_len;
   do {
-    if (param_1 == pcVar2) {
+    if (scan_ptr == p_end) {
       return;
     }
-    iVar1 = *param_3 + 1;
-    if (*param_1 == (&DAT_004499d8)[*param_3]) {
-      *param_3 = iVar1;
-      if (iVar1 == 0x10) {
+    next_pos = *p_magic_pos + 1;
+    if (*scan_ptr == (&k_protocol_forward_frame_magic)[*p_magic_pos]) {
+      *p_magic_pos = next_pos;
+      if (next_pos == 0x10) {
         set_forword_mode(0);
         return;
       }
     }
     else {
-      *param_3 = 0;
+      *p_magic_pos = 0;
     }
-    param_1 = param_1 + 1;
+    scan_ptr = scan_ptr + 1;
   } while( true );
 }
 

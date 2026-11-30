@@ -1,26 +1,27 @@
-/* 0043d9a0 FUN_0043d9a0 */
-
-void FUN_0043d9a0(undefined4 *param_1)
+/* 0043d9a0 heap_insert_free_block (was FUN_0043d9a0) */
+/* Renamed: param_1 -> free_blk, puVar1 -> prev, puVar2 -> next */
+void heap_insert_free_block(undefined4 *free_blk) __asm__("FUN_0043d9a0");
+void heap_insert_free_block(undefined4 *free_blk)
 
 {
-  undefined4 *puVar1;
-  undefined4 *puVar2;
+  undefined4 *prev;
+  undefined4 *next;
   
-  puVar1 = &DAT_00492ec0;
-  while (puVar2 = (undefined4 *)*puVar1, puVar2 < param_1) {
-    puVar1 = puVar2;
+  prev = &p_heap_free_list;
+  while (next = (undefined4 *)*prev, next < free_blk) {
+    prev = next;
   }
-  if ((undefined4 *)((int)puVar1 + puVar1[1]) == param_1) {
-    puVar1[1] = param_1[1] + puVar1[1];
-    param_1 = puVar1;
+  if ((undefined4 *)((int)prev + prev[1]) == free_blk) {
+    prev[1] = free_blk[1] + prev[1];
+    free_blk = prev;
   }
-  if (((undefined4 *)((int)param_1 + param_1[1]) == puVar2) && (puVar2 != DAT_00492ebc)) {
-    param_1[1] = puVar2[1] + param_1[1];
-    puVar2 = *(undefined4 **)*puVar1;
+  if (((undefined4 *)((int)free_blk + free_blk[1]) == next) && (next != p_heap_tail_blk)) {
+    free_blk[1] = next[1] + free_blk[1];
+    next = *(undefined4 **)*prev;
   }
-  *param_1 = puVar2;
-  if (puVar1 != param_1) {
-    *puVar1 = param_1;
+  *free_blk = next;
+  if (prev != free_blk) {
+    *prev = free_blk;
   }
   return;
 }

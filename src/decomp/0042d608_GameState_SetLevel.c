@@ -1,9 +1,9 @@
 /* 0042d608 GameState_SetLevel */
 
-void GameState_SetLevel(undefined1 param_1)
+void GameState_SetLevel(undefined1 level)
 
 {
-  DAT_00491dc8 = param_1;
+  g_game_state_level = level;
   return;
 }
 

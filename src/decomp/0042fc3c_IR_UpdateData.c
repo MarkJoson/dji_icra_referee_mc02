@@ -3,22 +3,22 @@
 void IR_UpdateData(void)
 
 {
-  int iVar1;
+  int read_len;
   unsigned char __pad16[16]; unsigned char __frame[20];
-#define local_10 (*( char (*)[4] )( __frame + 0 ))
-#define local_c (*( undefined4 * )( __frame + 4 ))
+#define ir_event_data (*( char (*)[4] )( __frame + 0 ))
+#define ir_event_value (*( undefined4 * )( __frame + 4 ))
 
-  iVar1 = lib_ir_read(local_10);
-  if (0 < iVar1) {
-    if (local_10[0] == '\x01') {
-      DAT_004921f4 = local_c;
+  read_len = lib_ir_read(ir_event_data);
+  if (0 < read_len) {
+    if (ir_event_data[0] == '\x01') {
+      g_ir_raw_data = ir_event_value;
       return;
     }
-    if (local_10[0] == '\x02') {
+    if (ir_event_data[0] == '\x02') {
       return;
     }
   }
-  DAT_004921f4 = 0;
+  g_ir_raw_data = 0;
   return;
 }
 

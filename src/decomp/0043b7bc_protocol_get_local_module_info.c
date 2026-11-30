@@ -1,14 +1,15 @@
 /* 0043b7bc protocol_get_local_module_info */
+/* Renamed: param_1 -> module_out, bVar1 -> attr_bits */
 
-undefined4 protocol_get_local_module_info(undefined1 *param_1)
+undefined4 protocol_get_local_module_info(undefined1 *module_out)
 
 {
-  byte bVar1;
+  byte attr_bits;
   
-  *param_1 = DAT_00492ea0._0_1_;
-  bVar1 = (byte)DAT_00492ea0 & 0xe0;
-  param_1[1] = param_1[1] & 0x1f | bVar1;
-  param_1[1] = bVar1 | (byte)DAT_00492ea0 & 0x1f;
+  *module_out = g_protocol_local_module_info._0_1_;
+  attr_bits = (byte)g_protocol_local_module_info & 0xe0;
+  module_out[1] = module_out[1] & 0x1f | attr_bits;
+  module_out[1] = attr_bits | (byte)g_protocol_local_module_info & 0x1f;
   return 0;
 }
 

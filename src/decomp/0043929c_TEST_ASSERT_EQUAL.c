@@ -1,9 +1,10 @@
 /* 0043929c TEST_ASSERT_EQUAL */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-bool TEST_ASSERT_EQUAL(int param_1,int param_2)
+bool TEST_ASSERT_EQUAL(int actual,int expected)
 
 {
-  return param_1 == param_2;
+  return actual == expected;
 }
 
 

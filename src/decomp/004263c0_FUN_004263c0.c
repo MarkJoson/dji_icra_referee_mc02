@@ -1,41 +1,42 @@
-/* 004263c0 FUN_004263c0 */
-
-void FUN_004263c0(uint param_1)
+/* 004263c0 mon_module_offline_cb (was FUN_004263c0) */
+void mon_module_offline_cb(uint module_idx) __asm__("FUN_004263c0");
+void mon_module_offline_cb(uint module_idx)
 
 {
-  undefined4 uVar1;
+  /* wave 2: module_idx selects the offline action; light_channel is passed to light_manager_offline. */
+  undefined4 light_channel;
   
-  param_1 = param_1 & 0xff;
-  if (param_1 < 0x21) {
-    module_state_errno_fault_del(param_1);
-    module_state_errno_set(param_1,0xff);
-    if (param_1 == 0xf) {
+  module_idx = module_idx & 0xff;
+  if (module_idx < 0x21) {
+    module_state_errno_fault_del(module_idx);
+    module_state_errno_set(module_idx,0xff);
+    if (module_idx == 0xf) {
       camera_offline_process();
       return;
     }
-    if (param_1 < 0x10) {
-      if (param_1 == 0) {
+    if (module_idx < 0x10) {
+      if (module_idx == 0) {
         light_manager_offline(0);
-        uVar1 = 1;
+        light_channel = 1;
         goto LAB_00426488;
       }
-      uVar1 = 2;
-      if (param_1 == 0xe) goto LAB_00426488;
+      light_channel = 2;
+      if (module_idx == 0xe) goto LAB_00426488;
     }
     else {
-      if (param_1 == 0x11) {
+      if (module_idx == 0x11) {
         power_mgr_init();
         return;
       }
-      if (param_1 == 0x20) {
+      if (module_idx == 0x20) {
         RobotState_SetWorkMode(1);
         return;
       }
     }
-    uVar1 = 3;
-    if ((param_1 - 1 < 10) || (uVar1 = 4, param_1 - 0xb < 3)) {
+    light_channel = 3;
+    if ((module_idx - 1 < 10) || (light_channel = 4, module_idx - 0xb < 3)) {
 LAB_00426488:
-      light_manager_offline(uVar1);
+      light_manager_offline(light_channel);
       return;
     }
   }

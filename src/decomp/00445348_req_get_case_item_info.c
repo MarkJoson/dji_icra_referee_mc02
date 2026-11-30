@@ -1,168 +1,199 @@
 /* 00445348 req_get_case_item_info */
 
-void req_get_case_item_info(undefined4 param_1,int param_2)
+#define k_autotest_case_reply_size 0x51 /* case-item info reply buffer bytes */
+#define k_autotest_module_last_idx 0x1d /* last valid module index */
+#define k_autotest_status_stride 0x10 /* module status table index stride */
+#define k_autotest_module_info_stride 4 /* module info table index stride */
+#define k_autotest_module_mask_off 0xc /* module info field: observable bitmask */
+#define k_autotest_module_case_cnt_off 0x14 /* module info field: case count */
+#define k_autotest_module_case_tab_off 4 /* module info field: case table pointer */
+#define k_autotest_case_stride 0x30 /* case entry stride */
+#define k_autotest_item_key_off 4 /* case entry field: key string pointer */
+#define k_autotest_item_name_off 8 /* case entry field: display name pointer */
+#define k_autotest_item_type_off 0xc /* case entry field: value type id */
+#define k_autotest_item_low_off 0x10 /* case entry field: low bound (double/u64) */
+#define k_autotest_item_high_off 0x18 /* case entry field: high bound (double/u64) */
+#define k_autotest_item_flag_off 0x20 /* case entry field: flag byte */
+#define k_autotest_item_aux_off 0x24 /* case entry field: second string (unit/desc) */
+#define k_autotest_req_module_off 0xf /* request field: module index */
+#define k_autotest_req_item_off 0x11 /* request field: case item index */
+#define k_autotest_req_delta_off 0x13 /* request field: case item delta */
+#define k_autotest_byte_mask 0xff /* byte truncation mask */
+#define k_autotest_u16_mask 0xffff /* 16-bit truncation mask */
+#define k_autotest_case_pair_len_u8 2 /* two 1-byte encoded values */
+#define k_autotest_case_pair_len_u16 4 /* two 2-byte encoded values */
+#define k_autotest_case_pair_len_u32 0xd /* two 4-byte encoded values */
+#define k_autotest_case_pair_len_u64 0x15 /* two 8-byte encoded values */
+#define k_autotest_case_reply_hdr_len 5 /* status,type,name_len,flag,desc_len */
+#define k_autotest_flag_mask 0x1f /* low 5 bits of the request flags byte */
+#define k_autotest_flag_shift 5 /* flags byte: severity in the high 3 bits */
+#define k_proto_cmd_autotest_case_item 0xe4 /* protocol cmd: case item info */
+
+void req_get_case_item_info(undefined4 proto_ctx,int request)
 
 {
-  byte bVar1;
-  int iVar2;
-  size_t sVar3;
-  undefined2 uVar4;
-  undefined2 uVar5;
-  uint uVar6;
-  byte *pbVar7;
-  uint uVar8;
-  int iVar9;
-  undefined4 uVar10;
-  undefined4 uVar11;
-  size_t sVar12;
-  undefined8 uVar13;
+  byte reply_status;
+  int reply_len;
+  size_t aux_str_len;
+  undefined2 bound_lo_word;
+  undefined2 bound_hi_word;
+  uint item_idx;
+  byte *p_copy_dst;
+  uint next_idx;
+  int p_case_item;
+  undefined4 bound_hi_word0;
+  undefined4 bound_hi_word1;
+  size_t name_len;
+  undefined8 bound_hi_wide;
   unsigned char __pad16[16]; unsigned char __frame[332];
-#define local_a0 (*( byte (*)[4] )( __frame + 0 ))
-#define local_9c (*( undefined1 * )( __frame + 4 ))
-#define local_9b (*( undefined1 * )( __frame + 5 ))
-#define local_9a (*( undefined1 * )( __frame + 6 ))
-#define local_99 (*( undefined1 * )( __frame + 7 ))
-#define local_98 (*( undefined1 * )( __frame + 8 ))
-#define local_48 (*( undefined8 * )( __frame + 88 ))
-#define local_30 (*( undefined8 * )( __frame + 112 ))
+#define reply_buf (*( byte (*)[4] )( __frame + 0 ))
+#define reply_desc_len (*( undefined1 * )( __frame + 4 ))
+#define reply_val_b0 (*( undefined1 * )( __frame + 5 ))
+#define reply_val_b1 (*( undefined1 * )( __frame + 6 ))
+#define reply_val_b2 (*( undefined1 * )( __frame + 7 ))
+#define reply_val_b3 (*( undefined1 * )( __frame + 8 ))
+#define cfg_hdr (*( undefined8 * )( __frame + 88 ))
+#define bound_lo_conv (*( undefined8 * )( __frame + 112 ))
 
-  undefined1 auStack_97 [4];
-  undefined1 auStack_93 [75];
+  undefined1 reply_val_b4_7 [4];
+  undefined1 reply_val_b8_on [75];
 
-  memset(local_a0,0,0x51);
-  uVar6 = (uint)*(ushort *)(param_2 + 0x11);
-  uVar8 = (uint)*(ushort *)(param_2 + 0xf);
-  bVar1 = 1;
-  if (0x1d < uVar8) {
+  memset(reply_buf,0,k_autotest_case_reply_size);
+  item_idx = (uint)*(ushort *)(request + k_autotest_req_item_off);
+  next_idx = (uint)*(ushort *)(request + k_autotest_req_module_off);
+  reply_status = 1;
+  if (k_autotest_module_last_idx < next_idx) {
 LAB_00445478:
-    local_a0[0] = bVar1;
-    iVar2 = 1;
+    reply_buf[0] = reply_status;
+    reply_len = 1;
     goto LAB_00445480;
   }
-  bVar1 = 1;
-  if ((&DAT_0189799c)[uVar8 * 0x10] != '\x01') goto LAB_00445478;
-  iVar2 = (&DAT_01897994)[uVar8 * 4];
-  iVar9 = *(int_u *)(iVar2 + 4);
-  bVar1 = 2;
-  if ((*(ushort *)(iVar2 + 0x14) <= uVar6) ||
-     (bVar1 = 2,
-     ((int)(uint)*(byte *)(*(int_u *)(iVar2 + 0xc) + (uint)(*(ushort *)(param_2 + 0x11) >> 3)) >>
-      (uVar6 & 7) & 1U) == 0)) goto LAB_00445478;
-  uVar8 = *(ushort *)(param_2 + 0x13) + uVar6 & 0xffff;
-  if (*(ushort *)(iVar2 + 0x14) <= uVar8) {
-    bVar1 = 3;
+  reply_status = 1;
+  if ((&g_autotest_module_status_tab)[next_idx * k_autotest_status_stride] != '\x01') goto LAB_00445478;
+  /* reply_len holds the module-info pointer before becoming the reply length. */
+  reply_len = (&g_autotest_module_info_tab)[next_idx * k_autotest_module_info_stride];
+  p_case_item = *(int_u *)(reply_len + k_autotest_module_case_tab_off);
+  reply_status = 2;
+  if ((*(ushort *)(reply_len + k_autotest_module_case_cnt_off) <= item_idx) ||
+     (reply_status = 2,
+     ((int)(uint)*(byte *)(*(int_u *)(reply_len + k_autotest_module_mask_off) + (uint)(*(ushort *)(request + k_autotest_req_item_off) >> 3)) >>
+      (item_idx & 7) & 1U) == 0)) goto LAB_00445478;
+  next_idx = *(ushort *)(request + k_autotest_req_delta_off) + item_idx & k_autotest_u16_mask;
+  if (*(ushort *)(reply_len + k_autotest_module_case_cnt_off) <= next_idx) {
+    reply_status = 3;
     goto LAB_00445478;
   }
-  if (*(ushort *)(param_2 + 0x13) != 0) {
-    iVar2 = strcmp(*(char **)(iVar9 + uVar6 * 0x30 + 4),*(char **)(iVar9 + uVar8 * 0x30 + 4));
-    bVar1 = 3;
-    if (iVar2 != 0) goto LAB_00445478;
+  if (*(ushort *)(request + k_autotest_req_delta_off) != 0) {
+    reply_len = strcmp(*(char **)(p_case_item + item_idx * k_autotest_case_stride + k_autotest_item_key_off),*(char **)(p_case_item + next_idx * k_autotest_case_stride + k_autotest_item_key_off));
+    reply_status = 3;
+    if (reply_len != 0) goto LAB_00445478;
   }
-  iVar9 = iVar9 + uVar8 * 0x30;
-  sVar12 = 0;
-  if (*(char **)(iVar9 + 8) != (char *)0x0) {
-    sVar12 = strlen(*(char **)(iVar9 + 8));
-    sVar12 = sVar12 & 0xff;
+  p_case_item = p_case_item + next_idx * k_autotest_case_stride;
+  name_len = 0;
+  if (*(char **)(p_case_item + k_autotest_item_name_off) != (char *)0x0) {
+    name_len = strlen(*(char **)(p_case_item + k_autotest_item_name_off));
+    name_len = name_len & k_autotest_byte_mask;
   }
-  if (*(char **)(iVar9 + 0x24) == (char *)0x0) {
-    sVar3 = 0;
+  if (*(char **)(p_case_item + k_autotest_item_aux_off) == (char *)0x0) {
+    aux_str_len = 0;
   }
   else {
-    sVar3 = strlen(*(char **)(iVar9 + 0x24));
-    sVar3 = sVar3 & 0xff;
+    aux_str_len = strlen(*(char **)(p_case_item + k_autotest_item_aux_off));
+    aux_str_len = aux_str_len & k_autotest_byte_mask;
   }
-  local_a0[1] = *(byte *)(iVar9 + 0xc);
-  local_a0[3] = *(undefined1 *)(iVar9 + 0x20);
-  local_a0[2] = (byte)sVar12;
-  local_9c = (undefined1)sVar3;
-  uVar11 = *(undefined4 *)(iVar9 + 0x1c);
-  uVar10 = *(undefined4 *)(iVar9 + 0x18);
-  uVar13 = *(undefined8 *)(iVar9 + 0x18);
-  switch((uint)local_a0[1]) {
+  reply_buf[1] = *(byte *)(p_case_item + k_autotest_item_type_off);
+  reply_buf[3] = *(undefined1 *)(p_case_item + k_autotest_item_flag_off);
+  reply_buf[2] = (byte)name_len;
+  reply_desc_len = (undefined1)aux_str_len;
+  bound_hi_word1 = *(undefined4 *)(p_case_item + k_autotest_item_high_off + 4);
+  bound_hi_word0 = *(undefined4 *)(p_case_item + k_autotest_item_high_off);
+  bound_hi_wide = *(undefined8 *)(p_case_item + k_autotest_item_high_off);
+  /* Encode the low/high bounds into reply_buf; cfg_hdr doubles as value scratch. */
+  switch((uint)reply_buf[1]) {
   case 0:
   case 10:
-    local_9b = __fixunsdfsi();
-    local_9a = __fixunsdfsi(uVar10,uVar11);
+    reply_val_b0 = __fixunsdfsi();
+    reply_val_b1 = __fixunsdfsi(bound_hi_word0,bound_hi_word1);
     goto LAB_004455f8;
   case 1:
-    uVar4 = __fixunsdfsi();
-    local_30._0_4_ = CONCAT22(uVar4,local_30._2_2_);
-    uVar5 = __fixunsdfsi(uVar10,uVar11);
+    bound_lo_word = __fixunsdfsi();
+    bound_lo_conv._0_4_ = CONCAT22(bound_lo_word,bound_lo_conv._2_2_);
+    bound_hi_word = __fixunsdfsi(bound_hi_word0,bound_hi_word1);
     goto LAB_0044562c;
   case 2:
-    local_30._0_4_ = __fixunsdfsi();
-    local_48._0_4_ = __fixunsdfsi(uVar10,uVar11);
+    bound_lo_conv._0_4_ = __fixunsdfsi();
+    cfg_hdr._0_4_ = __fixunsdfsi(bound_hi_word0,bound_hi_word1);
     goto LAB_00445664;
   case 3:
-    local_30 = __fixunsdfdi();
-    uVar13 = __fixunsdfdi(uVar10,uVar11);
+    bound_lo_conv = __fixunsdfdi();
+    bound_hi_wide = __fixunsdfdi(bound_hi_word0,bound_hi_word1);
     break;
   case 4:
-    local_9b = __fixdfsi();
-    local_9a = __fixdfsi(uVar10,uVar11);
+    reply_val_b0 = __fixdfsi();
+    reply_val_b1 = __fixdfsi(bound_hi_word0,bound_hi_word1);
 LAB_004455f8:
-    iVar2 = 2;
+    reply_len = k_autotest_case_pair_len_u8;
 LAB_0044575c:
-    iVar2 = iVar2 + 5;
+    reply_len = reply_len + k_autotest_case_reply_hdr_len;
     goto LAB_00445760;
   case 5:
-    uVar4 = __fixdfsi();
-    local_30._0_4_ = CONCAT22(uVar4,local_30._2_2_);
-    uVar5 = __fixdfsi(uVar10,uVar11);
+    bound_lo_word = __fixdfsi();
+    bound_lo_conv._0_4_ = CONCAT22(bound_lo_word,bound_lo_conv._2_2_);
+    bound_hi_word = __fixdfsi(bound_hi_word0,bound_hi_word1);
 LAB_0044562c:
-    local_9b = (undefined1)((ushort)uVar4 >> 8);
-    local_9a = (undefined1)uVar4;
-    local_48._0_4_ = CONCAT22(uVar5,local_48._2_2_);
-    local_99 = (undefined1)((ushort)uVar5 >> 8);
-    local_98 = (undefined1)uVar5;
-    iVar2 = 4;
+    reply_val_b0 = (undefined1)((ushort)bound_lo_word >> 8);
+    reply_val_b1 = (undefined1)bound_lo_word;
+    cfg_hdr._0_4_ = CONCAT22(bound_hi_word,cfg_hdr._2_2_);
+    reply_val_b2 = (undefined1)((ushort)bound_hi_word >> 8);
+    reply_val_b3 = (undefined1)bound_hi_word;
+    reply_len = k_autotest_case_pair_len_u16;
     goto LAB_0044575c;
   case 6:
-    local_30._0_4_ = __fixdfsi();
-    local_48._0_4_ = __fixdfsi(uVar10,uVar11);
+    bound_lo_conv._0_4_ = __fixdfsi();
+    cfg_hdr._0_4_ = __fixdfsi(bound_hi_word0,bound_hi_word1);
 LAB_00445664:
-    memcpy(&local_9b,&local_30,4);
-    memcpy(auStack_97,&local_48,4);
-    iVar2 = 0xd;
+    memcpy(&reply_val_b0,&bound_lo_conv,4);
+    memcpy(reply_val_b4_7,&cfg_hdr,4);
+    reply_len = k_autotest_case_pair_len_u32;
     goto LAB_00445760;
   case 7:
-    local_30 = __fixdfdi();
-    uVar13 = __fixdfdi(uVar10,uVar11);
+    bound_lo_conv = __fixdfdi();
+    bound_hi_wide = __fixdfdi(bound_hi_word0,bound_hi_word1);
     break;
   case 8:
-    iVar2 = local_a0[1] + 5;
-    local_30._0_4_ = __truncdfsf2();
-    local_48._0_4_ = __truncdfsf2(uVar10,uVar11);
-    memcpy(&local_9b,&local_30,4);
-    memcpy(auStack_97,&local_48,4);
+    reply_len = reply_buf[1] + k_autotest_case_reply_hdr_len;
+    bound_lo_conv._0_4_ = __truncdfsf2();
+    cfg_hdr._0_4_ = __truncdfsf2(bound_hi_word0,bound_hi_word1);
+    memcpy(&reply_val_b0,&bound_lo_conv,4);
+    memcpy(reply_val_b4_7,&cfg_hdr,4);
     goto LAB_00445760;
   case 9:
-    local_30 = *(undefined8 *)(iVar9 + 0x10);
+    bound_lo_conv = *(undefined8 *)(p_case_item + k_autotest_item_low_off);
     break;
   default:
-    iVar2 = 0;
+    reply_len = 0;
     goto LAB_0044575c;
   }
-  local_48 = uVar13;
-  memcpy(&local_9b,&local_30,8);
-  memcpy(auStack_93,&local_48,8);
-  iVar2 = 0x15;
+  cfg_hdr = bound_hi_wide;
+  memcpy(&reply_val_b0,&bound_lo_conv,8);
+  memcpy(reply_val_b8_on,&cfg_hdr,8);
+  reply_len = k_autotest_case_pair_len_u64;
 LAB_00445760:
-  if (sVar12 != 0) {
-    pbVar7 = local_a0 + iVar2;
-    iVar2 = iVar2 + sVar12;
-    memcpy(pbVar7,*(void **)(iVar9 + 8),sVar12);
+  if (name_len != 0) {
+    p_copy_dst = reply_buf + reply_len;
+    reply_len = reply_len + name_len;
+    memcpy(p_copy_dst,*(void **)(p_case_item + k_autotest_item_name_off),name_len);
   }
-  if (sVar3 != 0) {
-    pbVar7 = local_a0 + iVar2;
-    iVar2 = iVar2 + sVar3;
-    memcpy(pbVar7,*(void **)(iVar9 + 0x24),sVar3);
+  if (aux_str_len != 0) {
+    p_copy_dst = reply_buf + reply_len;
+    reply_len = reply_len + aux_str_len;
+    memcpy(p_copy_dst,*(void **)(p_case_item + k_autotest_item_aux_off),aux_str_len);
   }
 LAB_00445480:
   protocol_sendcfg_receiver
-            (&local_48,*(undefined1 *)(param_2 + 8),*(byte *)(param_2 + 9) >> 5,
-             *(byte *)(param_2 + 9) & 0x1f);
-  protocol_send_v0(&local_48,0xe4,local_a0,iVar2);
+            (&cfg_hdr,*(undefined1 *)(request + 8),*(byte *)(request + 9) >> k_autotest_flag_shift,
+             *(byte *)(request + 9) & k_autotest_flag_mask);
+  protocol_send_v0(&cfg_hdr,k_proto_cmd_autotest_case_item,reply_buf,reply_len);
   return;
 }
 

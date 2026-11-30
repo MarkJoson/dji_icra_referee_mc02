@@ -1,66 +1,72 @@
 /* 004431f8 param_read */
 
-int param_read(undefined *param_1,int param_2,void *param_3)
+#define k_param_mutex_off 0x44 /* mutex offset in the param handle */
+#define k_param_fd_off 0x40 /* file descriptor offset in the param handle */
+#define k_param_rec_size 0xc /* 12-byte param record */
+#define k_param_err (-1) /* -1: generic param failure */
+
+int param_read(undefined *param_handle,int param_id,void *out_buf)
 
 {
-  __off_t _Var1;
-  ssize_t sVar2;
-  size_t sVar3;
-  size_t __n;
-  int iVar4;
-  size_t __nbytes;
-  pthread_mutex_t *__mutex;
-  undefined1 auStack_228 [512];
+  __off_t seek_pos;
+  ssize_t nread;
+  size_t chunk;
+  size_t copy_len;
+  int rc;
+  size_t remaining;
+  pthread_mutex_t *p_mutex;
+  undefined1 data_buf [512];
   unsigned char __pad16[16]; unsigned char __frame[732];
 extern void dbgv(const char*,unsigned);
-#define local_28 (*( __off_t * )( __frame + 0 ))
-#define local_24 (*( int_u * )( __frame + 4 ))
-#define local_20 (*( int_u * )( __frame + 8 ))
+#define rec_offset (*( __off_t * )( __frame + 0 ))
+#define rec_size (*( int_u * )( __frame + 4 ))
+#define rec_id (*( int_u * )( __frame + 8 ))
 
   { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_ent",r); }
-  local_28 = 0;
-  local_24 = 0;
-  local_20 = 0;
-  if (param_1 == (undefined *)0x0) {
-    param_1 = &DAT_01897890;
+  /* Scan the record table for param_id and copy its payload into out_buf. */
+  rec_offset = 0;
+  rec_size = 0;
+  rec_id = 0;
+  if (param_handle == (undefined *)0x0) {
+    param_handle = &g_param_default_handle;
   }
-  __mutex = (pthread_mutex_t *)(param_1 + 0x44);
-  if (*(int_u *)(param_1 + 0x40) < 0) {
-    iVar4 = -1;
+  p_mutex = (pthread_mutex_t *)(param_handle + k_param_mutex_off);
+  if (*(int_u *)(param_handle + k_param_fd_off) < 0) {
+    rc = k_param_err;
   }
   else {
-    pthread_mutex_lock(__mutex); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_lock",r); }
+    pthread_mutex_lock(p_mutex); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_lock",r); }
     do {
-      _Var1 = lseek(*(int_u *)(param_1 + 0x40),local_28,0); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_lseek",r); }
-      if (_Var1 < 0) {
-        pthread_mutex_unlock(__mutex); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_unl1",r); }
-        return -1;
+      seek_pos = lseek(*(int_u *)(param_handle + k_param_fd_off),rec_offset,0); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_lseek",r); }
+      if (seek_pos < 0) {
+        pthread_mutex_unlock(p_mutex); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_unl1",r); }
+        return k_param_err;
       }
-      sVar2 = read(*(int_u *)(param_1 + 0x40),&local_28,0xc); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_read1",r); }
-      if (sVar2 < 1) {
-        iVar4 = -1;
+      nread = read(*(int_u *)(param_handle + k_param_fd_off),&rec_offset,k_param_rec_size); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_read1",r); }
+      if (nread < 1) {
+        rc = k_param_err;
         goto LAB_00443308;
       }
-    } while (local_20 != param_2);
-    if (param_3 != (void *)0x0) {
-      __nbytes = local_24 - 0xc;
+    } while (rec_id != param_id);
+    if (out_buf != (void *)0x0) {
+      remaining = rec_size - k_param_rec_size;
       do {
-        sVar3 = read(*(int_u *)(param_1 + 0x40),auStack_228,__nbytes); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_read2",r); }
-        if ((int)sVar3 < 1) break;
-        __n = sVar3;
-        if ((int)__nbytes < (int)sVar3) {
-          __n = __nbytes;
+        chunk = read(*(int_u *)(param_handle + k_param_fd_off),data_buf,remaining); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_read2",r); }
+        if ((int)chunk < 1) break;
+        copy_len = chunk;
+        if ((int)remaining < (int)chunk) {
+          copy_len = remaining;
         }
-        __nbytes = __nbytes - sVar3;
-        memcpy(param_3,auStack_228,__n); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_mcopy",r); }
-        param_3 = (void *)((int)param_3 + sVar3);
-      } while (0 < (int)__nbytes);
+        remaining = remaining - chunk;
+        memcpy(out_buf,data_buf,copy_len); { unsigned r; __asm__ volatile("lw %0,1492($30)":"=r"(r)); dbgv("pr_mcopy",r); }
+        out_buf = (void *)((int)out_buf + chunk);
+      } while (0 < (int)remaining);
     }
-    iVar4 = local_24 + -0xc;
+    rc = rec_size + -k_param_rec_size;
 LAB_00443308:
-    pthread_mutex_unlock(__mutex);
+    pthread_mutex_unlock(p_mutex);
   }
-  return iVar4;
+  return rc;
 }
 
 

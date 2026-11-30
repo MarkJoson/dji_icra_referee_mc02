@@ -3,7 +3,7 @@
 undefined1 sysparam_get_robotcolor(void)
 
 {
-  return DAT_0048a880;
+  return g_sysparam_robot_color;
 }
 
 

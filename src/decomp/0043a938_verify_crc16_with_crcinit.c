@@ -1,25 +1,26 @@
 /* 0043a938 verify_crc16_with_crcinit */
+/* Renamed: param_1 -> data, param_2 -> len, param_3 -> crc_init, uVar1 -> crc, bVar2 -> ok */
 
-bool verify_crc16_with_crcinit(int param_1,uint param_2,undefined2 param_3)
+bool verify_crc16_with_crcinit(int data,uint len,undefined2 crc_init)
 
 {
-  uint uVar1;
-  bool bVar2;
+  uint crc;
+  bool ok;
   
-  if (param_1 == 0) {
-    bVar2 = false;
+  if (data == 0) {
+    ok = false;
   }
   else {
-    bVar2 = false;
-    if (2 < param_2) {
-      uVar1 = get_crc16(param_1,param_2 - 2,param_3);
-      bVar2 = false;
-      if ((uVar1 & 0xff) == (uint)*(byte *)(param_1 + (param_2 - 2))) {
-        bVar2 = (uVar1 >> 8 & 0xffff) == (uint)*(byte *)(param_1 + param_2 + -1);
+    ok = false;
+    if (2 < len) {
+      crc = get_crc16(data,len - 2,crc_init);
+      ok = false;
+      if ((crc & 0xff) == (uint)*(byte *)(data + (len - 2))) {
+        ok = (crc >> 8 & 0xffff) == (uint)*(byte *)(data + len + -1);
       }
     }
   }
-  return bVar2;
+  return ok;
 }
 
 

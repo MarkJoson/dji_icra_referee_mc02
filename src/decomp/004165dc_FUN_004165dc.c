@@ -1,37 +1,37 @@
-/* 004165dc FUN_004165dc */
-
-void FUN_004165dc(int param_1)
+/* 004165dc ui_page_wifi_info_cb (was FUN_004165dc) */
+void ui_page_wifi_info_cb(int page) __asm__("FUN_004165dc");
+void ui_page_wifi_info_cb(int page) /* page: page object with ssid/signal/rssi/rate lines */
 
 {
-  int iVar1;
-  char *pcVar2;
-  undefined4 uVar3;
+  int tmp_int; /* reused int scratch */
+  char *line_buf; /* text line buffer */
+  undefined4 rssi_f; /* rssi as float */
   char *param0;
-  double in_stack_ffffffe8;
+  double rssi_value; /* rssi as double */
   
-  iVar1 = WIFI_GetCurConnSsidType();
-  if ((iVar1 == 0) || (iVar1 = WIFI_GetCurConnSsidType(), iVar1 == 5)) {
-    param0 = *(char **)(param_1 + 0x14);
-    pcVar2 = (char *)WIFI_GetCurSsid();
-    sprintf(param0,"SSID:%s",pcVar2);
+  tmp_int = WIFI_GetCurConnSsidType();
+  if ((tmp_int == 0) || (tmp_int = WIFI_GetCurConnSsidType(), tmp_int == 5)) {
+    param0 = *(char **)(page + 0x14);
+    line_buf = (char *)WIFI_GetCurSsid();
+    sprintf(param0,"SSID:%s",line_buf);
   }
   else {
-    strcpy(*(char **)(param_1 + 0x14),"SSID:********");
+    strcpy(*(char **)(page + 0x14),"SSID:********");
   }
-  pcVar2 = *(char **)(param_1 + 0x18);
-  iVar1 = WIFI_GetCurSignal();
-  sprintf(pcVar2,"Signal:%2d dBm",iVar1);
-  pcVar2 = *(char **)(param_1 + 0x1c);
-  uVar3 = WIFI_GetCurRssi();
-  uVar3 = __floatunsisf(uVar3);
-  uVar3 = __divsf3(uVar3,DAT_004472c4);
-  __extendsfdf2(uVar3);
-  sprintf(pcVar2,"Rssi:%3.2f",in_stack_ffffffe8);
-  pcVar2 = *(char **)(param_1 + 0x20);
-  iVar1 = WIFI_GetCurRate();
-  sprintf(pcVar2,"Rate:%3d MBit/s",iVar1);
-  UiPageSetEvent(param_1,2);
-  CommonUiRefresh(param_1);
+  line_buf = *(char **)(page + 0x18);
+  tmp_int = WIFI_GetCurSignal();
+  sprintf(line_buf,"Signal:%2d dBm",tmp_int);
+  line_buf = *(char **)(page + 0x1c);
+  rssi_f = WIFI_GetCurRssi();
+  rssi_f = __floatunsisf(rssi_f);
+  rssi_f = __divsf3(rssi_f,k_wifi_rssi_scale);
+  __extendsfdf2(rssi_f);
+  sprintf(line_buf,"Rssi:%3.2f",rssi_value);
+  line_buf = *(char **)(page + 0x20);
+  tmp_int = WIFI_GetCurRate();
+  sprintf(line_buf,"Rate:%3d MBit/s",tmp_int);
+  UiPageSetEvent(page,2);
+  CommonUiRefresh(page);
   return;
 }
 

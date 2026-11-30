@@ -3,7 +3,7 @@
 undefined1 sysparam_get_coredump_enable(void)
 
 {
-  return DAT_0048a89c;
+  return g_sysparam_coredump_enable;
 }
 
 

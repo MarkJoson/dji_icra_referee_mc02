@@ -1,27 +1,30 @@
 /* 0042c7b8 RobotCfgTab_Save */
+#define k_work_cfg_len 0x145
 
-int RobotCfgTab_Save(undefined1 param_1,void *param_2)
+int RobotCfgTab_Save(undefined1 robot_type,void *cfg_data)
 
 {
-  undefined4 uVar1;
-  int iVar2;
-  int iVar3;
+  /* wave 2: cfg_data is saved under param_id; save_ret is returned to the caller. */
+  /* wave 2: stack buffers and split packet fields renamed. */
+  undefined4 param_id;
+  int cmp_ret;
+  int save_ret;
   char *__s;
-  undefined1 auStack_158 [332];
+  undefined1 readback_buf [332];
   
-  if (param_2 == (void *)0x0) {
-    iVar3 = -1;
+  if (cfg_data == (void *)0x0) {
+    save_ret = -1;
   }
   else {
-    memset(auStack_158,0,0x145);
-    append_crc16(param_2,0x145);
-    uVar1 = FUN_0042c440(param_1);
-    param_read(0,uVar1,auStack_158);
-    iVar2 = memcmp(auStack_158,param_2,0x145);
-    iVar3 = 0;
-    if (iVar2 != 0) {
-      iVar3 = param_write(0,uVar1,param_2,0x145);
-      if (iVar3 < 0) {
+    memset(readback_buf,0,k_work_cfg_len);
+    append_crc16(cfg_data,k_work_cfg_len);
+    param_id = robot_cfg_type_to_param_id(robot_type);
+    param_read(0,param_id,readback_buf);
+    cmp_ret = memcmp(readback_buf,cfg_data,k_work_cfg_len);
+    save_ret = 0;
+    if (cmp_ret != 0) {
+      save_ret = param_write(0,param_id,cfg_data,k_work_cfg_len);
+      if (save_ret < 0) {
         __s = "@@ kamin RobotCfgTab_Save fail.\r";
       }
       else {
@@ -30,7 +33,7 @@ int RobotCfgTab_Save(undefined1 param_1,void *param_2)
       puts(__s);
     }
   }
-  return iVar3;
+  return save_ret;
 }
 
 

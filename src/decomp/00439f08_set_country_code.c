@@ -1,29 +1,30 @@
 /* 00439f08 set_country_code */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int set_country_code(int param_1,char param_2)
+int set_country_code(int country_code,char persist)
 
 {
-  int iVar1;
-  char acStack_88 [64];
-  char acStack_48 [64];
+  int cmd_result;
+  char cmd_buf [64];
+  char val_buf [64];
   
-  if (param_2 == '\0') {
-    memset(acStack_88,0,0x40);
-    sprintf(acStack_88,"echo %d > /etc/robomaster/config/country_code",param_1);
-    fix_system(acStack_88);
+  if (persist == '\0') {
+    memset(cmd_buf,0,0x40);
+    sprintf(cmd_buf,"echo %d > /etc/robomaster/config/country_code",country_code);
+    fix_system(cmd_buf);
   }
   else {
-    memset(acStack_88,0,0x40);
-    sprintf(acStack_88,"fw_setenv country_code %d",param_1);
-    fix_system(acStack_88);
-    iVar1 = get_popen_result("fw_printenv | grep country_code | awk -F = \'{print $2}\'",acStack_48,
+    memset(cmd_buf,0,0x40);
+    sprintf(cmd_buf,"fw_setenv country_code %d",country_code);
+    fix_system(cmd_buf);
+    cmd_result = get_popen_result("fw_printenv | grep country_code | awk -F = \'{print $2}\'",val_buf,
                              0x40,1);
-    param_1 = 0;
-    if (iVar1 != 0) {
-      param_1 = atoi(acStack_48);
+    country_code = 0;
+    if (cmd_result != 0) {
+      country_code = atoi(val_buf);
     }
   }
-  return param_1;
+  return country_code;
 }
 
 

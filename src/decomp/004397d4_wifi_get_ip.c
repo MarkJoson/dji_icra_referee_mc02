@@ -1,29 +1,30 @@
 /* 004397d4 wifi_get_ip */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-undefined4 wifi_get_ip(void *param_1)
+undefined4 wifi_get_ip(void *ip_out)
 
 {
-  undefined4 uVar1;
-  int __fd;
-  int iVar2;
-  char acStack_30 [20];
-  undefined1 auStack_1c [12];
+  undefined4 status;
+  int sock_fd;
+  int ioctl_ret;
+  char ifreq_buf [20];
+  undefined1 ip_addr [12];
   
-  if ((param_1 == (void *)0x0) || (__fd = socket(2,1,0), __fd < 0)) {
-    uVar1 = 0xffffffff;
+  if ((ip_out == (void *)0x0) || (sock_fd = socket(2,1,0), sock_fd < 0)) {
+    status = 0xffffffff;
   }
   else {
-    memset(acStack_30,0,0x20);
-    strcpy(acStack_30,"wlan0");
-    iVar2 = ioctl(__fd,0x8915,acStack_30);
-    uVar1 = 0xffffffff;
-    if (-1 < iVar2) {
-      uVar1 = 0;
-      memcpy(param_1,auStack_1c,4);
+    memset(ifreq_buf,0,0x20);
+    strcpy(ifreq_buf,"wlan0");
+    ioctl_ret = ioctl(sock_fd,0x8915,ifreq_buf);
+    status = 0xffffffff;
+    if (-1 < ioctl_ret) {
+      status = 0;
+      memcpy(ip_out,ip_addr,4);
     }
-    close(__fd);
+    close(sock_fd);
   }
-  return uVar1;
+  return status;
 }
 
 

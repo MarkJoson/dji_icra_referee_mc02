@@ -1,39 +1,40 @@
 /* 0043a604 sw_sha256_final */
+/* Renamed: param_1 -> ctx, param_2 -> digest_out, iVar1 -> byte_idx, uVar2 -> bitlen_lo, uVar3 -> bitlen_total, uVar4 -> pad_len, iVar5 -> pos */
 
-void sw_sha256_final(uint *param_1,int param_2)
+void sw_sha256_final(uint *ctx,int digest_out)
 
 {
-  int iVar1;
-  uint uVar2;
-  uint uVar3;
-  uint uVar4;
-  int iVar5;
+  int byte_idx;
+  uint bitlen_lo;
+  uint bitlen_total;
+  uint pad_len;
+  int pos;
   
-  uVar2 = param_1[1];
-  uVar3 = uVar2 + *param_1;
-  param_1[1] = uVar2 + 1;
-  uVar4 = -uVar2 - 9 & 0x3f;
-  *param_1 = uVar3;
-  *(undefined1 *)((int)param_1 + uVar2 + 8) = 0x80;
-  memset((void *)((int)param_1 + uVar2 + 9),0,uVar4 + 4);
-  iVar5 = uVar4 + param_1[1];
-  *(char *)((int)param_1 + iVar5 + 0xc) = (char)((uVar3 & 0x1fffffff) >> 0x15);
-  *(char *)((int)param_1 + iVar5 + 0xd) = (char)((uVar3 & 0x1fffffff) >> 0xd);
-  *(char *)((int)param_1 + iVar5 + 0xe) = (char)((uVar3 & 0x1fffffff) >> 5);
-  param_1[1] = iVar5 + 8U;
-  *(char *)((int)param_1 + iVar5 + 0xf) = (char)uVar3 * '\b';
-  FUN_0043a1e0(param_1,param_1 + 2,iVar5 + 8U >> 6);
-  iVar5 = 0;
+  bitlen_lo = ctx[1];
+  bitlen_total = bitlen_lo + *ctx;
+  ctx[1] = bitlen_lo + 1;
+  pad_len = -bitlen_lo - 9 & 0x3f;
+  *ctx = bitlen_total;
+  *(undefined1 *)((int)ctx + bitlen_lo + 8) = 0x80;
+  memset((void *)((int)ctx + bitlen_lo + 9),0,pad_len + 4);
+  pos = pad_len + ctx[1];
+  *(char *)((int)ctx + pos + 0xc) = (char)((bitlen_total & 0x1fffffff) >> 0x15);
+  *(char *)((int)ctx + pos + 0xd) = (char)((bitlen_total & 0x1fffffff) >> 0xd);
+  *(char *)((int)ctx + pos + 0xe) = (char)((bitlen_total & 0x1fffffff) >> 5);
+  ctx[1] = pos + 8U;
+  *(char *)((int)ctx + pos + 0xf) = (char)bitlen_total * '\b';
+  sw_sha256_transform(ctx,ctx + 2,pos + 8U >> 6);
+  pos = 0;
   do {
-    iVar1 = 3;
+    byte_idx = 3;
     do {
-      *(char *)(param_2 + iVar5 + iVar1) = (char)param_1[0x22];
-      iVar1 = iVar1 + -1;
-      param_1[0x22] = param_1[0x22] >> 8;
-    } while (iVar1 != -1);
-    iVar5 = iVar5 + 4;
-    param_1 = param_1 + 1;
-  } while (iVar5 != 0x20);
+      *(char *)(digest_out + pos + byte_idx) = (char)ctx[0x22];
+      byte_idx = byte_idx + -1;
+      ctx[0x22] = ctx[0x22] >> 8;
+    } while (byte_idx != -1);
+    pos = pos + 4;
+    ctx = ctx + 1;
+  } while (pos != 0x20);
   return;
 }
 

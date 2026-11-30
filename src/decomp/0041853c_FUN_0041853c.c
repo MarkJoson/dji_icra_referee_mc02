@@ -1,18 +1,19 @@
-/* 0041853c FUN_0041853c */
-
-void FUN_0041853c(undefined4 param_1,int param_2,int param_3)
+/* 0041853c read_version_module_info_handle (was FUN_0041853c) */
+#define k_ui_module_id_mask 0x1f
+void read_version_module_info_handle(undefined4 ctx,int packet,int msg_size) __asm__("FUN_0041853c");
+void read_version_module_info_handle(undefined4 ctx,int packet,int msg_size) /* ctx: unused, packet: module info, msg_size: message size */
 
 {
-  uint uVar1;
-  uint uVar2;
+  uint sn_raw; /* serial number, network order */
+  uint module_id; /* module id from packet */
   
-  printf("@@ type:%d id:%d msgSize:%d\r\n",(uint)*(byte *)(param_2 + 8),
-         *(byte *)(param_2 + 9) & 0x1f,param_3);
-  if ((*(byte *)(param_2 + 8) == DAT_0048af5c) &&
-     (uVar2 = *(byte *)(param_2 + 9) & 0x1f, uVar2 < 0x10)) {
-    uVar1 = *(uint *)(param_2 + 0x13);
-    (&DAT_0048af60)[uVar2] =
-         uVar1 << 0x18 | uVar1 >> 0x18 | uVar1 >> 8 & 0xff00 | (uVar1 & 0xff00) << 8;
+  printf("@@ type:%d id:%d msgSize:%d\r\n",(uint)*(byte *)(packet + 8),
+         *(byte *)(packet + 9) & k_ui_module_id_mask,msg_size);
+  if ((*(byte *)(packet + 8) == g_ui_read_version_module_type) &&
+     (module_id = *(byte *)(packet + 9) & k_ui_module_id_mask, module_id < 0x10)) {
+    sn_raw = *(uint *)(packet + 0x13);
+    (&g_ui_read_version_table)[module_id] =
+         sn_raw << 0x18 | sn_raw >> 0x18 | sn_raw >> 8 & 0xff00 | (sn_raw & 0xff00) << 8;
   }
   return;
 }

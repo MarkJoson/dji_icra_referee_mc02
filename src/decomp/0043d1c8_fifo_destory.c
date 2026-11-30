@@ -1,9 +1,10 @@
 /* 0043d1c8 fifo_destory */
+/* Renamed: param_1 -> p_fifo */
 
-void fifo_destory(int_u *param_1)
+void fifo_destory(int_u *p_fifo)
 
 {
-  if (param_1 == (int_u *)0x0) {
+  if (p_fifo == (int_u *)0x0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x2e5);
@@ -11,14 +12,14 @@ void fifo_destory(int_u *param_1)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  if (*param_1 == 0) {
+  if (*p_fifo == 0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x2e6);
   }
-  if ((void *)*param_1 != (void *)0x0) {
-    free((void *)*param_1);
-    free(param_1);
+  if ((void *)*p_fifo != (void *)0x0) {
+    free((void *)*p_fifo);
+    free(p_fifo);
     return;
   }
   do {

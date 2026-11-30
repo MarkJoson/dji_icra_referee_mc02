@@ -3,7 +3,7 @@
 void com_svrsock_init(void)
 
 {
-  DAT_00489888 = svrsock_init();
+  g_com_svrsock_fd = svrsock_init();
   return;
 }
 

@@ -1,20 +1,23 @@
-/* 00422e28 FUN_00422e28 */
-
+/* 00422e28 light_manager_show_steady_team_ch2 (was FUN_00422e28) */
 /* WARNING: Removing unreachable block (ram,0x00422e64) */
 
-void FUN_00422e28(void)
+/* file-local light constant */
+#define k_light_blink_interval 10 /* effect ticks between color updates */
+
+void light_manager_show_steady_team_ch2(void) __asm__("FUN_00422e28");
+void light_manager_show_steady_team_ch2(void)
 
 {
-  undefined1 auStack_28 [28];
+  undefined1 sendcfg_req_buf [28];
   
-  protocol_sendcfg_receiver(auStack_28,4,0,0);
-  if (DAT_0049164c % 10 == 0) {
-    FUN_004222e4(auStack_28,DAT_004913c4,0);
-    FUN_00422b5c(auStack_28,DAT_004913c4);
+  protocol_sendcfg_receiver(sendcfg_req_buf,4,0,0);
+  if (g_light_fx_tick_b % k_light_blink_interval == 0) {
+    light_manager_send_color_cmd_0x2b(sendcfg_req_buf,g_light_active_color,0);
+    light_manager_send_color_cmd_5(sendcfg_req_buf,g_light_active_color);
   }
-  DAT_0049164c = DAT_0049164c + 1;
-  if (DAT_0049164c == -1) {
-    DAT_0049164c = 1;
+  g_light_fx_tick_b = g_light_fx_tick_b + 1;
+  if (g_light_fx_tick_b == -1) {
+    g_light_fx_tick_b = 1;
   }
   return;
 }

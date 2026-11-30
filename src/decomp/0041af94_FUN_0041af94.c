@@ -1,31 +1,34 @@
-/* 0041af94 FUN_0041af94 */
-
-void FUN_0041af94(int param_1)
+/* 0041af94 ui_page_robot_type_setup_cb (was FUN_0041af94) */
+#define k_ui_robot_type_count 0xc
+#define k_ui_fun_mask_clear_base_shield 0xfffffff7
+#define k_ui_event_short_enter 4
+void ui_page_robot_type_setup_cb(int page) __asm__("FUN_0041af94");
+void ui_page_robot_type_setup_cb(int page) /* page: robot type setup page */
 
 {
-  int iVar1;
-  uint uVar2;
-  uint uVar3;
+  int event_pending; /* pending event flag */
+  uint idx_tmp; /* selected index/mask */
+  uint robot_type; /* robot type id */
   
   CommonUiRefresh();
-  iVar1 = UiPageGetEvent(param_1,4);
-  if (iVar1 == 0) {
+  event_pending = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (event_pending == 0) {
     return;
   }
-  uVar2 = *(byte *)(param_1 + 4) - 1 & 0xff;
-  uVar3 = 0;
-  if (uVar2 < 0xc) {
-    uVar3 = (uint)*(byte *)((int)&PTR_DAT_004469e4 + uVar2);
+  idx_tmp = *(byte *)(page + 4) - 1 & 0xff;
+  robot_type = 0;
+  if (idx_tmp < k_ui_robot_type_count) {
+    robot_type = (uint)*(byte *)((int)&k_ui_robot_type_select_map + idx_tmp);
   }
-  UiTips(param_1,TIPS_REBOOT,1,0);
-  if (2 < uVar3 - 1) {
-    uVar2 = sysparam_get_fun_mask();
-    sysparam_set_fun_mask(uVar2 & 0xfffffff7);
+  UiTips(page,TIPS_REBOOT,1,0);
+  if (2 < robot_type - 1) {
+    idx_tmp = sysparam_get_fun_mask();
+    sysparam_set_fun_mask(idx_tmp & k_ui_fun_mask_clear_base_shield);
   }
-  sysparam_set_robottype(uVar3);
+  sysparam_set_robottype(robot_type);
   sysparam_save();
   WIFI_ConnToSsidType(0);
-  UiPageCleanEvent(param_1,4);
+  UiPageCleanEvent(page,k_ui_event_short_enter);
                     /* WARNING: Subroutine does not return */
   if (getenv("RM_STAY") == (char *)0x0) exit(0);
 }

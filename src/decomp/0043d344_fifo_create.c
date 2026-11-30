@@ -1,14 +1,15 @@
 /* 0043d344 fifo_create */
+/* Renamed: param_1 -> item_size, param_2 -> capacity, __ptr -> p_fifo, pvVar1 -> buf, iVar2 -> item_size_i */
 
-void * fifo_create(char param_1,int param_2)
+void * fifo_create(char item_size,int capacity)
 
 {
-  void *__ptr;
-  void *pvVar1;
-  int iVar2;
+  void *p_fifo;
+  void *buf;
+  int item_size_i;
   
-  iVar2 = (int)param_1;
-  if (iVar2 == 0) {
+  item_size_i = (int)item_size;
+  if (item_size_i == 0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,700);
@@ -16,7 +17,7 @@ void * fifo_create(char param_1,int param_2)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  if (param_2 == 0) {
+  if (capacity == 0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x2bd);
@@ -24,21 +25,21 @@ void * fifo_create(char param_1,int param_2)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  __ptr = malloc(0x34);
-  if (__ptr == (void *)0x0) {
-    __ptr = (void *)0x0;
+  p_fifo = malloc(0x34);
+  if (p_fifo == (void *)0x0) {
+    p_fifo = (void *)0x0;
   }
   else {
-    pvVar1 = malloc(iVar2 * param_2);
-    if (pvVar1 == (void *)0x0) {
-      free(__ptr);
-      __ptr = (void *)0x0;
+    buf = malloc(item_size_i * capacity);
+    if (buf == (void *)0x0) {
+      free(p_fifo);
+      p_fifo = (void *)0x0;
     }
     else {
-      fifo_init(__ptr,pvVar1,iVar2,param_2);
+      fifo_init(p_fifo,buf,item_size_i,capacity);
     }
   }
-  return __ptr;
+  return p_fifo;
 }
 
 

@@ -1,21 +1,22 @@
-/* 00435138 FUN_00435138 */
-
-void FUN_00435138(uint param_1)
+/* 00435138 atcab_write_data (was FUN_00435138) */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+void atcab_write_data(uint zone) __asm__("FUN_00435138");
+void atcab_write_data(uint zone)
 
 {
-  int iVar1;
-  undefined4 in_stack_00000010;
-  char in_stack_00000017;
-  undefined2 *puVar2;
+  int status;
+  undefined4 data_buf;
+  char data_size;
+  undefined2 *addr_ptr;
   unsigned char __pad16[16]; unsigned char __frame[20];
-#define local_18 (*( undefined2 (*)[6] )( __frame + 0 ))
-  puVar2 = local_18;
-  iVar1 = atcab_get_addr();
-  if (iVar1 == 0) {
-    if (in_stack_00000017 == ' ') {
-      param_1 = param_1 | 0x80;
+#define addr_words (*( undefined2 (*)[6] )( __frame + 0 ))
+  addr_ptr = addr_words;
+  status = atcab_get_addr();
+  if (status == 0) {
+    if (data_size == ' ') {
+      zone = zone | 0x80;
     }
-    atcab_write(param_1,local_18[0],in_stack_00000010,0,puVar2);
+    atcab_write(zone,addr_words[0],data_buf,0,addr_ptr);
   }
   return;
 }

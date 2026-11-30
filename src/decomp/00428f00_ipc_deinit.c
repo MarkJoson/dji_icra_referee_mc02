@@ -3,18 +3,18 @@
 undefined4 ipc_deinit(void)
 
 {
-  int iVar1;
+  int close_ret;
   
   if (-1 < srv_fd) {
-    iVar1 = close(srv_fd);
-    if (iVar1 != 0) {
+    close_ret = close(srv_fd);
+    if (close_ret != 0) {
       return 0xffffffff;
     }
     srv_fd = -1;
   }
   if (-1 < cli_fd) {
-    iVar1 = close(cli_fd);
-    if (iVar1 != 0) {
+    close_ret = close(cli_fd);
+    if (close_ret != 0) {
       return 0xffffffff;
     }
     cli_fd = -1;

@@ -1,18 +1,19 @@
 /* 00425c1c light_manager_offline */
 
-void light_manager_offline(byte param_1)
+void light_manager_offline(byte module_type)
 
 {
-  if (param_1 < 2) {
-    DAT_00491619 = 0;
-    DAT_0049161b = 0;
-    DAT_00491618 = 1;
-    DAT_0049161a = 1;
+  /* wave 2: module_type selects which light events are marked pending. */
+  if (module_type < 2) {
+    g_light_event_pending_1 = 0;
+    g_light_event_pending_3 = 0;
+    g_light_event_pending_0 = 1;
+    g_light_event_pending_2 = 1;
     return;
   }
-  if (param_1 == 2) {
-    DAT_0049161c._1_1_ = 0;
-    DAT_0049161c._0_1_ = 1;
+  if (module_type == 2) {
+    g_light_event_pending_word2._1_1_ = 0;
+    g_light_event_pending_word2._0_1_ = 1;
     return;
   }
   return;

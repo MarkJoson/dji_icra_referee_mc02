@@ -1,79 +1,82 @@
 /* 0042c8c4 RobotCfgTab_Update */
+#define k_work_cfg_magic 0x783a084f
 
-undefined4 RobotCfgTab_Update(void *param_1)
+undefined4 RobotCfgTab_Update(void *cfg_pkt)
 
 {
-  undefined1 uVar1;
-  undefined1 uVar2;
-  ushort uVar3;
-  ushort uVar4;
-  undefined4 uVar5;
-  int iVar6;
-  int iVar7;
-  ushort *puVar8;
+  /* wave 2: cfg_pkt is validated (magic 0x783a084f) and byte-swapped into workCfgTab. */
+  /* wave 2: stack buffers and split packet fields renamed. */
+  undefined1 swap_tmp_a;
+  undefined1 swap_tmp_b;
+  ushort u16_tmp_a;
+  ushort u16_tmp_b;
+  undefined4 float_bits;
+  int entry_idx;
+  int next_idx;
+  ushort *p_heat_entry;
   unsigned char __pad16[16]; unsigned char __frame[65296];
-#define local_170 (*( uint * )( __frame + 0 ))
-#define local_16c (*( char (*)[8] )( __frame + 4 ))
-#define local_164 (*( ushort * )( __frame + 12 ))
-#define local_162 (*( ushort * )( __frame + 14 ))
-#define local_160 (*( ushort * )( __frame + 16 ))
-#define local_15e (*( ushort * )( __frame + 18 ))
-#define local_15c (*( ushort * )( __frame + 20 ))
-#define local_15a (*( ushort * )( __frame + 22 ))
-#define local_158 (*( ushort * )( __frame + 24 ))
-#define local_156 (*( ushort * )( __frame + 26 ))
-#define local_154 (*( ushort * )( __frame + 28 ))
-#define local_142 (*( ushort (*)[25] )( __frame + 46 ))
-#define local_110 (*( undefined1 (*)[57] )( __frame + 96 ))
-#define local_d7 (*( undefined1 (*)[3] )( __frame + 153 ))
+#define cfg_magic_word (*( uint * )( __frame + 0 ))
+#define cfg_body (*( char (*)[8] )( __frame + 4 ))
+#define cfg_u16_08 (*( ushort * )( __frame + 12 ))
+#define cfg_u16_0a (*( ushort * )( __frame + 14 ))
+#define cfg_u16_0c (*( ushort * )( __frame + 16 ))
+#define cfg_u16_0e (*( ushort * )( __frame + 18 ))
+#define cfg_u16_10 (*( ushort * )( __frame + 20 ))
+#define cfg_u16_12 (*( ushort * )( __frame + 22 ))
+#define cfg_u16_14 (*( ushort * )( __frame + 24 ))
+#define cfg_u16_16 (*( ushort * )( __frame + 26 ))
+#define cfg_u16_18 (*( ushort * )( __frame + 28 ))
+#define cfg_heat_tab (*( ushort (*)[25] )( __frame + 46 ))
+#define cfg_module_tab (*( undefined1 (*)[57] )( __frame + 96 ))
+#define cfg_tail_tab (*( undefined1 (*)[3] )( __frame + 153 ))
 
-  ushort auStack_d4 [90];
+  ushort cfg_misc_tab [90];
   
-  if (param_1 != (void *)0x0) {
-    memcpy(&local_170,param_1,0x147);
-    if (((local_170 << 0x18 | local_170 >> 0x18 | local_170 >> 8 & 0xff00 |
-         (local_170 & 0xff00) << 8) == 0x783a084f) && (local_16c[0] == '\x02')) {
-      local_164 = local_164 >> 8 | local_164 << 8;
-      local_162 = local_162 >> 8 | local_162 << 8;
-      local_160 = local_160 >> 8 | local_160 << 8;
-      local_15e = local_15e >> 8 | local_15e << 8;
-      local_15c = local_15c >> 8 | local_15c << 8;
-      local_15a = local_15a >> 8 | local_15a << 8;
-      local_158 = local_158 >> 8 | local_158 << 8;
-      local_156 = local_156 >> 8 | local_156 << 8;
-      local_154 = local_154 >> 8 | local_154 << 8;
-      iVar6 = 0;
-      puVar8 = local_142;
+  if (cfg_pkt != (void *)0x0) {
+    memcpy(&cfg_magic_word,cfg_pkt,0x147);
+    if (((cfg_magic_word << 0x18 | cfg_magic_word >> 0x18 | cfg_magic_word >> 8 & 0xff00 |
+         (cfg_magic_word & 0xff00) << 8) == k_work_cfg_magic) && (cfg_body[0] == '\x02')) {
+      cfg_u16_08 = cfg_u16_08 >> 8 | cfg_u16_08 << 8;
+      cfg_u16_0a = cfg_u16_0a >> 8 | cfg_u16_0a << 8;
+      cfg_u16_0c = cfg_u16_0c >> 8 | cfg_u16_0c << 8;
+      cfg_u16_0e = cfg_u16_0e >> 8 | cfg_u16_0e << 8;
+      cfg_u16_10 = cfg_u16_10 >> 8 | cfg_u16_10 << 8;
+      cfg_u16_12 = cfg_u16_12 >> 8 | cfg_u16_12 << 8;
+      cfg_u16_14 = cfg_u16_14 >> 8 | cfg_u16_14 << 8;
+      cfg_u16_16 = cfg_u16_16 >> 8 | cfg_u16_16 << 8;
+      cfg_u16_18 = cfg_u16_18 >> 8 | cfg_u16_18 << 8;
+      entry_idx = 0;
+      p_heat_entry = cfg_heat_tab;
       do {
-        uVar5 = HOST_ENDIAN_FLOAT(*(undefined4 *)(local_142 + iVar6 * 9 + -2));
-        iVar7 = iVar6 * 0x13;
-        *(undefined4 *)(local_142 + iVar6 * 9 + -2) = uVar5;
-        *puVar8 = *puVar8 >> 8 | *puVar8 << 8;
-        uVar1 = local_110[iVar7 + 1];
-        local_110[iVar7 + 1] = local_110[iVar7];
-        uVar2 = local_110[iVar7 + 2];
-        local_110[iVar7] = uVar1;
-        local_110[iVar7 + 2] = local_110[iVar7 + 3];
-        local_110[iVar7 + 3] = uVar2;
-        uVar1 = local_110[iVar7 + 0x12];
-        local_110[iVar7 + 0x12] = local_110[iVar7 + 0x11];
-        local_110[iVar7 + 0x11] = uVar1;
-        iVar7 = iVar6 + 1;
-        uVar5 = HOST_ENDIAN_FLOAT(*(undefined4 *)(local_d7 + iVar6 * 0x12));
-        *(undefined4 *)(local_d7 + iVar6 * 0x12) = uVar5;
-        uVar3 = auStack_d4[iVar6 * 9];
-        uVar4 = auStack_d4[iVar6 * 9 + 1];
-        auStack_d4[iVar6 * 9] = uVar3 & 0xff00 | uVar4 >> 8;
-        auStack_d4[iVar6 * 9 + 1] = uVar4 & 0xff | uVar3 << 8;
-        iVar6 = iVar7;
-        puVar8 = puVar8 + 9;
-      } while (iVar7 != 3);
-      memcpy(workCfgTab,local_16c,0x145);
-      FUN_0042c4dc();
-      memcpy(param_1,&local_170,0x149);
+        float_bits = HOST_ENDIAN_FLOAT(*(undefined4 *)(cfg_heat_tab + entry_idx * 9 + -2));
+        next_idx = entry_idx * 0x13;
+        *(undefined4 *)(cfg_heat_tab + entry_idx * 9 + -2) = float_bits;
+        *p_heat_entry = *p_heat_entry >> 8 | *p_heat_entry << 8;
+        swap_tmp_a = cfg_module_tab[next_idx + 1];
+        cfg_module_tab[next_idx + 1] = cfg_module_tab[next_idx];
+        swap_tmp_b = cfg_module_tab[next_idx + 2];
+        cfg_module_tab[next_idx] = swap_tmp_a;
+        cfg_module_tab[next_idx + 2] = cfg_module_tab[next_idx + 3];
+        cfg_module_tab[next_idx + 3] = swap_tmp_b;
+        swap_tmp_a = cfg_module_tab[next_idx + 0x12];
+        cfg_module_tab[next_idx + 0x12] = cfg_module_tab[next_idx + 0x11];
+        cfg_module_tab[next_idx + 0x11] = swap_tmp_a;
+        next_idx = entry_idx + 1;
+        float_bits = HOST_ENDIAN_FLOAT(*(undefined4 *)(cfg_tail_tab + entry_idx * 0x12));
+        *(undefined4 *)(cfg_tail_tab + entry_idx * 0x12) = float_bits;
+        u16_tmp_a = cfg_misc_tab[entry_idx * 9];
+        u16_tmp_b = cfg_misc_tab[entry_idx * 9 + 1];
+        cfg_misc_tab[entry_idx * 9] = u16_tmp_a & 0xff00 | u16_tmp_b >> 8;
+        cfg_misc_tab[entry_idx * 9 + 1] = u16_tmp_b & 0xff | u16_tmp_a << 8;
+        entry_idx = next_idx;
+        p_heat_entry = p_heat_entry + 9;
+      } while (next_idx != 3);
+      memcpy(workCfgTab,cfg_body,0x145);
+      robot_cfg_update_vital_mask();
+      memcpy(cfg_pkt,&cfg_magic_word,0x149);
       return 0;
     }
-    DAT_00491d38 = 0;
+    g_robot_cfg_valid = 0;
   }
   return 0xffffffff;
 }

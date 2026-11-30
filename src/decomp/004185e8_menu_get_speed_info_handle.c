@@ -1,21 +1,21 @@
 /* 004185e8 menu_get_speed_info_handle */
 
-void menu_get_speed_info_handle(undefined4 param_1,int param_2)
+void menu_get_speed_info_handle(undefined4 ctx,int packet) /* ctx: unused, packet: speed info packet */
 
 {
-  if (*(char *)(param_2 + 0xf) == '\x01') {
-    if ((*(byte *)(param_2 + 9) & 0x1f) == 0) {
-      DAT_0048b309 = HOST_ENDIAN_FLOAT(*(undefined4 *)(param_2 + 0x10));
-      DAT_0048b30d = HOST_ENDIAN_FLOAT(*(undefined4 *)(param_2 + 0x14));
+  if (*(char *)(packet + 0xf) == '\x01') {
+    if ((*(byte *)(packet + 9) & 0x1f) == 0) {
+      g_ui_speed_chassis0_a = HOST_ENDIAN_FLOAT(*(undefined4 *)(packet + 0x10));
+      g_ui_speed_chassis0_b = HOST_ENDIAN_FLOAT(*(undefined4 *)(packet + 0x14));
     }
     else {
-      DAT_0048b333 = HOST_ENDIAN_FLOAT(*(undefined4 *)(param_2 + 0x10));
-      DAT_0048b337 = HOST_ENDIAN_FLOAT(*(undefined4 *)(param_2 + 0x14));
+      g_ui_speed_chassis1_a = HOST_ENDIAN_FLOAT(*(undefined4 *)(packet + 0x10));
+      g_ui_speed_chassis1_b = HOST_ENDIAN_FLOAT(*(undefined4 *)(packet + 0x14));
     }
   }
-  else if (*(char *)(param_2 + 0xf) == '\x02') {
-    DAT_0048b31e = HOST_ENDIAN_FLOAT(*(undefined4 *)(param_2 + 0x10));
-    DAT_0048b322 = HOST_ENDIAN_FLOAT(*(undefined4 *)(param_2 + 0x14));
+  else if (*(char *)(packet + 0xf) == '\x02') {
+    g_ui_speed_type2_a = HOST_ENDIAN_FLOAT(*(undefined4 *)(packet + 0x10));
+    g_ui_speed_type2_b = HOST_ENDIAN_FLOAT(*(undefined4 *)(packet + 0x14));
   }
   return;
 }

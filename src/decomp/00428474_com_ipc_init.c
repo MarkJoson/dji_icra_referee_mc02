@@ -3,7 +3,7 @@
 void com_ipc_init(void)
 
 {
-  DAT_00489890 = ipc_init();
+  g_com_ipc_fd = ipc_init();
   return;
 }
 

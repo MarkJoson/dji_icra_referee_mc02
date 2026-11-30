@@ -1,30 +1,31 @@
 /* 0043f0e4 protocol_user_rcv_data */
+/* Renamed: param_1 -> p_fifo, param_2 -> len, param_3 -> route_key, param_4 -> route_tag, iVar1 -> cmp, local_res8 -> route_key_lo, local_resc -> route_key_hi, puVar2 -> recv */
 
-int protocol_user_rcv_data(undefined4 param_1,int param_2,uint param_3,undefined4 param_4)
+int protocol_user_rcv_data(undefined4 p_fifo,int len,uint route_key,undefined4 route_tag)
 
 {
-  int iVar1;
-  undefined4 *puVar2;
-  uint local_res8;
-  undefined4 local_resc;
+  int cmp;
+  undefined4 *recv;
+  uint route_key_lo;
+  undefined4 route_key_hi;
   
-  puVar2 = (undefined4 *)(&DAT_01893578)[(param_3 >> 0x18) * 2];
-  local_res8 = param_3;
-  local_resc = param_4;
+  recv = (undefined4 *)(&g_protocol_user_recv_tab)[(route_key >> 0x18) * 2];
+  route_key_lo = route_key;
+  route_key_hi = route_tag;
   while( true ) {
-    if (puVar2 == &DAT_01893578 + (param_3 >> 0x18) * 2) {
+    if (recv == &g_protocol_user_recv_tab + (route_key >> 0x18) * 2) {
       return 0x17;
     }
-    iVar1 = memcmp((void *)((int)puVar2 + 0x41),&local_res8,7);
-    if (iVar1 == 0) break;
-    if ((*(int_u *)((int)puVar2 + 0x42) == 0) && (*(short_u *)((int)puVar2 + 0x46) == 0)) {
-      memcpy((void *)((int)puVar2 + 0x41),&local_res8,7);
+    cmp = memcmp((void *)((int)recv + 0x41),&route_key_lo,7);
+    if (cmp == 0) break;
+    if ((*(int_u *)((int)recv + 0x42) == 0) && (*(short_u *)((int)recv + 0x46) == 0)) {
+      memcpy((void *)((int)recv + 0x41),&route_key_lo,7);
       break;
     }
-    puVar2 = (undefined4 *)*puVar2;
+    recv = (undefined4 *)*recv;
   }
-  iVar1 = protocol_fifo_puts_noprotect(param_1,param_2,puVar2);
-  return (uint)(param_2 != iVar1) << 1;
+  cmp = protocol_fifo_puts_noprotect(p_fifo,len,recv);
+  return (uint)(len != cmp) << 1;
 }
 
 

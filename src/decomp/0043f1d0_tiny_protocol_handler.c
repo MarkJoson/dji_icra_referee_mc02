@@ -1,9 +1,10 @@
 /* 0043f1d0 tiny_protocol_handler */
+/* Renamed: param_1 -> pack */
 
-void tiny_protocol_handler(int param_1)
+void tiny_protocol_handler(int pack)
 
 {
-  if (param_1 == 0) {
+  if (pack == 0) {
     return;
   }
   com_svrsock_write();

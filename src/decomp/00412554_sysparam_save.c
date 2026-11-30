@@ -1,36 +1,40 @@
 /* 00412554 sysparam_save */
 
+/* file-local sysparam constants */
+#define k_sysparam_block_size 0x54 /* persisted sysparam block bytes (param id 1) */
+#define k_sysparam_save_retries '\x04' /* write/verify attempts before reporting failure */
+
 undefined4 sysparam_save(void)
 
 {
-  undefined4 uVar1;
-  int iVar2;
-  char cVar3;
-  undefined1 auStack_70 [88];
+  undefined4 save_result;
+  int compare_result;
+  char retry_count;
+  undefined1 param_snapshot [88]; /* persisted block read back for verify */
   
-  uVar1 = 0;
-  if (DAT_0048a848 != '\0') {
-    pthread_mutex_lock((pthread_mutex_t *)&DAT_0048a830);
-    param_read(0,1,auStack_70);
-    iVar2 = memcmp(auStack_70,&DAT_0048a84c,0x54);
-    uVar1 = 0;
-    if (iVar2 != 0) {
-      cVar3 = '\x04';
-      uVar1 = 0;
-      while (cVar3 = cVar3 + -1, cVar3 != '\0') {
-        param_write(0,1,&DAT_0048a84c,0x54);
-        param_read(0,1,auStack_70);
-        iVar2 = memcmp(auStack_70,&DAT_0048a84c,0x54);
-        if (iVar2 == 0) {
-          DAT_0048a848 = '\0';
+  save_result = 0;
+  if (g_sysparam_dirty != '\0') {
+    pthread_mutex_lock((pthread_mutex_t *)&g_sysparam_mutex);
+    param_read(0,1,param_snapshot);
+    compare_result = memcmp(param_snapshot,&g_sysparam_magic,k_sysparam_block_size);
+    save_result = 0;
+    if (compare_result != 0) {
+      retry_count = k_sysparam_save_retries;
+      save_result = 0;
+      while (retry_count = retry_count + -1, retry_count != '\0') {
+        param_write(0,1,&g_sysparam_magic,k_sysparam_block_size);
+        param_read(0,1,param_snapshot);
+        compare_result = memcmp(param_snapshot,&g_sysparam_magic,k_sysparam_block_size);
+        if (compare_result == 0) {
+          g_sysparam_dirty = '\0';
           break;
         }
-        uVar1 = 0xffffffff;
+        save_result = 0xffffffff;
       }
     }
-    pthread_mutex_unlock((pthread_mutex_t *)&DAT_0048a830);
+    pthread_mutex_unlock((pthread_mutex_t *)&g_sysparam_mutex);
   }
-  return uVar1;
+  return save_result;
 }
 
 

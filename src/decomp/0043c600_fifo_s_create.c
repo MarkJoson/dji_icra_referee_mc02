@@ -1,12 +1,13 @@
 /* 0043c600 fifo_s_create */
+/* Renamed: param_1 -> size, __ptr -> p_fifo, pvVar1 -> buf */
 
-void * fifo_s_create(size_t param_1)
+void * fifo_s_create(size_t size)
 
 {
-  void *__ptr;
-  void *pvVar1;
+  void *p_fifo;
+  void *buf;
   
-  if (param_1 == 0) {
+  if (size == 0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x4e);
@@ -14,21 +15,21 @@ void * fifo_s_create(size_t param_1)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  __ptr = malloc(0x30);
-  if (__ptr == (void *)0x0) {
-    __ptr = (void *)0x0;
+  p_fifo = malloc(0x30);
+  if (p_fifo == (void *)0x0) {
+    p_fifo = (void *)0x0;
   }
   else {
-    pvVar1 = malloc(param_1);
-    if (pvVar1 == (void *)0x0) {
-      free(__ptr);
-      __ptr = (void *)0x0;
+    buf = malloc(size);
+    if (buf == (void *)0x0) {
+      free(p_fifo);
+      p_fifo = (void *)0x0;
     }
     else {
-      fifo_s_init(__ptr,pvVar1,param_1);
+      fifo_s_init(p_fifo,buf,size);
     }
   }
-  return __ptr;
+  return p_fifo;
 }
 
 

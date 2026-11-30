@@ -1,67 +1,71 @@
 /* 00428be8 serv_accept */
+#define k_sock_mode_0700 0x1c0
+#define k_sockaddr_un_len 0x6e
 
-int serv_accept(int param_1,__gid_t *param_2)
+int serv_accept(int listen_fd,__gid_t *peer_gid)
 
 {
-  char *__file;
-  int __fd;
-  int iVar1;
-  time_t tVar2;
-  int iVar3;
-  int_u *piVar4;
-  stat sStack_128;
-  sockaddr asStack_90 [7];
+  char *peer_path;
+  int sock_fd;
+  int ret;
+  time_t now_sec;
+  int cutoff_sec;
+  int_u *p_errno;
+  stat file_stat;
+  sockaddr peer_addr [7];
   unsigned char __pad16[16]; unsigned char __frame[16];
-#define local_20 (*( socklen_t (*)[2] )( __frame + 0 ))
-  __file = (char *)heap_malloc(0x6d);
-  if (__file == (char *)0x0) {
-    iVar1 = -1;
+/* socklen_t storage for accept(); peer_addr receives the peer sockaddr_un
+   and file_stat checks that the socket file is fresh and mode 0700. */
+#define addr_len (*( socklen_t (*)[2] )( __frame + 0 ))
+  peer_path = (char *)heap_malloc(0x6d);
+  if (peer_path == (char *)0x0) {
+    ret = -1;
   }
   else {
-    local_20[0] = 0x6e;
-    __fd = accept(param_1,asStack_90,local_20);
-    if (__fd < 0) {
-      heap_free(__file);
-      iVar1 = -2;
+    addr_len[0] = k_sockaddr_un_len;
+    sock_fd = accept(listen_fd,peer_addr,addr_len);
+    if (sock_fd < 0) {
+      heap_free(peer_path);
+      ret = -2;
     }
     else {
-      local_20[0] = local_20[0] - 2;
-      memcpy(__file,asStack_90[0].sa_data,local_20[0]);
-      __file[local_20[0]] = '\0';
-      iVar1 = stat(__file,&sStack_128);
-      if (iVar1 < 0) {
-        iVar1 = -3;
+      addr_len[0] = addr_len[0] - 2;
+      memcpy(peer_path,peer_addr[0].sa_data,addr_len[0]);
+      peer_path[addr_len[0]] = '\0';
+      ret = stat(peer_path,&file_stat);
+      if (ret < 0) {
+        ret = -3;
       }
       else {
-        iVar1 = -4;
-        if (((sStack_128.st_nlink & 0xf000) == 0xc000) &&
-           (iVar1 = -5, (sStack_128.st_nlink & 0x1ff) == 0x1c0)) {
-          tVar2 = time((time_t *)0x0);
-          iVar3 = tVar2 + -0x1e;
-          if (sStack_128.st_atim.tv_nsec < iVar3) {
-            iVar1 = -6;
+        ret = -4;
+        if (((file_stat.st_nlink & 0xf000) == 0xc000) &&
+           (ret = -5, (file_stat.st_nlink & 0x1ff) == k_sock_mode_0700)) {
+          now_sec = time((time_t *)0x0);
+          cutoff_sec = now_sec + -0x1e;
+          if (file_stat.st_atim.tv_nsec < cutoff_sec) {
+            ret = -6;
           }
           else {
-            iVar1 = -6;
-            if ((iVar3 <= sStack_128.st_ctim.tv_nsec) && (iVar3 <= sStack_128.st_mtim.tv_nsec)) {
-              if (param_2 != (__gid_t *)0x0) {
-                *param_2 = sStack_128.st_gid;
+            ret = -6;
+            if ((cutoff_sec <= file_stat.st_ctim.tv_nsec) && (cutoff_sec <= file_stat.st_mtim.tv_nsec)) {
+              if (peer_gid != (__gid_t *)0x0) {
+                *peer_gid = file_stat.st_gid;
               }
-              unlink(__file);
-              heap_free(__file);
-              return __fd;
+              unlink(peer_path);
+              heap_free(peer_path);
+              return sock_fd;
             }
           }
         }
       }
-      piVar4 = __errno_location();
-      iVar3 = *piVar4;
-      close(__fd);
-      heap_free(__file);
-      *piVar4 = iVar3;
+      p_errno = __errno_location();
+      cutoff_sec = *p_errno;
+      close(sock_fd);
+      heap_free(peer_path);
+      *p_errno = cutoff_sec;
     }
   }
-  return iVar1;
+  return ret;
 }
 
 

@@ -1,50 +1,53 @@
 /* 0044203c get_popen_result */
 
-size_t get_popen_result(char *param_1,void *param_2,size_t param_3,char param_4)
+#define k_popen_err 0xffffffff /* -1: popen/lock/fread failure */
+
+size_t get_popen_result(char *cmd,void *out_buf,size_t buf_len,char wait_lock)
 
 {
-  int iVar1;
-  FILE *__stream;
-  size_t sVar2;
-  char *__s;
+  int rc;
+  FILE *pipe;
+  size_t nread;
+  char *err_text;
   
-  if ((param_1 == (char *)0x0) || (param_2 == (void *)0x0)) {
-    __s = "pointer is null";
+  /* Run cmd through popen under the fix_system mutex and read up to buf_len bytes. */
+  if ((cmd == (char *)0x0) || (out_buf == (void *)0x0)) {
+    err_text = "pointer is null";
   }
   else {
-    if (0 < (int)param_3) {
-      if (DAT_01893758 == '\0') {
-        iVar1 = pthread_mutex_init((pthread_mutex_t *)&DAT_01893740,(pthread_mutexattr_t *)0x0);
-        if (iVar1 != 0) {
-          return 0xffffffff;
+    if (0 < (int)buf_len) {
+      if (g_fix_system_mutex_inited == '\0') {
+        rc = pthread_mutex_init((pthread_mutex_t *)&g_fix_system_mutex,(pthread_mutexattr_t *)0x0);
+        if (rc != 0) {
+          return k_popen_err;
         }
-        DAT_01893758 = '\x01';
+        g_fix_system_mutex_inited = '\x01';
       }
-      if (param_4 == '\0') {
-        iVar1 = pthread_mutex_trylock((pthread_mutex_t *)&DAT_01893740);
-        if (iVar1 != 0) {
-          return 0xffffffff;
+      if (wait_lock == '\0') {
+        rc = pthread_mutex_trylock((pthread_mutex_t *)&g_fix_system_mutex);
+        if (rc != 0) {
+          return k_popen_err;
         }
       }
       else {
-        pthread_mutex_lock((pthread_mutex_t *)&DAT_01893740);
+        pthread_mutex_lock((pthread_mutex_t *)&g_fix_system_mutex);
       }
-      __stream = popen(param_1,"r");
-      if (__stream == (FILE *)0x0) {
-        sVar2 = 0xffffffff;
+      pipe = popen(cmd,"r");
+      if (pipe == (FILE *)0x0) {
+        nread = k_popen_err;
         puts("popen ERROR");
       }
       else {
-        sVar2 = fread(param_2,1,param_3,__stream);
-        pclose(__stream);
+        nread = fread(out_buf,1,buf_len,pipe);
+        pclose(pipe);
       }
-      pthread_mutex_unlock((pthread_mutex_t *)&DAT_01893740);
-      return sVar2;
+      pthread_mutex_unlock((pthread_mutex_t *)&g_fix_system_mutex);
+      return nread;
     }
-    __s = "lenght is null";
+    err_text = "lenght is null";
   }
-  puts(__s);
-  return 0xffffffff;
+  puts(err_text);
+  return k_popen_err;
 }
 
 

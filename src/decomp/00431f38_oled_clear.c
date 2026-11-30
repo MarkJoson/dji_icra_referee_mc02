@@ -1,9 +1,9 @@
 /* 00431f38 oled_clear */
 
-void oled_clear(char param_1)
+void oled_clear(char fill_on)
 
 {
-  memset(&DAT_00492760,-(uint)(param_1 != '\0') & 0xff,0x400);
+  memset(&g_oled_frame_buf,-(uint)(fill_on != '\0') & 0xff,0x400);
   return;
 }
 

@@ -1,24 +1,25 @@
 /* 00437634 atCheckCrc */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-byte atCheckCrc(byte *param_1)
+byte atCheckCrc(byte *packet)
 
 {
-  byte bVar1;
-  uint uVar2;
+  byte status;
+  uint data_len;
   unsigned char __pad16[16]; unsigned char __frame[246];
-#define local_18 (*( byte * )( __frame + 0 ))
-#define local_17 (*( byte * )( __frame + 1 ))
+#define crc_byte0 (*( byte * )( __frame + 0 ))
+#define crc_byte1 (*( byte * )( __frame + 1 ))
 
-  bVar1 = 0xe2;
-  if (1 < *param_1) {
-    uVar2 = (uint)(byte)(*param_1 - 2);
-    atCRC(uVar2,param_1,&local_18);
-    bVar1 = 0xe5;
-    if (local_18 == param_1[uVar2]) {
-      bVar1 = -(local_17 != (param_1 + uVar2)[1]) & 0xe5;
+  status = 0xe2;
+  if (1 < *packet) {
+    data_len = (uint)(byte)(*packet - 2);
+    atCRC(data_len,packet,&crc_byte0);
+    status = 0xe5;
+    if (crc_byte0 == packet[data_len]) {
+      status = -(crc_byte1 != (packet + data_len)[1]) & 0xe5;
     }
   }
-  return bVar1;
+  return status;
 }
 
 

@@ -1,20 +1,25 @@
 /* 00443fb0 debug_log_binary */
 
-undefined4 debug_log_binary(int param_1,int param_2)
+#define k_debug_bin_err 0xffffffff /* -1: null argument */
+#define k_proto_cmd_log_bin_cfg 0x83 /* protocol cmd: binary log config */
+#define k_proto_cmd_log_bin 0x2d /* protocol cmd: binary log body */
+
+undefined4 debug_log_binary(int data,int len)
 
 {
-  undefined4 uVar1;
-  undefined1 auStack_28 [28];
+  undefined4 rc;
+  undefined1 tx_buf [28];
   
-  if ((param_1 == 0) || (param_2 == 0)) {
-    uVar1 = 0xffffffff;
+  /* Send a raw binary log blob over the config/log protocol pair. */
+  if ((data == 0) || (len == 0)) {
+    rc = k_debug_bin_err;
   }
   else {
-    protocol_sendcfg_receiver(auStack_28,0x83,0,0);
-    protocol_send_v0(auStack_28,0x2d,param_1,param_2);
-    uVar1 = 0;
+    protocol_sendcfg_receiver(tx_buf,k_proto_cmd_log_bin_cfg,0,0);
+    protocol_send_v0(tx_buf,k_proto_cmd_log_bin,data,len);
+    rc = 0;
   }
-  return uVar1;
+  return rc;
 }
 
 

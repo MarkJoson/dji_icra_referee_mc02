@@ -1,24 +1,26 @@
 /* 004375b4 atWrite */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+#define k_atca_write_opcode 0x12 /* Write command opcode */
 
-undefined4 atWrite(int param_1,char param_2)
+undefined4 atWrite(int packet,char has_mac)
 
 {
-  undefined1 uVar1;
+  undefined1 count;
   
-  *(undefined1 *)(param_1 + 2) = 0x12;
-  *(undefined1 *)(param_1 + 1) = 7;
-  if (*(char *)(param_1 + 3) < '\0') {
-    uVar1 = 0x27;
+  *(undefined1 *)(packet + 2) = k_atca_write_opcode;
+  *(undefined1 *)(packet + 1) = 7;
+  if (*(char *)(packet + 3) < '\0') {
+    count = 0x27;
   }
   else {
-    uVar1 = 0xb;
+    count = 0xb;
   }
-  *(undefined1 *)(param_1 + 1) = uVar1;
-  if (param_2 != '\0') {
-    *(char *)(param_1 + 1) = *(char *)(param_1 + 1) + ' ';
+  *(undefined1 *)(packet + 1) = count;
+  if (has_mac != '\0') {
+    *(char *)(packet + 1) = *(char *)(packet + 1) + ' ';
   }
-  *(undefined2 *)(param_1 + 0x8a) = 4;
-  *(ushort *)(param_1 + 4) = *(ushort *)(param_1 + 4) >> 8 | *(ushort *)(param_1 + 4) << 8;
+  *(undefined2 *)(packet + 0x8a) = 4;
+  *(ushort *)(packet + 4) = *(ushort *)(packet + 4) >> 8 | *(ushort *)(packet + 4) << 8;
   atCalcCrc();
   return 0;
 }

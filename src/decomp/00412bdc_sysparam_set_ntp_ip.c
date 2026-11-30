@@ -1,15 +1,17 @@
 /* 00412bdc sysparam_set_ntp_ip */
 
-void sysparam_set_ntp_ip(int param_1)
+/* ntp_ip: NTP server address compared and persisted */
+
+void sysparam_set_ntp_ip(int ntp_ip)
 
 {
-  if (param_1 == DAT_0048a898) {
+  if (ntp_ip == g_sysparam_ntp_ip) {
     return;
   }
-  pthread_mutex_lock((pthread_mutex_t *)&DAT_0048a830);
-  DAT_0048a848 = 1;
-  DAT_0048a898 = param_1;
-  pthread_mutex_unlock((pthread_mutex_t *)&DAT_0048a830);
+  pthread_mutex_lock((pthread_mutex_t *)&g_sysparam_mutex);
+  g_sysparam_dirty = 1;
+  g_sysparam_ntp_ip = ntp_ip;
+  pthread_mutex_unlock((pthread_mutex_t *)&g_sysparam_mutex);
   sysparam_save();
   return;
 }

@@ -1,84 +1,93 @@
 /* 00444eec req_get_module_info */
 
-void req_get_module_info(undefined4 param_1,int param_2)
+#define k_autotest_module_info_reply_size 0x6c /* reply buffer bytes */
+#define k_autotest_module_count 0x1e /* max module entries */
+#define k_autotest_name_max 0xff /* module name length bound */
+#define k_proto_cmd_autotest_module_info 0xe8 /* protocol cmd: module info */
+#define k_autotest_status_stride 0x10 /* module status table stride */
+#define k_autotest_flag_mask 0x1f /* low 5 bits of the request flags byte */
+#define k_autotest_flag_shift 5 /* flags byte: severity in the high 3 bits */
+
+void req_get_module_info(undefined4 proto_ctx,int request)
 
 {
-  uint uVar1;
-  size_t sVar2;
-  uint uVar3;
-  uint uVar4;
-  char *__s;
-  size_t __n;
-  int iVar5;
-  undefined4 *puVar6;
+  uint scan_idx;
+  size_t name_len;
+  uint module_idx;
+  uint remaining;
+  char *name_str;
+  size_t copy_len;
+  int reply_len;
+  undefined4 *p_module_info;
   unsigned char __pad16[16]; unsigned char __frame[271];
-#define local_a0 (*( undefined4 * )( __frame + 0 ))
-#define local_9c (*( undefined2 * )( __frame + 4 ))
-#define local_9a (*( undefined2 * )( __frame + 6 ))
+#define reply_word (*( undefined4 * )( __frame + 0 ))
+#define group_cnt (*( undefined2 * )( __frame + 4 ))
+#define obs_cnt (*( undefined2 * )( __frame + 6 ))
 
-  undefined1 auStack_98 [100];
-  undefined1 auStack_34 [32];
+  undefined1 name_buf [100];
+  undefined1 cfg_hdr [32];
   
-  memset(&local_a0,0,0x6c);
-  uVar4 = (uint)*(ushort *)(param_2 + 0xf);
-  uVar1 = 0;
-  if (uVar4 < (uint)DAT_01897992 + (uint)DAT_01897990) {
+  /* Walk the module table and return one module name plus group/observable counts. */
+  memset(&reply_word,0,k_autotest_module_info_reply_size);
+  remaining = (uint)*(ushort *)(request + 0xf);
+  scan_idx = 0;
+  if (remaining < (uint)g_autotest_module_ok_cnt + (uint)g_autotest_module_fail_cnt) {
     do {
-      uVar3 = uVar1 & 0xffff;
-      if ((&DAT_0189799c)[uVar1 * 0x10] != '\0') {
-        if (uVar4 == 0) {
-          if ((&DAT_0189799c)[uVar1 * 0x10] != '\x01') {
-            local_a0 = CONCAT13(1,local_a0._1_3_);
+      module_idx = scan_idx & 0xffff;
+      if ((&g_autotest_module_status_tab)[scan_idx * k_autotest_status_stride] != '\0') {
+        if (remaining == 0) {
+          if ((&g_autotest_module_status_tab)[scan_idx * k_autotest_status_stride] != '\x01') {
+            reply_word = CONCAT13(1,reply_word._1_3_);
           }
           goto LAB_00444fb0;
         }
-        uVar4 = uVar4 - 1 & 0xffff;
+        remaining = remaining - 1 & 0xffff;
       }
-      uVar1 = uVar1 + 1;
-    } while (uVar1 != 0x1e);
-    uVar3 = 0x1e;
+      scan_idx = scan_idx + 1;
+    } while (scan_idx != k_autotest_module_count);
+    module_idx = k_autotest_module_count;
   }
   else {
-    local_a0 = CONCAT13(2,local_a0._1_3_);
-    uVar3 = 0;
+    reply_word = CONCAT13(2,reply_word._1_3_);
+    module_idx = 0;
   }
 LAB_00444fb0:
-  if (local_a0._0_1_ == '\x02') {
-    iVar5 = 1;
+  if (reply_word._0_1_ == '\x02') {
+    reply_len = 1;
   }
   else {
-    uVar1 = local_a0 & 0xff0000ff | uVar3 << 8;
-    local_a0 = uVar1;
-    if (local_a0._0_1_ == '\0') {
-      puVar6 = (undefined4 *)(&DAT_01897994)[uVar3 * 4];
-      sVar2 = strlen((char *)*puVar6);
-      local_9c = (&DAT_01897998)[uVar3 * 8];
-      local_9a = (&DAT_0189799a)[uVar3 * 8];
-      local_a0 = CONCAT31(local_a0._0_3_,(char)sVar2);
-      memcpy(auStack_98,(void *)*puVar6,sVar2 & 0xff);
-      iVar5 = (sVar2 & 0xff) + 8;
+    scan_idx = reply_word & 0xff0000ff | module_idx << 8;
+    reply_word = scan_idx;
+    if (reply_word._0_1_ == '\0') {
+      p_module_info = (undefined4 *)(&g_autotest_module_info_tab)[module_idx * 4];
+      name_len = strlen((char *)*p_module_info);
+      group_cnt = (&g_autotest_module_group_cnt_tab)[module_idx * 8];
+      obs_cnt = (&g_autotest_module_obs_cnt_tab)[module_idx * 8];
+      reply_word = CONCAT31(reply_word._0_3_,(char)name_len);
+      memcpy(name_buf,(void *)*p_module_info,name_len & k_autotest_name_max);
+      reply_len = (name_len & k_autotest_name_max) + 8;
     }
     else {
-      local_9c = (&DAT_01897998)[uVar3 * 8];
-      puVar6 = (undefined4 *)(&DAT_01897994)[uVar3 * 4];
-      local_9a = (&DAT_0189799a)[uVar3 * 8];
-      __s = (char *)*puVar6;
-      if (__s != (char *)0x0) {
-        sVar2 = strlen(__s);
-        __n = 0xff;
-        if ((sVar2 & 0xffff) < 0xff) {
-          __n = sVar2 & 0xff;
+      group_cnt = (&g_autotest_module_group_cnt_tab)[module_idx * 8];
+      p_module_info = (undefined4 *)(&g_autotest_module_info_tab)[module_idx * 4];
+      obs_cnt = (&g_autotest_module_obs_cnt_tab)[module_idx * 8];
+      name_str = (char *)*p_module_info;
+      if (name_str != (char *)0x0) {
+        name_len = strlen(name_str);
+        copy_len = k_autotest_name_max;
+        if ((name_len & 0xffff) < k_autotest_name_max) {
+          copy_len = name_len & k_autotest_name_max;
         }
-        local_a0 = CONCAT31(local_a0._0_3_,(char)__n);
-        memcpy(auStack_98,(void *)*puVar6,__n);
+        reply_word = CONCAT31(reply_word._0_3_,(char)copy_len);
+        memcpy(name_buf,(void *)*p_module_info,copy_len);
       }
-      iVar5 = (local_a0 & 0xff) + 8;
+      reply_len = (reply_word & k_autotest_name_max) + 8;
     }
   }
   protocol_sendcfg_receiver
-            (auStack_34,*(undefined1 *)(param_2 + 8),*(byte *)(param_2 + 9) >> 5,
-             *(byte *)(param_2 + 9) & 0x1f);
-  protocol_send_v0(auStack_34,0xe8,&local_a0,iVar5);
+            (cfg_hdr,*(undefined1 *)(request + 8),*(byte *)(request + 9) >> k_autotest_flag_shift,
+             *(byte *)(request + 9) & k_autotest_flag_mask);
+  protocol_send_v0(cfg_hdr,k_proto_cmd_autotest_module_info,&reply_word,reply_len);
   return;
 }
 

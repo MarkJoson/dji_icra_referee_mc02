@@ -1,32 +1,38 @@
 /* 0044341c param_preview_all */
 
-void param_preview_all(undefined *param_1)
+#define k_param_fd_off 0x40 /* file descriptor offset in the param handle */
+#define k_param_mutex_off 0x44 /* mutex offset in the param handle */
+#define k_param_rec_size 0xc /* 12-byte param record */
+#define k_param_preview_read_len 0x1ff /* payload read bound */
+
+void param_preview_all(undefined *param_handle)
 
 {
-  __off_t _Var1;
-  ssize_t sVar2;
-  undefined1 auStack_220 [512];
+  __off_t seek_pos;
+  ssize_t nread;
+  undefined1 data_buf [512];
   unsigned char __pad16[16]; unsigned char __frame[28];
-#define local_20 (*( __off_t (*)[5] )( __frame + 0 ))
-  local_20[0] = 0;
-  local_20[1] = 0;
-  local_20[2] = 0;
-  if (param_1 == (undefined *)0x0) {
-    param_1 = &DAT_01897890;
+#define rec_hdr (*( __off_t (*)[5] )( __frame + 0 ))
+  /* Walk all param records: read each header and payload chunk. */
+  rec_hdr[0] = 0;
+  rec_hdr[1] = 0;
+  rec_hdr[2] = 0;
+  if (param_handle == (undefined *)0x0) {
+    param_handle = &g_param_default_handle;
   }
-  if (-1 < *(int_u *)(param_1 + 0x40)) {
-    pthread_mutex_lock((pthread_mutex_t *)(param_1 + 0x44));
+  if (-1 < *(int_u *)(param_handle + k_param_fd_off)) {
+    pthread_mutex_lock((pthread_mutex_t *)(param_handle + k_param_mutex_off));
     while( true ) {
-      _Var1 = lseek(*(int_u *)(param_1 + 0x40),local_20[0],0);
-      if (_Var1 < 0) break;
-      sVar2 = read(*(int_u *)(param_1 + 0x40),local_20,0xc);
-      if (sVar2 == 0) {
-        pthread_mutex_unlock((pthread_mutex_t *)(param_1 + 0x44));
+      seek_pos = lseek(*(int_u *)(param_handle + k_param_fd_off),rec_hdr[0],0);
+      if (seek_pos < 0) break;
+      nread = read(*(int_u *)(param_handle + k_param_fd_off),rec_hdr,k_param_rec_size);
+      if (nread == 0) {
+        pthread_mutex_unlock((pthread_mutex_t *)(param_handle + k_param_mutex_off));
         return;
       }
-      sVar2 = read(*(int_u *)(param_1 + 0x40),auStack_220,0x1ff);
-      if (0 < sVar2) {
-        auStack_220[sVar2] = 0;
+      nread = read(*(int_u *)(param_handle + k_param_fd_off),data_buf,k_param_preview_read_len);
+      if (0 < nread) {
+        data_buf[nread] = 0;
       }
     }
   }

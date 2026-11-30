@@ -1,6 +1,6 @@
 /* LAB_00412200 */
 
-void FUN_00412200(void)
+void app_main_loop(void)
 
 {
   bool bVar1;

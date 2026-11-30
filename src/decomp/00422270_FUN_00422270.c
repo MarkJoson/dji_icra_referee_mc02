@@ -1,15 +1,18 @@
-/* 00422270 FUN_00422270 */
+/* 00422270 light_manager_forward_cmd_0x1502_cb (was FUN_00422270) */
+/* file-local light command constant */
+#define k_cmd_light_forward_0x1502 0x1502 /* command id forwarded to the light modules */
 
-void FUN_00422270(undefined4 param_1,int param_2)
+void light_manager_forward_cmd_0x1502_cb(undefined4 event_id,int payload) __asm__("FUN_00422270");
+void light_manager_forward_cmd_0x1502_cb(undefined4 event_id,int payload)
 
 {
-  undefined1 auStack_20 [24];
+  undefined1 sendcfg_req_buf [24];
   
-  DAT_00491676 = *(undefined1 *)(param_2 + 0xf);
-  protocol_sendcfg_receiver(auStack_20,5,7,0x1f);
-  protocol_sendcfg_attr(auStack_20,1,0,0,0);
-  protocol_sendcfg_version(auStack_20,1);
-  protocol_send(auStack_20,0x1502,&DAT_00491676,1);
+  g_light_1502_last_byte = *(undefined1 *)(payload + 0xf);
+  protocol_sendcfg_receiver(sendcfg_req_buf,5,7,0x1f);
+  protocol_sendcfg_attr(sendcfg_req_buf,1,0,0,0);
+  protocol_sendcfg_version(sendcfg_req_buf,1);
+  protocol_send(sendcfg_req_buf,k_cmd_light_forward_0x1502,&g_light_1502_last_byte,1);
   return;
 }
 

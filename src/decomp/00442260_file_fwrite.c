@@ -1,29 +1,33 @@
 /* 00442260 file_fwrite */
 
-size_t file_fwrite(char *param_1,void *param_2,size_t param_3,int param_4)
+#define k_file_io_err 0xffffffff /* -1: open/seek/read/write failure */
+#define k_file_rec_size 4 /* 4-byte record granularity */
+
+size_t file_fwrite(char *path,void *buf,size_t count,int offset)
 
 {
-  FILE *__stream;
-  size_t sVar1;
-  int iVar2;
+  FILE *fp;
+  size_t nread;
+  int seek_rc;
   
-  __stream = fopen(param_1,"a+");
-  if (__stream == (FILE *)0x0) {
-    printf("fopen %s Error\n",param_1);
-    sVar1 = 0xffffffff;
+  /* Open, seek to the requested record index, transfer, and close. */
+  fp = fopen(path,"a+");
+  if (fp == (FILE *)0x0) {
+    printf("fopen %s Error\n",path);
+    nread = k_file_io_err;
   }
   else {
-    iVar2 = fseek(__stream,param_4 << 2,0);
-    if (iVar2 < 0) {
-      fclose(__stream);
-      sVar1 = 0xffffffff;
+    seek_rc = fseek(fp,offset << 2,0);
+    if (seek_rc < 0) {
+      fclose(fp);
+      nread = k_file_io_err;
     }
     else {
-      sVar1 = fwrite(param_2,4,param_3,__stream);
-      fclose(__stream);
+      nread = fwrite(buf,k_file_rec_size,count,fp);
+      fclose(fp);
     }
   }
-  return sVar1;
+  return nread;
 }
 
 

@@ -1,32 +1,37 @@
 /* 0041b0e8 UiTipsPic */
 
-void UiTipsPic(undefined4 param_1,undefined4 param_2,ushort *param_3,int param_4,char param_5)
+#define k_ui_oled_line_width 0x80
+#define k_ui_oled_line_height 0x33
+#define k_ui_tip_pic_y_base 0xd
+#define k_ui_tips_refresh_ms 100
+#define k_ui_event_refresh 1
+void UiTipsPic(undefined4 page,undefined4 text,ushort *pic,int duration_ms,char wait_key) /* page: page object, text: scroll text, pic: picture, duration_ms: show time, wait_key: wait for key */
 
 {
-  uint uVar1;
-  uint uVar2;
-  undefined1 auStack_b8 [152];
-  ushort *local_20;
+  uint x_pos; /* centered x position */
+  uint y_pos; /* centered y position */
+  undefined1 scroll_ctx [152]; /* scroll text context */
+  ushort *pic_ptr; /* picture pointer */
   
-  local_20 = param_3;
+  pic_ptr = pic;
   oled_clear(0);
-  uVar1 = 0;
-  if (*local_20 < 0x80) {
-    uVar1 = (int)(0x80 - (uint)*local_20) >> 1 & 0xff;
+  x_pos = 0;
+  if (*pic_ptr < k_ui_oled_line_width) {
+    x_pos = (int)(k_ui_oled_line_width - (uint)*pic_ptr) >> 1 & 0xff;
   }
-  uVar2 = 0xd;
-  if (local_20[1] < 0x33) {
-    uVar2 = ((int)(0x33 - (uint)local_20[1]) >> 1) + 0xdU & 0xff;
+  y_pos = k_ui_tip_pic_y_base;
+  if (pic_ptr[1] < k_ui_oled_line_height) {
+    y_pos = ((int)(k_ui_oled_line_height - (uint)pic_ptr[1]) >> 1) + k_ui_tip_pic_y_base & 0xff;
   }
-  oled_show_picture(uVar1,uVar2,local_20,0);
-  scroll_text(auStack_b8,0,0,0x80,2,100,"%s",param_2);
+  oled_show_picture(x_pos,y_pos,pic_ptr,0);
+  scroll_text(scroll_ctx,0,0,k_ui_oled_line_width,2,100,"%s",text);
   oled_refresh();
-  for (; 0 < param_4; param_4 = param_4 + -100) {
-    FUN_004164d8(100,(int)param_5);
-    scroll_text_refresh(auStack_b8);
+  for (; 0 < duration_ms; duration_ms = duration_ms + -k_ui_tips_refresh_ms) {
+    ui_tips_pause(k_ui_tips_refresh_ms,(int)wait_key);
+    scroll_text_refresh(scroll_ctx);
     oled_refresh();
   }
-  UiPageSetEvent(param_1,1);
+  UiPageSetEvent(page,k_ui_event_refresh);
   return;
 }
 

@@ -1,37 +1,38 @@
 /* 00435ee0 atcab_write_pubkey */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_write_pubkey(uint param_1,void *param_2)
+int atcab_write_pubkey(uint slot,void *pubkey)
 
 {
-  int iVar1;
-  undefined1 auStack_30 [4];
-  undefined1 auStack_2c [4];
-  undefined1 auStack_28 [24];
+  int status;
+  undefined1 block_data [4];
+  undefined1 block_data4 [4];
+  undefined1 block_data8 [24];
   
-  param_1 = param_1 & 0xffff;
-  if (param_2 == (void *)0x0) {
-    iVar1 = 0xe2;
+  slot = slot & 0xffff;
+  if (pubkey == (void *)0x0) {
+    status = 0xe2;
   }
   else {
-    iVar1 = 0xe2;
-    if (param_1 - 8 < 8) {
-      memset(auStack_30,0,0x20);
-      memcpy(auStack_2c,param_2,0x1c);
-      iVar1 = FUN_00435138(2,param_1,0,0,auStack_30,0x20);
-      if (iVar1 == 0) {
-        memset(auStack_30,0,0x20);
-        memcpy(auStack_30,(void *)((int)param_2 + 0x1c),4);
-        memcpy(auStack_28,(void *)((int)param_2 + 0x20),0x18);
-        iVar1 = FUN_00435138(2,param_1,1,0,auStack_30,0x20);
-        if (iVar1 == 0) {
-          memset(auStack_30,0,0x20);
-          memcpy(auStack_30,(void *)((int)param_2 + 0x38),8);
-          iVar1 = FUN_00435138(2,param_1,2,0,auStack_30,0x20);
+    status = 0xe2;
+    if (slot - 8 < 8) {
+      memset(block_data,0,0x20);
+      memcpy(block_data4,pubkey,0x1c);
+      status = atcab_write_data(2,slot,0,0,block_data,0x20);
+      if (status == 0) {
+        memset(block_data,0,0x20);
+        memcpy(block_data,(void *)((int)pubkey + 0x1c),4);
+        memcpy(block_data8,(void *)((int)pubkey + 0x20),0x18);
+        status = atcab_write_data(2,slot,1,0,block_data,0x20);
+        if (status == 0) {
+          memset(block_data,0,0x20);
+          memcpy(block_data,(void *)((int)pubkey + 0x38),8);
+          status = atcab_write_data(2,slot,2,0,block_data,0x20);
         }
       }
     }
   }
-  return iVar1;
+  return status;
 }
 
 

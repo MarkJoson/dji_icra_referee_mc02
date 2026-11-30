@@ -1,19 +1,20 @@
 /* 0043b870 protocol_sendcfg_receiver */
+/* Renamed: param_1 -> cfg, param_2 -> robot_type, param_3 -> module_type, param_4 -> module_attr */
 
 undefined4
-protocol_sendcfg_receiver(undefined2 *param_1,undefined1 param_2,char param_3,byte param_4)
+protocol_sendcfg_receiver(undefined2 *cfg,undefined1 robot_type,char module_type,byte module_attr)
 
 {
-  *(undefined1 *)(param_1 + 4) = 1;
-  *(undefined1 *)(param_1 + 1) = param_2;
-  *(byte *)((int)param_1 + 3) = param_3 << 5 | param_4 & 0x1f;
-  *(undefined1 *)((int)param_1 + 9) = 0;
-  param_1[3] = 0;
-  *param_1 = 1;
-  *(undefined4 *)(param_1 + 6) = 0;
-  *(undefined4 *)(param_1 + 8) = 0;
-  *(undefined4 *)(param_1 + 10) = 0;
-  protocol_get_local_robo_info(param_1 + 2);
+  *(undefined1 *)(cfg + 4) = 1;
+  *(undefined1 *)(cfg + 1) = robot_type;
+  *(byte *)((int)cfg + 3) = module_type << 5 | module_attr & 0x1f;
+  *(undefined1 *)((int)cfg + 9) = 0;
+  cfg[3] = 0;
+  *cfg = 1;
+  *(undefined4 *)(cfg + 6) = 0;
+  *(undefined4 *)(cfg + 8) = 0;
+  *(undefined4 *)(cfg + 10) = 0;
+  protocol_get_local_robo_info(cfg + 2);
   return 0;
 }
 

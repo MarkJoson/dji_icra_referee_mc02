@@ -3,7 +3,7 @@
 bool UiPageCheckIsFirst(void)
 
 {
-  return DAT_0048aec4 == DAT_0048aec0;
+  return p_ui_page_current == p_ui_page_root;
 }
 
 

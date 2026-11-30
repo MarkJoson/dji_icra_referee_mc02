@@ -1,17 +1,21 @@
 /* 0041c7f0 ui_lang_init_dynamicy_str */
 
-void ui_lang_init_dynamicy_str(void)
+#define k_param_read_ok 0x94
+#define k_dynamic_str_magic -0x78ed45ff
+#define k_param_id_dynamic_str 0xb
+#define k_dynamic_str_size 0x90
+void ui_lang_init_dynamicy_str(void) /* loads the dynamic language string block once */
 
 {
-  int iVar1;
+  int read_rc; /* param_read return code */
   unsigned char __pad16[16]; unsigned char __frame[164];
-#define local_a0 (*( int_u * )( __frame + 0 ))
-  undefined1 auStack_9c [148];
+#define magic_word (*( int_u * )( __frame + 0 )) /* dynamic string magic word */
+  undefined1 dyn_str_buf [148]; /* dynamic string buffer */
   
   if (dynamic_str_initflag == '\0') {
-    iVar1 = param_read(0,0xb,0);
-    if ((iVar1 == 0x94) && (param_read(0,0xb,&local_a0), local_a0 == -0x78ed45ff)) {
-      memcpy(dynamic_str,auStack_9c,0x90);
+    read_rc = param_read(0,k_param_id_dynamic_str,0);
+    if ((read_rc == k_param_read_ok) && (param_read(0,k_param_id_dynamic_str,&magic_word), magic_word == k_dynamic_str_magic)) {
+      memcpy(dynamic_str,dyn_str_buf,k_dynamic_str_size);
     }
     dynamic_str_initflag = '\x01';
   }

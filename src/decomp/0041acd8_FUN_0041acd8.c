@@ -1,20 +1,21 @@
-/* 0041acd8 FUN_0041acd8 */
-
-void FUN_0041acd8(int param_1)
+/* 0041acd8 ui_page_max_speed_42mm_cb (was FUN_0041acd8) */
+#define k_ui_event_enter_mask 0xc
+void ui_page_max_speed_42mm_cb(int page) __asm__("FUN_0041acd8");
+void ui_page_max_speed_42mm_cb(int page) /* page: 42mm max speed page */
 
 {
-  int iVar1;
+  int event_pending; /* pending event flag */
   
   CommonUiRefresh();
-  iVar1 = UiPageGetEvent(param_1,0xc);
-  if (iVar1 == 0) {
+  event_pending = UiPageGetEvent(page,k_ui_event_enter_mask);
+  if (event_pending == 0) {
     return;
   }
-  if (*(byte *)(param_1 + 4) != 0) {
-    Shooter_SetSpeedThreshold(1,(&DAT_00446a18)[*(byte *)(param_1 + 4) - 1]);
-    UiTips(param_1,TIPS_SETTING_MAX_SPEED_SUCCESS,1000,1);
+  if (*(byte *)(page + 4) != 0) {
+    Shooter_SetSpeedThreshold(1,(&k_shooter_max_speed_42mm_table)[*(byte *)(page + 4) - 1]);
+    UiTips(page,TIPS_SETTING_MAX_SPEED_SUCCESS,1000,1);
   }
-  UiPageCleanEvent(param_1,0xc);
+  UiPageCleanEvent(page,k_ui_event_enter_mask);
   return;
 }
 

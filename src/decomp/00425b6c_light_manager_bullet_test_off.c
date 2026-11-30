@@ -3,7 +3,7 @@
 void light_manager_bullet_test_off(void)
 
 {
-  DAT_00489868 = DAT_00489868 & 0xfdffffff;
+  g_light_effect_mask = g_light_effect_mask & 0xfdffffff;
   return;
 }
 

@@ -3,8 +3,8 @@
 undefined4 protocol_encrypt_init(void)
 
 {
-  DAT_018935c0 = 1;
-  memcpy(&DAT_018935d4,&DAT_004743bc,0x10);
+  g_protocol_encrypt_enabled = 1;
+  memcpy(&g_protocol_encrypt_key,&k_aes_test_key,0x10);
   return 0;
 }
 

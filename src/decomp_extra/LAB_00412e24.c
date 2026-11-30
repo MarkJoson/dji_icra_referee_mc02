@@ -1,6 +1,6 @@
 /* LAB_00412e24 */
 
-void FUN_00412e24(undefined4 param_1,int param_2)
+void game_control_robot_handle(undefined4 param_1,int param_2)
 
 {
   undefined1 uVar1;
@@ -27,8 +27,8 @@ void FUN_00412e24(undefined4 param_1,int param_2)
       return;
     }
     GameState_SetLightEffectBits(0x400000);
-    stimer_set_period_ms(DAT_0048ae8c,uVar9 * 1000);
-    uVar6 = DAT_0048ae8c;
+    stimer_set_period_ms(g_game_find_robot_timer,uVar9 * 1000);
+    uVar6 = g_game_find_robot_timer;
     goto LAB_00412f40;
   case 2:
     uVar6 = 0;
@@ -37,8 +37,8 @@ void FUN_00412e24(undefined4 param_1,int param_2)
       uVar8 = 1;
       if (uVar9 != 0xffff) {
         power_mgr_config(0,1);
-        stimer_set_period_ms(DAT_0048ae88,uVar9);
-        uVar6 = DAT_0048ae88;
+        stimer_set_period_ms(g_game_chassis_power_off_timer,uVar9);
+        uVar6 = g_game_chassis_power_off_timer;
         goto LAB_00412f40;
       }
       goto LAB_00412f64;
@@ -50,8 +50,8 @@ void FUN_00412e24(undefined4 param_1,int param_2)
       uVar8 = 1;
       if (uVar9 == 0xffff) goto LAB_00412f64;
       power_mgr_config(1,1);
-      stimer_set_period_ms(DAT_0048ae84,uVar9);
-      uVar6 = DAT_0048ae84;
+      stimer_set_period_ms(g_game_gimbal_power_off_timer,uVar9);
+      uVar6 = g_game_gimbal_power_off_timer;
       goto LAB_00412f40;
     }
     uVar6 = 1;
@@ -63,8 +63,8 @@ void FUN_00412e24(undefined4 param_1,int param_2)
       uVar8 = 1;
       if (uVar9 == 0xffff) goto LAB_00412f64;
       power_mgr_config(2,1);
-      stimer_set_period_ms(DAT_0048ae80,uVar9);
-      uVar6 = DAT_0048ae80;
+      stimer_set_period_ms(g_game_shooter_power_off_timer,uVar9);
+      uVar6 = g_game_shooter_power_off_timer;
       goto LAB_00412f40;
     }
     break;
@@ -78,8 +78,8 @@ void FUN_00412e24(undefined4 param_1,int param_2)
     if (uVar9 == 0xffff) {
       return;
     }
-    stimer_set_period_ms(DAT_0048ae74,uVar9 * 1000);
-    uVar6 = DAT_0048ae74;
+    stimer_set_period_ms(g_game_kick_out_timer,uVar9 * 1000);
+    uVar6 = g_game_kick_out_timer;
 LAB_00412f40:
     stimer_reset(uVar6);
     return;

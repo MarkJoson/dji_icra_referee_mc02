@@ -1,6 +1,6 @@
 /* LAB_00412e0c */
 
-void FUN_00412e0c(void)
+void power_mgr_gimbal_off_timeout_cb(void)
 
 {
   power_mgr_config(1,2);

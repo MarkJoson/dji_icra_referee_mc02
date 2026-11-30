@@ -3,7 +3,7 @@
 undefined4 server_if_get(void)
 
 {
-  return DAT_004916cc;
+  return g_com_server_if_fd;
 }
 
 

@@ -3,7 +3,7 @@
 void key_timeout_reset(void)
 
 {
-  DAT_0048b352 = 0;
+  g_ui_key_idle_timer = 0;
   return;
 }
 

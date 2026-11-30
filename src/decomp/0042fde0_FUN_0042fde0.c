@@ -1,20 +1,20 @@
-/* 0042fde0 FUN_0042fde0 */
-
-void FUN_0042fde0(char *param_1,uint param_2,uint param_3)
+/* 0042fde0 ntp_build_start_cmd (was FUN_0042fde0) */
+void ntp_build_start_cmd(char *cmd_buf,uint server_main,uint server_backup) __asm__("FUN_0042fde0");
+void ntp_build_start_cmd(char *cmd_buf,uint server_main,uint server_backup)
 
 {
-  uint param5;
-  uint param4;
+  uint ip_octet2;
+  uint ip_octet3;
   
-  param4 = param_2 >> 0x10 & 0xff;
-  param5 = param_2 >> 8 & 0xff;
-  if (param_2 == param_3) {
-    snprintf(param_1,0x100,"ntpd -p %d.%d.%d.%d",param_2 >> 0x18,param4,param5,param_2 & 0xff);
+  ip_octet3 = server_main >> 0x10 & 0xff;
+  ip_octet2 = server_main >> 8 & 0xff;
+  if (server_main == server_backup) {
+    snprintf(cmd_buf,0x100,"ntpd -p %d.%d.%d.%d",server_main >> 0x18,ip_octet3,ip_octet2,server_main & 0xff);
   }
   else {
-    snprintf(param_1,0x100,"ntpd -p %d.%d.%d.%d -p %d.%d.%d.%d",param_2 >> 0x18,param4,param5,
-             param_2 & 0xff,param_3 >> 0x18,param_3 >> 0x10 & 0xff,param_3 >> 8 & 0xff,
-             param_3 & 0xff);
+    snprintf(cmd_buf,0x100,"ntpd -p %d.%d.%d.%d -p %d.%d.%d.%d",server_main >> 0x18,ip_octet3,ip_octet2,
+             server_main & 0xff,server_backup >> 0x18,server_backup >> 0x10 & 0xff,server_backup >> 8 & 0xff,
+             server_backup & 0xff);
   }
   return;
 }

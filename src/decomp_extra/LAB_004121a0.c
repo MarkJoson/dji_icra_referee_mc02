@@ -1,6 +1,6 @@
 /* LAB_004121a0 */
 
-void FUN_004121a0(void)
+void module_state_poll_thread(void)
 
 {
   short sVar1;

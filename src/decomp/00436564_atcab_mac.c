@@ -1,48 +1,49 @@
 /* 00436564 atcab_mac */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_mac(byte param_1,undefined2 param_2,void *param_3,void *param_4)
+int atcab_mac(byte mode,undefined2 key_id,void *challenge,void *mac_out)
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  int iVar3;
-  undefined1 uStack_a0;
+  int status;
+  undefined4 exec_time_ms;
+  int wake_status;
+  undefined1 cmd_packet;
   unsigned char __pad16[16]; unsigned char __frame[383];
-#define local_9f (*( undefined1 * )( __frame + 0 ))
-#define local_9d (*( byte * )( __frame + 2 ))
-#define local_9c (*( undefined2 * )( __frame + 3 ))
-#define local_16 (*( ushort * )( __frame + 137 ))
+#define cmd_count (*( undefined1 * )( __frame + 0 ))
+#define cmd_mode (*( byte * )( __frame + 2 ))
+#define cmd_param1 (*( undefined2 * )( __frame + 3 ))
+#define rsp_size (*( ushort * )( __frame + 137 ))
 
-  undefined1 uStack_9a;
-  undefined1 auStack_99 [131];
+  undefined1 work_buf;
+  undefined1 rsp_data [131];
 
-  if (param_4 == (void *)0x0) {
-    iVar1 = 0xe2;
+  if (mac_out == (void *)0x0) {
+    status = 0xe2;
   }
   else {
-    local_9d = param_1;
-    local_9c = param_2;
-    if ((param_1 & 1) == 0) {
-      if (param_3 == (void *)0x0) {
+    cmd_mode = mode;
+    cmd_param1 = key_id;
+    if ((mode & 1) == 0) {
+      if (challenge == (void *)0x0) {
         return 0xe2;
       }
-      memcpy(&uStack_9a,param_3,0x20);
+      memcpy(&work_buf,challenge,0x20);
     }
-    iVar1 = atMAC(&uStack_a0);
-    if (iVar1 == 0) {
-      uVar2 = atGetExecTime(10);
-      iVar3 = atwake();
-      if ((iVar3 == 0) && (iVar1 = atsend(&uStack_a0,local_9f), iVar1 == 0)) {
-        atca_delay_ms(uVar2);
-        iVar1 = atreceive(&uStack_9a,local_16);
-        if (iVar1 == 0) {
-          if (local_16 < 4) {
-            iVar1 = (local_16 == 0) + 0xe6;
+    status = atMAC(&cmd_packet);
+    if (status == 0) {
+      exec_time_ms = atGetExecTime(10);
+      wake_status = atwake();
+      if ((wake_status == 0) && (status = atsend(&cmd_packet,cmd_count), status == 0)) {
+        atca_delay_ms(exec_time_ms);
+        status = atreceive(&work_buf,rsp_size);
+        if (status == 0) {
+          if (rsp_size < 4) {
+            status = (rsp_size == 0) + 0xe6;
           }
           else {
-            iVar1 = isATCAError(&uStack_9a);
-            if (iVar1 == 0) {
-              memcpy(param_4,auStack_99,0x20);
+            status = isATCAError(&work_buf);
+            if (status == 0) {
+              memcpy(mac_out,rsp_data,0x20);
             }
           }
         }
@@ -50,7 +51,7 @@ int atcab_mac(byte param_1,undefined2 param_2,void *param_3,void *param_4)
     }
   }
   atidle();
-  return iVar1;
+  return status;
 }
 
 

@@ -1,25 +1,27 @@
-/* 004131e0 FUN_004131e0 */
+/* 004131e0 login_status_update_handle (was FUN_004131e0) */
+/* event_id: unused; payload: login status; status_raw/status: byte-swapped status */
 
-void FUN_004131e0(undefined4 param_1,int param_2)
+void login_status_update_handle(undefined4 event_id,int payload) __asm__("FUN_004131e0");
+void login_status_update_handle(undefined4 event_id,int payload)
 
 {
-  uint uVar1;
-  uint uVar2;
+  uint status_raw;
+  uint status;
   
-  uVar1 = *(uint *)(param_2 + 0xf);
-  uVar2 = uVar1 << 0x18 | uVar1 >> 0x18 | uVar1 >> 8 & 0xff00 | (uVar1 & 0xff00) << 8;
-  if (uVar2 == 1) {
-    DAT_0048a8be = 3;
+  status_raw = *(uint *)(payload + 0xf);
+  status = status_raw << 0x18 | status_raw >> 0x18 | status_raw >> 8 & 0xff00 | (status_raw & 0xff00) << 8;
+  if (status == 1) {
+    g_game_last_login_status = 3;
   }
-  else if (uVar2 == 0) {
+  else if (status == 0) {
     RobotCfgTab_SetValid(0);
-    DAT_0048ae48 = 0;
+    g_game_robot_cfg_query_time = 0;
     wifi_connect_test = 1;
-    gettimeofday((timeval *)&DAT_01897d08,(__timezone_ptr_t)0x0);
-    DAT_0048a8be = 1;
+    gettimeofday((timeval *)&g_wifi_login_end_sec,(__timezone_ptr_t)0x0);
+    g_game_last_login_status = 1;
   }
-  else if (uVar2 == 2) {
-    DAT_0048a8be = (undefined1)(uVar1 >> 0x18);
+  else if (status == 2) {
+    g_game_last_login_status = (undefined1)(status_raw >> 0x18);
   }
   return;
 }

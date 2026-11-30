@@ -19,9 +19,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
-import os
 import re
-import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -68,7 +66,7 @@ def read_map(path: Path) -> list[Rename]:
                     "occurrences", "confidence", "status", "rationale"]
         if header[:len(required)] != required:
             raise SystemExit(f"{path}: unexpected header: {header!r}")
-        for ln, line in enumerate(fh, 2):
+        for line in fh:
             line = line.rstrip("\n")
             if not line or line.startswith("#"):
                 continue
@@ -116,7 +114,7 @@ def identifier_set(paths: list[Path]) -> set[str]:
             text = p.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        names.update(IDENT_RE.findall(text))
+        names.update(IDENT_RE.findall(strip_literals(text)))
     return names
 
 
@@ -239,7 +237,7 @@ def apply_file_scope(path: Path, repl: dict[str, str], dry_run: bool = False) ->
     return n
 
 
-def update_protos(entries: list[Rename]) -> tuple[int, list[str]]:
+def update_protos(entries: list[Rename], asm_aliases: bool = False) -> tuple[int, list[str]]:
     if not PROTOS.is_file():
         return 0, ["missing ghidra_protos.h"]
     text = PROTOS.read_text(encoding="utf-8", errors="replace")
@@ -258,12 +256,55 @@ def update_protos(entries: list[Rename]) -> tuple[int, list[str]]:
             warnings.append(f"prototype block not found for {old}")
             continue
         ret = m.group(1).strip()
-        block = f"#ifndef OWN_{new}\n{ret} {new}();\n#endif"
+        if asm_aliases:
+            # Keep the old OWN_ guard (file suffix) so -DOWN_<suffix> suppresses this
+            # prototype in the defining TU; the source-level asm declaration gives the alias.
+            block = f'#ifndef OWN_{old}\n{ret} {new}() __asm__("{old}");\n#endif'
+        else:
+            block = f"#ifndef OWN_{new}\n{ret} {new}();\n#endif"
         text = text[:m.start()] + block + text[m.end():]
         changed += 1
     if changed:
         PROTOS.write_text(text, encoding="utf-8")
     return changed, warnings
+
+
+def insert_asm_decl(text: str, old: str, new: str) -> tuple[str, bool]:
+    """Insert an exact-signature declaration with __asm__ before the function definition."""
+    masked = strip_literals(text)
+    for m in re.finditer(r"(?<![A-Za-z0-9_])" + re.escape(new) + r"\s*\(", masked):
+        # Find the matching ')' of the parameter list.
+        i = masked.find("(", m.start())
+        depth = 0
+        close = -1
+        for k in range(i, len(masked)):
+            if masked[k] == "(":
+                depth += 1
+            elif masked[k] == ")":
+                depth -= 1
+                if depth == 0:
+                    close = k
+                    break
+        if close < 0:
+            continue
+        j = masked.find("{", close)
+        if j < 0:
+            continue
+        # Reject a mere declaration: the next non-space char must be '{' (definition).
+        if masked[close+1:j].strip():
+            continue
+        start = max(text.rfind("\n", 0, m.start()),
+                    text.rfind(";", 0, m.start()),
+                    text.rfind("}", 0, m.start()),
+                    text.rfind("{", 0, m.start())) + 1
+        sig = text[start:close+1].strip()
+        if not sig or new not in sig or "(" not in sig:
+            continue
+        if "__asm__" in sig:
+            return text, True
+        decl = f'{sig} __asm__("{old}");\n'
+        return text[:start] + decl + text[start:], True
+    return text, False
 
 
 def rename_global_headers(entries: list[Rename]) -> tuple[int, list[str]]:
@@ -294,7 +335,7 @@ def rename_global_headers(entries: list[Rename]) -> tuple[int, list[str]]:
     return changed, warnings
 
 
-def update_file_header(path: Path, old: str, new: str, addr: str) -> None:
+def update_file_header(path: Path, old: str, new: str, _addr: str = "") -> None:
     text = path.read_text(encoding="utf-8", errors="replace")
     # First line is usually: /* 0043e284 FUN_0043e284 */
     m = re.match(r"^\s*/\*\s*([0-9a-fA-F]+)\s+" + re.escape(old) + r"\s*\*/\s*$", text, re.M)
@@ -303,7 +344,8 @@ def update_file_header(path: Path, old: str, new: str, addr: str) -> None:
         path.write_text(text, encoding="utf-8")
 
 
-def validate(rows: list[Rename], ban: set[str], all_ids: set[str]) -> list[str]:
+def validate(rows: list[Rename], ban: set[str], all_ids: set[str],
+             asm_aliases: bool = False) -> list[str]:
     errors: list[str] = []
     old_names = {r.old for r in rows}
     allowed_ban = ban - old_names
@@ -339,7 +381,7 @@ def validate(rows: list[Rename], ban: set[str], all_ids: set[str]) -> list[str]:
                     f = cand if cand.is_file() else None
             if f is None:
                 errors.append(f"{r.old}: source file not found ({r.file})")
-            else:
+            elif not asm_aliases:
                 newname = f"{f.name.split('_', 1)[0]}_{r.new}.c"
                 if newname in seen_file:
                     errors.append(f"{r.old}: duplicate new file name {newname}")
@@ -360,6 +402,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--report", type=Path)
     ap.add_argument("--scope-files", action="store_true",
                     help="only edit files named in the map (Wave 2 agent mode); refuse headers")
+    ap.add_argument("--asm-aliases", action="store_true",
+                    help="preserve old ELF symbol names with __asm__ aliases (layout-preserving)")
     args = ap.parse_args(argv)
 
     if not args.map.is_file():
@@ -375,7 +419,7 @@ def main(argv: list[str] | None = None) -> int:
     ban = load_banlist()
     paths = source_files() + header_files() + [PROTOS, GLOBALS, GLOBALS_REL]
     all_ids = identifier_set(paths)
-    errors = validate(rows, ban, all_ids)
+    errors = validate(rows, ban, all_ids, asm_aliases=args.asm_aliases)
     if errors:
         print("validation failed:", file=sys.stderr)
         for e in errors:
@@ -423,12 +467,35 @@ def main(argv: list[str] | None = None) -> int:
             n = apply_file_scope(target, {r.old: r.new}, dry_run=args.dry_run)
         if n:
             report_lines.append(f"{r.kind}\t{r.file}\t{r.old}->{r.new}\t{n}")
+    # 2b) asm-alias declarations and file headers (layout-preserving mode).
+    if args.asm_aliases:
+        for r in funcs:
+            src = ROOT / r.file if r.file else None
+            if src is None and r.old_addr:
+                cand = DECOMP / f"{int(r.old_addr, 16):08x}_{r.old}.c"
+                if cand.is_file():
+                    src = cand
+            if src is None or not src.is_file():
+                report_lines.append(f"warn\tfile-not-found\t{r.old}")
+                continue
+            if args.dry_run:
+                report_lines.append(f"asm\t{r.file}\t{r.old}->{r.new}")
+                continue
+            text = src.read_text(encoding="utf-8", errors="replace")
+            text2, ok = insert_asm_decl(text, r.old, r.new)
+            if ok:
+                src.write_text(text2, encoding="utf-8")
+                report_lines.append(f"asm\t{r.file}\t{r.old}->{r.new}")
+            else:
+                report_lines.append(f"warn\tasm-decl-not-found\t{r.file}\t{r.old}")
+            addr = src.name.split("_", 1)[0]
+            update_file_header(src, r.old, r.new, addr)
     # 3) Function prototypes.
     if funcs and not args.scope_files:
         if args.dry_run:
             report_lines.append(f"protos\t<dry-run>\t{len(funcs)}")
         else:
-            n, warns = update_protos(funcs)
+            n, warns = update_protos(funcs, asm_aliases=args.asm_aliases)
             report_lines.append(f"protos\t{PROTOS.relative_to(ROOT)}\t{n}")
             report_lines.extend("warn\t" + w for w in warns)
     # 4) Global header macro lines.
@@ -439,23 +506,24 @@ def main(argv: list[str] | None = None) -> int:
             n, warns = rename_global_headers(globals_)
             report_lines.append(f"globals\t<headers>\t{n}")
             report_lines.extend("warn\t" + w for w in warns)
-    # 5) File renames (last, after content edits).
-    for r in funcs:
-        src = ROOT / r.file if r.file else None
-        if src is None or not src.is_file():
-            if r.old_addr:
-                cand = DECOMP / f"{int(r.old_addr, 16):08x}_{r.old}.c"
-                if cand.is_file():
-                    src = cand
-        if src is None:
-            report_lines.append(f"warn\tfile-not-found\t{r.old}")
-            continue
-        addr, _ = src.name.split("_", 1)
-        dst = src.with_name(f"{addr}_{r.new}.c")
-        if not args.dry_run and src != dst:
-            src.rename(dst)
-            update_file_header(dst, r.old, r.new, addr)
-        report_lines.append(f"file\t{src.name}->{dst.name}")
+    # 5) File renames (only in non-asm mode; asm mode keeps the old file/symbol name).
+    if not args.asm_aliases:
+        for r in funcs:
+            src = ROOT / r.file if r.file else None
+            if src is None or not src.is_file():
+                if r.old_addr:
+                    cand = DECOMP / f"{int(r.old_addr, 16):08x}_{r.old}.c"
+                    if cand.is_file():
+                        src = cand
+            if src is None:
+                report_lines.append(f"warn\tfile-not-found\t{r.old}")
+                continue
+            addr, _ = src.name.split("_", 1)
+            dst = src.with_name(f"{addr}_{r.new}.c")
+            if not args.dry_run and src != dst:
+                src.rename(dst)
+                update_file_header(dst, r.old, r.new, addr)
+            report_lines.append(f"file\t{src.name}->{dst.name}")
     # 6) Constants are intentionally manual/file-local in Wave 2.
     if consts:
         report_lines.append(f"warn\tconst entries need manual application: {len(consts)}")

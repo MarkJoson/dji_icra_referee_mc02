@@ -1,20 +1,21 @@
 /* 0043a85c get_crc16 */
+/* Renamed: param_1 -> data, param_2 -> len, param_3 -> crc_init, pbVar1 -> p */
 
-uint get_crc16(byte *param_1,int param_2,uint param_3)
+uint get_crc16(byte *data,int len,uint crc_init)
 
 {
-  byte *pbVar1;
+  byte *p;
   
-  param_3 = param_3 & 0xffff;
-  if (param_1 == (byte *)0x0) {
+  crc_init = crc_init & 0xffff;
+  if (data == (byte *)0x0) {
     return 0xffff;
   }
-  pbVar1 = param_1;
-  while (pbVar1 != param_1 + param_2) {
-    param_3 = (uint)*(ushort *)(&DAT_00473ea4 + ((*pbVar1 ^ param_3) & 0xff) * 2) ^ param_3 >> 8;
-    pbVar1 = pbVar1 + 1;
+  p = data;
+  while (p != data + len) {
+    crc_init = (uint)*(ushort *)(&k_crc16_table + ((*p ^ crc_init) & 0xff) * 2) ^ crc_init >> 8;
+    p = p + 1;
   }
-  return param_3;
+  return crc_init;
 }
 
 

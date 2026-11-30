@@ -1,204 +1,207 @@
 extern void dbgv(const char*,unsigned);
 /* 0042b274 FUN_0042b274 */
 
-void FUN_0042b274(void)
+void test_thread(void) __asm__("FUN_0042b274");
+void test_thread(void)
 
 {
-  bool bVar1;
-  undefined **ppuVar2;
-  uint uVar3;
-  undefined4 *puVar4;
-  undefined **ppuVar5;
-  uint uVar6;
-  undefined *puVar7;
-  undefined *puVar8;
-  undefined **ppuVar9;
-  uint uVar10;
-  uint uVar11;
-  undefined **ppuVar12;
-  undefined **ppuVar13;
-  undefined **ppuVar14;
-  undefined8 uVar15;
-  undefined8 uVar16;
-  undefined4 uVar17;
-  undefined4 uVar18;
-  undefined4 uVar19;
-  undefined1 auStack_68 [24];
-  undefined1 auStack_50 [24];
+  /* wave 2: p_list_node/p_sort_node walk and sort the module linked list; double_val_a/b average the stats. */
+  /* wave 2: stack buffers and split packet fields renamed. */
+  bool status_tick_expired;
+  undefined **p_sort_node;
+  uint interval_max_candidate;
+  undefined4 *p_link_tmp;
+  undefined **p_sort_prev;
+  uint interval_val;
+  undefined *p_prev_node;
+  undefined *p_node_next;
+  undefined **p_walk_node;
+  uint delay_max_candidate;
+  uint tick_or_delay;
+  undefined **p_list_node;
+  undefined **p_list_next;
+  undefined **p_list_end;
+  undefined8 double_val_a;
+  undefined8 double_val_b;
+  undefined4 dword_scratch;
+  undefined4 interval_cfg;
+  undefined4 payload_len_cfg;
+  undefined1 sendcfg_ctx [24];
+  undefined1 evt_subscriber [24];
   unsigned char __pad16[16]; unsigned char __frame[20];
-#define local_38 (*( undefined4 * )( __frame + 0 ))
-#define local_34 (*( undefined4 * )( __frame + 4 ))
+#define delay_avg_hi (*( undefined4 * )( __frame + 0 ))
+#define delay_avg_lo (*( undefined4 * )( __frame + 4 ))
 
-  undefined *local_30;
+  undefined *recv_cnt_ptr;
   
-  signal(1,FUN_0042aee0);
-  signal(2,FUN_0042aee0);
-  signal(3,FUN_0042aee0);
-  PTR_LOOP_00489d38 = (undefined *)&PTR_LOOP_00489d34;
-  PTR_LOOP_00489d34 = (undefined *)&PTR_LOOP_00489d34;
+  signal(1,server_test_signal_exit_cb);
+  signal(2,server_test_signal_exit_cb);
+  signal(3,server_test_signal_exit_cb);
+  p_link_test_module_list_tail = (undefined *)&p_link_test_module_list;
+  p_link_test_module_list = (undefined *)&p_link_test_module_list;
   sleep(2);
-  event_subscriber_init(auStack_50,0);
-  dbgv("ca0",(unsigned)auStack_50); dbgv("ca1",0x91);
-  event_subscribe(auStack_50,0x91,0x200,0x20,FUN_0042b114);
-  dbgv("ca0",(unsigned)auStack_50); dbgv("ca1",0x92);
-  event_subscribe(auStack_50,0x92,0x200,0x10,FUN_0042b018);
-  dbgv("ca0",(unsigned)auStack_50); dbgv("ca1",0x99);
-  event_subscribe(auStack_50,0x99,0x200,0x10,FUN_0042a728);
-  dbgv("ca0",(unsigned)auStack_50); dbgv("ca1",0x100);
-  event_subscribe(auStack_50,0x100,0x200,0x200,FUN_0042acb0);
-  dbgv("ca0",(unsigned)auStack_50); dbgv("ca1",0x101);
-  event_subscribe(auStack_50,0x101,0x1f,0x20,FUN_0042ac10);
-  dbgv("ca0",(unsigned)auStack_50); dbgv("ca1",0x102);
-  event_subscribe(auStack_50,0x102,0x15,0x10,FUN_0042a840);
-  dbgv("ca0",(unsigned)auStack_50); dbgv("ca1",0x1414);
-  event_subscribe(auStack_50,0x1414,0x3d,0x10,FUN_0042a8c0);
-  memset(&DAT_004918dc,0,0x21c);
-  uVar11 = 0;
+  event_subscriber_init(evt_subscriber,0);
+  dbgv("ca0",(unsigned)evt_subscriber); dbgv("ca1",0x91);
+  event_subscribe(evt_subscriber,0x91,0x200,0x20,server_test_rx_stats_cb);
+  dbgv("ca0",(unsigned)evt_subscriber); dbgv("ca1",0x92);
+  event_subscribe(evt_subscriber,0x92,0x200,0x10,server_test_lost_report_cb);
+  dbgv("ca0",(unsigned)evt_subscriber); dbgv("ca1",0x99);
+  event_subscribe(evt_subscriber,0x99,0x200,0x10,server_test_config_cb);
+  dbgv("ca0",(unsigned)evt_subscriber); dbgv("ca1",0x100);
+  event_subscribe(evt_subscriber,0x100,0x200,0x200,server_test_stats_record_cb);
+  dbgv("ca0",(unsigned)evt_subscriber); dbgv("ca1",0x101);
+  event_subscribe(evt_subscriber,0x101,0x1f,0x20,server_test_cmd_0x101_cb);
+  dbgv("ca0",(unsigned)evt_subscriber); dbgv("ca1",0x102);
+  event_subscribe(evt_subscriber,0x102,0x15,0x10,server_test_cmd_0x102_cb);
+  dbgv("ca0",(unsigned)evt_subscriber); dbgv("ca1",0x1414);
+  event_subscribe(evt_subscriber,0x1414,0x3d,0x10,server_test_cmd_0x1414_cb);
+  memset(&g_link_test_report_pkt,0,0x21c);
+  tick_or_delay = 0;
   do {
-    uVar11 = uVar11 + 1;
+    tick_or_delay = tick_or_delay + 1;
     protocol_debug_process();
-    event_msg_process(auStack_50);
-    if (DAT_00491b50 <= uVar11) {
-      if (-1 < DAT_00489d3c) {
-        if (DAT_00489d3c == 0) {
-          bVar1 = 500 < DAT_00491b48;
-          DAT_00491b48 = DAT_00491b48 + 1;
-          if (bVar1) {
-            DAT_00491b48 = 0;
-            DAT_00489d3c = -1;
-            ppuVar12 = (undefined **)PTR_LOOP_00489d34;
-            ppuVar13 = *(undefined ***)PTR_LOOP_00489d34;
-            while (ppuVar14 = ppuVar12 + 2, ppuVar12 != &PTR_LOOP_00489d34) {
-              if (ppuVar14 != (undefined **)0x0) {
-                if (((undefined **)ppuVar12[2] != ppuVar14) &&
-                   (ppuVar9 = ppuVar14, *(undefined ***)ppuVar12[2] != ppuVar14)) {
-                  while (ppuVar2 = (undefined **)ppuVar12[2], ppuVar9 != *(undefined ***)ppuVar12[2]
+    event_msg_process(evt_subscriber);
+    if (g_link_test_report_interval_ms <= tick_or_delay) {
+      if (-1 < g_link_test_countdown_ms) {
+        if (g_link_test_countdown_ms == 0) {
+          status_tick_expired = 500 < g_link_test_status_tick;
+          g_link_test_status_tick = g_link_test_status_tick + 1;
+          if (status_tick_expired) {
+            g_link_test_status_tick = 0;
+            g_link_test_countdown_ms = -1;
+            p_list_node = (undefined **)p_link_test_module_list;
+            p_list_next = *(undefined ***)p_link_test_module_list;
+            while (p_list_end = p_list_node + 2, p_list_node != &p_link_test_module_list) {
+              if (p_list_end != (undefined **)0x0) {
+                if (((undefined **)p_list_node[2] != p_list_end) &&
+                   (p_walk_node = p_list_end, *(undefined ***)p_list_node[2] != p_list_end)) {
+                  while (p_sort_node = (undefined **)p_list_node[2], p_walk_node != *(undefined ***)p_list_node[2]
                         ) {
-                    while (ppuVar5 = (undefined **)*ppuVar2, ppuVar5 != ppuVar9) {
-                      if (*(ushort *)(ppuVar5 + 2) < *(ushort *)(ppuVar2 + 2)) {
-                        puVar4 = (undefined4 *)ppuVar2[1];
-                        puVar8 = *ppuVar5;
-                        *puVar4 = ppuVar5;
-                        ppuVar5[1] = (undefined *)puVar4;
-                        *ppuVar5 = (undefined *)ppuVar2;
-                        ppuVar2[1] = (undefined *)ppuVar5;
-                        *ppuVar2 = puVar8;
-                        *(undefined ***)(puVar8 + 4) = ppuVar2;
+                    while (p_sort_prev = (undefined **)*p_sort_node, p_sort_prev != p_walk_node) {
+                      if (*(ushort *)(p_sort_prev + 2) < *(ushort *)(p_sort_node + 2)) {
+                        p_link_tmp = (undefined4 *)p_sort_node[1];
+                        p_node_next = *p_sort_prev;
+                        *p_link_tmp = p_sort_prev;
+                        p_sort_prev[1] = (undefined *)p_link_tmp;
+                        *p_sort_prev = (undefined *)p_sort_node;
+                        p_sort_node[1] = (undefined *)p_sort_prev;
+                        *p_sort_node = p_node_next;
+                        *(undefined ***)(p_node_next + 4) = p_sort_node;
                       }
                       else {
-                        ppuVar2 = ppuVar5;
+                        p_sort_node = p_sort_prev;
                       }
                     }
-                    ppuVar9 = ppuVar2;
+                    p_walk_node = p_sort_node;
                   }
                 }
-                DAT_00491af8 = *(undefined1 *)(ppuVar12 + 4);
-                uVar11 = (uint)ppuVar12[4] >> 0x10 & 0x1f;
-                DAT_00491af9 = (byte)uVar11 | (byte)((uint)ppuVar12[4] >> 0x10) & 0xe0;
-                DAT_00491b18 = 0;
-                DAT_00491b1c = 0;
-                DAT_00491b2c = 0xffffffff;
-                DAT_00491b44 = 0xffffffff;
-                DAT_00491b00 = ppuVar12[5];
-                DAT_00491b28 = 0;
-                DAT_00491b30 = 0;
-                DAT_00491b40 = 0;
-                DAT_00491afc = 0;
-                uVar17 = DAT_00491b04;
-                puVar8 = DAT_00491b00;
-                uVar18 = DAT_00491b08;
-                uVar19 = DAT_00491b0c;
+                g_link_test_cur_type = *(undefined1 *)(p_list_node + 4);
+                tick_or_delay = (uint)p_list_node[4] >> 0x10 & 0x1f;
+                g_link_test_cur_id = (byte)tick_or_delay | (byte)((uint)p_list_node[4] >> 0x10) & 0xe0;
+                g_link_test_delay_sum_hi = 0;
+                g_link_test_delay_sum_lo = 0;
+                g_link_test_delay_min = 0xffffffff;
+                g_link_test_interval_min = 0xffffffff;
+                g_link_test_recv_cnt = p_list_node[5];
+                g_link_test_delay_max = 0;
+                g_link_test_interval_sum = 0;
+                g_link_test_interval_max = 0;
+                g_link_test_last_recv_seq = 0;
+                dword_scratch = g_link_test_report_cnt;
+                p_node_next = g_link_test_recv_cnt;
+                interval_cfg = g_link_test_interval_ms;
+                payload_len_cfg = g_link_test_payload_len_cfg;
                 debug_log(4,
                           "@@ ====================================result:type:%d id:%d send:%d recv:%d interval:%d lenght %d\r\n"
-                          ,DAT_00491af8,uVar11,DAT_00491b04,DAT_00491b00,DAT_00491b08,DAT_00491b0c);
-                ppuVar9 = (undefined **)ppuVar12[2];
-                ppuVar2 = *(undefined ***)ppuVar12[2];
-                while (ppuVar9 != ppuVar14) {
-                  if (ppuVar9 != (undefined **)0x0) {
-                    uVar11 = (uint)*(ushort *)((int)ppuVar9 + 10);
-                    DAT_00491b1c = uVar11 + DAT_00491b1c;
-                    DAT_00491b18 = (uint)(DAT_00491b1c < uVar11) + DAT_00491b18;
-                    uVar6 = (uint)*(ushort *)(ppuVar9 + 3);
-                    DAT_00491b30 = uVar6 + DAT_00491b30;
-                    uVar10 = uVar11;
-                    if (uVar11 < DAT_00491b28) {
-                      uVar10 = DAT_00491b28;
+                          ,g_link_test_cur_type,tick_or_delay,g_link_test_report_cnt,g_link_test_recv_cnt,g_link_test_interval_ms,g_link_test_payload_len_cfg);
+                p_walk_node = (undefined **)p_list_node[2];
+                p_sort_node = *(undefined ***)p_list_node[2];
+                while (p_walk_node != p_list_end) {
+                  if (p_walk_node != (undefined **)0x0) {
+                    tick_or_delay = (uint)*(ushort *)((int)p_walk_node + 10);
+                    g_link_test_delay_sum_lo = tick_or_delay + g_link_test_delay_sum_lo;
+                    g_link_test_delay_sum_hi = (uint)(g_link_test_delay_sum_lo < tick_or_delay) + g_link_test_delay_sum_hi;
+                    interval_val = (uint)*(ushort *)(p_walk_node + 3);
+                    g_link_test_interval_sum = interval_val + g_link_test_interval_sum;
+                    delay_max_candidate = tick_or_delay;
+                    if (tick_or_delay < g_link_test_delay_max) {
+                      delay_max_candidate = g_link_test_delay_max;
                     }
-                    if (DAT_00491b2c < uVar11) {
-                      uVar11 = DAT_00491b2c;
+                    if (g_link_test_delay_min < tick_or_delay) {
+                      tick_or_delay = g_link_test_delay_min;
                     }
-                    uVar3 = uVar6;
-                    if (uVar6 < DAT_00491b40) {
-                      uVar3 = DAT_00491b40;
+                    interval_max_candidate = interval_val;
+                    if (interval_val < g_link_test_interval_max) {
+                      interval_max_candidate = g_link_test_interval_max;
                     }
-                    if (DAT_00491b44 < uVar6) {
-                      uVar6 = DAT_00491b44;
+                    if (g_link_test_interval_min < interval_val) {
+                      interval_val = g_link_test_interval_min;
                     }
-                    DAT_00491b28 = uVar10;
-                    DAT_00491b2c = uVar11;
-                    DAT_00491b40 = uVar3;
-                    DAT_00491b44 = uVar6;
-                    if (1 < *(ushort *)(ppuVar9 + 2) - DAT_00491afc) {
-                      debug_log(4,"@@ lost %d ~ %d \r\n",DAT_00491afc,(uint)*(ushort *)(ppuVar9 + 2)
-                                ,uVar17,puVar8,uVar18,uVar19);
+                    g_link_test_delay_max = delay_max_candidate;
+                    g_link_test_delay_min = tick_or_delay;
+                    g_link_test_interval_max = interval_max_candidate;
+                    g_link_test_interval_min = interval_val;
+                    if (1 < *(ushort *)(p_walk_node + 2) - g_link_test_last_recv_seq) {
+                      debug_log(4,"@@ lost %d ~ %d \r\n",g_link_test_last_recv_seq,(uint)*(ushort *)(p_walk_node + 2)
+                                ,dword_scratch,p_node_next,interval_cfg,payload_len_cfg);
                     }
-                    DAT_00491afc = (uint)*(ushort *)(ppuVar9 + 2);
-                    puVar7 = *ppuVar9;
-                    puVar4 = (undefined4 *)ppuVar9[1];
-                    *(undefined4 **)(puVar7 + 4) = puVar4;
-                    *puVar4 = puVar7;
-                    heap_free(ppuVar9);
+                    g_link_test_last_recv_seq = (uint)*(ushort *)(p_walk_node + 2);
+                    p_prev_node = *p_walk_node;
+                    p_link_tmp = (undefined4 *)p_walk_node[1];
+                    *(undefined4 **)(p_prev_node + 4) = p_link_tmp;
+                    *p_link_tmp = p_prev_node;
+                    heap_free(p_walk_node);
                   }
-                  ppuVar9 = ppuVar2;
-                  ppuVar2 = (undefined **)*ppuVar2;
+                  p_walk_node = p_sort_node;
+                  p_sort_node = (undefined **)*p_sort_node;
                 }
-                puVar4 = (undefined4 *)ppuVar12[1];
-                puVar8 = *ppuVar12;
-                *(undefined4 **)(puVar8 + 4) = puVar4;
-                *puVar4 = puVar8;
-                heap_free(ppuVar12);
-                local_30 = DAT_00491b00;
-                uVar15 = __floatunsidf(DAT_00491b00);
-                uVar17 = (undefined4)((ulonglong)uVar15 >> 0x20);
-                uVar16 = __floatundidf(DAT_00491b18,DAT_00491b1c);
-                uVar16 = __divdf3((int)((ulonglong)uVar16 >> 0x20),(int)uVar16,uVar17,(int)uVar15);
-                DAT_00491b20 = (undefined4)((ulonglong)uVar16 >> 0x20);
-                DAT_00491b24 = (undefined4)uVar16;
-                local_38 = DAT_00491b20;
-                local_34 = DAT_00491b24;
-                uVar16 = __floatunsidf(DAT_00491b30);
-                uVar15 = __divdf3((int)((ulonglong)uVar16 >> 0x20),(int)uVar16,uVar17,(int)uVar15);
-                DAT_00491b38 = (undefined4)((ulonglong)uVar15 >> 0x20);
-                DAT_00491b3c = (undefined4)uVar15;
+                p_link_tmp = (undefined4 *)p_list_node[1];
+                p_node_next = *p_list_node;
+                *(undefined4 **)(p_node_next + 4) = p_link_tmp;
+                *p_link_tmp = p_node_next;
+                heap_free(p_list_node);
+                recv_cnt_ptr = g_link_test_recv_cnt;
+                double_val_a = __floatunsidf(g_link_test_recv_cnt);
+                dword_scratch = (undefined4)((ulonglong)double_val_a >> 0x20);
+                double_val_b = __floatundidf(g_link_test_delay_sum_hi,g_link_test_delay_sum_lo);
+                double_val_b = __divdf3((int)((ulonglong)double_val_b >> 0x20),(int)double_val_b,dword_scratch,(int)double_val_a);
+                g_link_test_delay_avg_hi = (undefined4)((ulonglong)double_val_b >> 0x20);
+                g_link_test_delay_avg_lo = (undefined4)double_val_b;
+                delay_avg_hi = g_link_test_delay_avg_hi;
+                delay_avg_lo = g_link_test_delay_avg_lo;
+                double_val_b = __floatunsidf(g_link_test_interval_sum);
+                double_val_a = __divdf3((int)((ulonglong)double_val_b >> 0x20),(int)double_val_b,dword_scratch,(int)double_val_a);
+                g_link_test_interval_avg_hi = (undefined4)((ulonglong)double_val_a >> 0x20);
+                g_link_test_interval_avg_lo = (undefined4)double_val_a;
                 debug_log(4,
                           "@@ [MC] lost:%5d  delay:%5.2f max:%5d min:%5d \n[POWER]lost:%5d  delay:%5.2f max:%5d min:%5d\r\n"
                          );
               }
-              ppuVar12 = ppuVar13;
-              ppuVar13 = (undefined **)*ppuVar13;
+              p_list_node = p_list_next;
+              p_list_next = (undefined **)*p_list_next;
             }
           }
         }
         else {
-          DAT_004918e0 = (ushort)DAT_00491b4c._2_1_ | (ushort)(DAT_00491b4c << 8);
-          uVar15 = get_systemtime_64ms(1);
-          DAT_004918e2 = (undefined4)((ulonglong)uVar15 >> 0x20);
-          DAT_004918e6 = (undefined4)uVar15;
-          DAT_004918ea = 0;
-          DAT_004918ee = 0;
-          DAT_004918f2 = 0xff;
-          DAT_004918f3 = 0xff;
-          DAT_004918f4 = 0x1f;
-          DAT_004918f5 = 0;
-          DAT_004918f6 = 0;
-          DAT_004918f7 = 0;
-          protocol_sendcfg_receiver(auStack_68,0xf,0,0);
-          protocol_send_v0(auStack_68,0x100,&DAT_004918dc,DAT_00491b4c + 0x1c);
-          DAT_004918dc = DAT_004918dc + 1;
-          DAT_00489d3c = DAT_00489d3c + -1;
+          g_link_test_report_hdr = (ushort)g_link_test_send_len._2_1_ | (ushort)(g_link_test_send_len << 8);
+          double_val_a = get_systemtime_64ms(1);
+          g_link_test_report_time_hi = (undefined4)((ulonglong)double_val_a >> 0x20);
+          g_link_test_report_time_lo = (undefined4)double_val_a;
+          g_link_test_report_pad0 = 0;
+          g_link_test_report_pad1 = 0;
+          g_link_test_report_flag_a = 0xff;
+          g_link_test_report_flag_b = 0xff;
+          g_link_test_report_flag_c = 0x1f;
+          g_link_test_report_zero_a = 0;
+          g_link_test_report_zero_b = 0;
+          g_link_test_report_zero_c = 0;
+          protocol_sendcfg_receiver(sendcfg_ctx,0xf,0,0);
+          protocol_send_v0(sendcfg_ctx,0x100,&g_link_test_report_pkt,g_link_test_send_len + 0x1c);
+          g_link_test_report_pkt = g_link_test_report_pkt + 1;
+          g_link_test_countdown_ms = g_link_test_countdown_ms + -1;
         }
       }
-      uVar11 = 0;
+      tick_or_delay = 0;
     }
     sleepms(1);
   } while( true );

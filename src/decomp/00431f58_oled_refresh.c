@@ -3,10 +3,10 @@
 void oled_refresh(void)
 
 {
-  if (DAT_0048a2c0 == -1) {
+  if (g_oled_fd == -1) {
     return;
   }
-  write(DAT_0048a2c0,&DAT_00492760,0x400);
+  write(g_oled_fd,&g_oled_frame_buf,0x400);
   return;
 }
 

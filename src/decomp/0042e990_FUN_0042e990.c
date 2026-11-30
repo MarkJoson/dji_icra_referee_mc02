@@ -1,19 +1,19 @@
-/* 0042e990 FUN_0042e990 */
-
-undefined1 FUN_0042e990(void)
+/* 0042e990 atsha204a_data_zone_is_locked (was FUN_0042e990) */
+undefined1 atsha204a_data_zone_is_locked(void) __asm__("FUN_0042e990");
+undefined1 atsha204a_data_zone_is_locked(void)
 
 {
-  int iVar1;
-  undefined1 uVar2;
+  int lock_ret;
+  undefined1 locked;
   unsigned char __pad16[16]; unsigned char __frame[20];
-#define local_10 (*( undefined1 (*)[12] )( __frame + 0 ))
-  local_10[0] = 0;
-  iVar1 = atcab_is_locked(1,local_10);
-  uVar2 = 0;
-  if (iVar1 == 0) {
-    uVar2 = local_10[0];
+#define zone_state (*( undefined1 (*)[12] )( __frame + 0 ))
+  zone_state[0] = 0;
+  lock_ret = atcab_is_locked(1,zone_state);
+  locked = 0;
+  if (lock_ret == 0) {
+    locked = zone_state[0];
   }
-  return uVar2;
+  return locked;
 }
 
 

@@ -3,7 +3,7 @@
 void camera_online_process(void)
 
 {
-  DAT_004921e8 = 1;
+  g_camera_state = 1;
   return;
 }
 

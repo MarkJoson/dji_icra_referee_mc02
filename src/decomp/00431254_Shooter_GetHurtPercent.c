@@ -1,13 +1,13 @@
 /* 00431254 Shooter_GetHurtPercent */
 
-undefined4 Shooter_GetHurtPercent(uint param_1)
+undefined4 Shooter_GetHurtPercent(uint shooter_id)
 
 {
-  undefined4 uVar1;
+  undefined4 hurt_percent;
   
-  uVar1 = *(undefined4 *)(&DAT_00492240 + (param_1 & 0xff) * 0x24);
-  *(undefined4 *)(&DAT_00492240 + (param_1 & 0xff) * 0x24) = 0;
-  return uVar1;
+  hurt_percent = *(undefined4 *)(&g_shooter_hurt_tab + (shooter_id & 0xff) * 0x24);
+  *(undefined4 *)(&g_shooter_hurt_tab + (shooter_id & 0xff) * 0x24) = 0;
+  return hurt_percent;
 }
 
 

@@ -3,18 +3,19 @@
 undefined4 server_if_init(void)
 
 {
-  undefined4 uVar1;
+  /* wave 2: init_ret is the function result (0/-1). */
+  undefined4 init_ret;
   
-  DAT_004916cc = DAT_00489888;
-  DAT_004916d0 = stimer_creat("server_if",0x5dc,0,0,FUN_00427e90);
-  if (DAT_004916d0 == 0) {
-    uVar1 = 0xffffffff;
+  g_com_server_if_fd = g_com_svrsock_fd;
+  g_com_server_if_timer = stimer_creat("server_if",0x5dc,0,0,server_if_timer_cb);
+  if (g_com_server_if_timer == 0) {
+    init_ret = 0xffffffff;
   }
   else {
-    stimer_stop(DAT_004916d0);
-    uVar1 = 0;
+    stimer_stop(g_com_server_if_timer);
+    init_ret = 0;
   }
-  return uVar1;
+  return init_ret;
 }
 
 

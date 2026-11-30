@@ -1,43 +1,45 @@
-/* 004192a0 FUN_004192a0 */
-
-void FUN_004192a0(int param_1)
+/* 004192a0 ui_page_special_mode_cb (was FUN_004192a0) */
+#define k_ui_event_refresh_req 0x10
+#define k_ui_event_short_enter 4
+void ui_page_special_mode_cb(int page) __asm__("FUN_004192a0");
+void ui_page_special_mode_cb(int page) /* page: special mode page */
 
 {
-  int iVar1;
-  undefined4 uVar2;
+  int event_pending; /* pending event flag */
+  undefined4 work_mode; /* work mode id */
   
-  iVar1 = UiPageGetEvent(param_1,0x10);
-  if (iVar1 != 0) {
-    UiPageCleanEvent(param_1,0x10);
-    UiPageCleanEvent(param_1,4);
+  event_pending = UiPageGetEvent(page,k_ui_event_refresh_req);
+  if (event_pending != 0) {
+    UiPageCleanEvent(page,k_ui_event_refresh_req);
+    UiPageCleanEvent(page,k_ui_event_short_enter);
   }
-  iVar1 = UiPageGetEvent(param_1,4);
-  if (iVar1 == 0) goto LAB_0041937c;
-  UiTips(param_1,*(undefined4 *)(param_1 + (*(byte *)(param_1 + 4) + 3) * 4 + 4),1000,1);
-  switch(*(char *)(param_1 + 4) + -1) {
+  event_pending = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (event_pending == 0) goto LAB_0041937c;
+  UiTips(page,*(undefined4 *)(page + (*(byte *)(page + 4) + 3) * 4 + 4),1000,1);
+  switch(*(char *)(page + 4) + -1) {
   case '\0':
-    uVar2 = 1;
+    work_mode = 1;
     break;
   case '\x01':
-    uVar2 = 2;
+    work_mode = 2;
     break;
   case '\x02':
-    uVar2 = 3;
+    work_mode = 3;
     break;
   case '\x03':
-    uVar2 = 4;
+    work_mode = 4;
     break;
   case '\x04':
-    uVar2 = 5;
+    work_mode = 5;
     break;
   default:
     goto switchD_0041933c_default;
   }
-  prepare_work_mode(uVar2);
+  prepare_work_mode(work_mode);
 switchD_0041933c_default:
-  UiPageCleanEvent(param_1,4);
+  UiPageCleanEvent(page,k_ui_event_short_enter);
 LAB_0041937c:
-  CommonUiRefresh(param_1);
+  CommonUiRefresh(page);
   return;
 }
 

@@ -3,22 +3,23 @@
 int com_uart1_init(void)
 
 {
-  int iVar1;
-  char *pcVar2;
+  /* wave 2: setup_ret is the serial_setup result; err_msg is the fatal error text. */
+  int setup_ret;
+  char *p_err_text;
   
-  DAT_00489880 = serial_open("/dev/ttyATH0");
-  if (DAT_00489880 < 0) {
-    pcVar2 = "open usart1 err";
+  g_com_uart1_fd = serial_open("/dev/ttyATH0");
+  if (g_com_uart1_fd < 0) {
+    p_err_text = "open usart1 err";
   }
   else {
-    iVar1 = serial_setup(DAT_00489880,2000000,8,0x4e,1);
-    if (-1 < iVar1) {
-      return DAT_00489880;
+    setup_ret = serial_setup(g_com_uart1_fd,2000000,8,0x4e,1);
+    if (-1 < setup_ret) {
+      return g_com_uart1_fd;
     }
-    pcVar2 = "setup usart1 err";
+    p_err_text = "setup usart1 err";
   }
-  err_quit(pcVar2);
-  return DAT_00489880;
+  err_quit(p_err_text);
+  return g_com_uart1_fd;
 }
 
 

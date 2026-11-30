@@ -1,26 +1,28 @@
 /* 00437200 atNonce */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+#define k_atca_nonce_opcode 0x16 /* Nonce command opcode */
 
-undefined4 atNonce(int param_1)
+undefined4 atNonce(int packet)
 
 {
-  undefined2 uVar1;
-  byte bVar2;
+  undefined2 rsp_size;
+  byte mode;
   
-  bVar2 = *(byte *)(param_1 + 3) & 3;
-  *(undefined1 *)(param_1 + 2) = 0x16;
-  if (bVar2 < 2) {
-    *(undefined1 *)(param_1 + 1) = 0x1b;
-    uVar1 = 0x23;
+  mode = *(byte *)(packet + 3) & 3;
+  *(undefined1 *)(packet + 2) = k_atca_nonce_opcode;
+  if (mode < 2) {
+    *(undefined1 *)(packet + 1) = 0x1b;
+    rsp_size = 0x23;
   }
   else {
-    if (bVar2 != 3) {
+    if (mode != 3) {
       return 0xe2;
     }
-    *(undefined1 *)(param_1 + 1) = 0x27;
-    uVar1 = 4;
+    *(undefined1 *)(packet + 1) = 0x27;
+    rsp_size = 4;
   }
-  *(undefined2 *)(param_1 + 0x8a) = uVar1;
-  *(ushort *)(param_1 + 4) = *(ushort *)(param_1 + 4) >> 8 | *(ushort *)(param_1 + 4) << 8;
+  *(undefined2 *)(packet + 0x8a) = rsp_size;
+  *(ushort *)(packet + 4) = *(ushort *)(packet + 4) >> 8 | *(ushort *)(packet + 4) << 8;
   atCalcCrc();
   return 0;
 }

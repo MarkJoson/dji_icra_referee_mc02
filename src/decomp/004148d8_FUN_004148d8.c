@@ -1,29 +1,34 @@
-/* 004148d8 FUN_004148d8 */
+/* 004148d8 rfid_push_forward_handle (was FUN_004148d8) */
+/* file-local RFID-push constants */
+#define k_usec_per_sec 1000000 /* microseconds per second for the timestamp conversion */
+#define k_rfid_push_payload_len 0x10 /* RFID code + 8-byte timestamp */
+#define k_cmd_rfid_push_0x27 0x27 /* server command id for RFID pushes */
 
-void FUN_004148d8(undefined4 param_1,int param_2,undefined4 param_3,int *param_4)
+void rfid_push_forward_handle(undefined4 event_id,int payload,undefined4 payload_len,int *timestamp) __asm__("FUN_004148d8");
+void rfid_push_forward_handle(undefined4 event_id,int payload,undefined4 payload_len,int *timestamp)
 
 {
-  longlong lVar1;
-  void *pvVar2;
-  uint uVar3;
-  uint uVar4;
-  undefined1 auStack_18 [8];
-  uint uStack_10;
-  uint uStack_c;
+  longlong timestamp_us64;
+  void *rfid_buf;
+  uint ts_high;
+  uint ts_low;
+  undefined1 rfid_code_buf [8];
+  uint ts_usec_be;
+  uint ts_sec_be;
   
-  pvVar2 = memcpy(auStack_18,(void *)(param_2 + 0xf),8);
-  if (param_4 == (int *)0x0) {
-    uStack_c = 0;
-    uStack_10 = 0;
+  rfid_buf = memcpy(rfid_code_buf,(void *)(payload + 0xf),8);
+  if (timestamp == (int *)0x0) {
+    ts_sec_be = 0;
+    ts_usec_be = 0;
   }
   else {
-    lVar1 = (longlong)*param_4 * 1000000 + (longlong)param_4[1];
-    uVar4 = (uint)lVar1;
-    uVar3 = (uint)((ulonglong)lVar1 >> 0x20);
-    uStack_10 = uVar4 * 0x1000000 | uVar4 >> 0x18 | (uVar4 & 0xff0000) >> 8 | (uVar4 & 0xff00) << 8;
-    uStack_c = uVar3 * 0x1000000 | uVar3 >> 0x18 | (uVar3 & 0xff0000) >> 8 | (uVar3 & 0xff00) << 8;
+    timestamp_us64 = (longlong)*timestamp * k_usec_per_sec + (longlong)timestamp[1];
+    ts_low = (uint)timestamp_us64;
+    ts_high = (uint)((ulonglong)timestamp_us64 >> 0x20);
+    ts_usec_be = ts_low * 0x1000000 | ts_low >> 0x18 | (ts_low & 0xff0000) >> 8 | (ts_low & 0xff00) << 8;
+    ts_sec_be = ts_high * 0x1000000 | ts_high >> 0x18 | (ts_high & 0xff0000) >> 8 | (ts_high & 0xff00) << 8;
   }
-  protocol_send_server(1,0,0,0,0x27,pvVar2,0x10);
+  protocol_send_server(1,0,0,0,k_cmd_rfid_push_0x27,rfid_buf,k_rfid_push_payload_len);
   return;
 }
 

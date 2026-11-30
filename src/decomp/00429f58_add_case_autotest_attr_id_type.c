@@ -3,15 +3,15 @@
 void add_case_autotest_attr_id_type(void)
 
 {
-  DAT_00491798 = "autotest_attr_id_type";
-  DAT_0049179c = &DAT_004898e0;
-  DAT_004917a0 = &PTR_PTR_004898c0;
-  DAT_004917a4 = &DAT_00491794;
-  DAT_004917a8 = &DAT_00491790;
-  DAT_004917ac = 2;
-  DAT_004917ae = 2;
-  DAT_004917b0 = 0;
-  add_test_table_info(&DAT_00491798);
+  p_autotest_attr_id_type_name = "autotest_attr_id_type";
+  p_autotest_attr_id_type_ops_cases = &k_autotest_attr_id_type_ops_cases;
+  p_autotest_attr_id_type_obs = &p_autotest_attr_id_type_observables;
+  p_autotest_attr_id_type_ops_bitmap_ptr = &g_autotest_attr_id_type_ops_bitmap;
+  p_autotest_attr_id_type_obs_bitmap_ptr = &g_autotest_attr_id_type_obs_bitmap;
+  g_autotest_attr_id_type_ops_count = 2;
+  g_autotest_attr_id_type_obs_count = 2;
+  g_autotest_attr_id_type_reserved = 0;
+  add_test_table_info(&p_autotest_attr_id_type_name);
   return;
 }
 

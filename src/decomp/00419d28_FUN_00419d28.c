@@ -1,92 +1,102 @@
-/* 00419d28 FUN_00419d28 */
-
-void FUN_00419d28(int param_1)
+/* 00419d28 ui_page_debug_option_cb (was FUN_00419d28) */
+#define k_ui_debug_visible_mask 0x7c
+#define k_ui_module_list_count 0x21
+#define k_ui_fun_mask_base_shield 8
+#define k_ui_option_light 0x20
+#define k_ui_option_bullet_test 0x40
+#define k_cmd_base_shield_set 0x2003
+#define k_ui_cfg_receiver 0x93
+#define k_ui_event_short_enter 4
+#define k_ui_event_refresh 1
+#define k_ui_event_enter_mask 0xc
+void ui_page_debug_option_cb(int page) __asm__("FUN_00419d28");
+void ui_page_debug_option_cb(int page) /* page: debug option page */
 
 {
-  uint uVar1;
-  int iVar2;
-  undefined4 uVar3;
-  uint uVar4;
-  undefined1 *puVar5;
-  undefined4 *local_28 [6];
+  uint fun_mask; /* sysparam function mask */
+  int tmp_i; /* event/fun_en result */
+  undefined4 module_num; /* module count */
+  uint checked_bits; /* checked bits */
+  undefined1 *tip_text; /* tip text */
+  undefined4 *cfg_page_buf [6]; /* protocol/dynamic page buffer */
   
-  uVar1 = sysparam_get_fun_mask();
-  uVar4 = (uVar1 & 1) << 4;
-  if ((uVar1 & 8) != 0) {
-    uVar4 = uVar4 | 4;
+  fun_mask = sysparam_get_fun_mask();
+  checked_bits = (fun_mask & 1) << 4;
+  if ((fun_mask & k_ui_fun_mask_base_shield) != 0) {
+    checked_bits = checked_bits | 4;
   }
-  CommonUiRefreshCheckBoxEx(param_1,uVar4 | DAT_00485024,0x7c);
-  iVar2 = UiPageGetEvent(param_1,4);
-  if ((iVar2 != 0) && (*(char *)(param_1 + 4) != '\0')) {
-    switch(*(char *)(param_1 + 4)) {
+  CommonUiRefreshCheckBoxEx(page,checked_bits | g_ui_robot_cfg_option_flags,k_ui_debug_visible_mask);
+  tmp_i = UiPageGetEvent(page,k_ui_event_short_enter);
+  if ((tmp_i != 0) && (*(char *)(page + 4) != '\0')) {
+    switch(*(char *)(page + 4)) {
     case '\x01':
-      UiPageDynamicInit(local_28,0x21,0);
-      if (local_28[0] == (undefined4 *)0x0) {
+      UiPageDynamicInit(cfg_page_buf,k_ui_module_list_count,0);
+      if (cfg_page_buf[0] == (undefined4 *)0x0) {
         return;
       }
-      local_28[0][0x65] = FUN_00418de4;
-      *local_28[0] = *(undefined4 *)(param_1 + (*(byte *)(param_1 + 4) + 3) * 4 + 4);
-      *(undefined1 *)(local_28[0] + 1) = 1;
-      *(undefined1 *)((int)local_28[0] + 5) = 0;
+      cfg_page_buf[0][0x65] = ui_page_module_error_list_cb;
+      *cfg_page_buf[0] = *(undefined4 *)(page + (*(byte *)(page + 4) + 3) * 4 + 4);
+      *(undefined1 *)(cfg_page_buf[0] + 1) = 1;
+      *(undefined1 *)((int)cfg_page_buf[0] + 5) = 0;
       break;
     case '\x03':
-      sysparam_set_fun_mask(uVar1 ^ 8);
+      sysparam_set_fun_mask(fun_mask ^ k_ui_fun_mask_base_shield);
       RobotCfgTab_SetValid(0);
       break;
     case '\x04':
-      DAT_00485024 = DAT_00485024 ^ 8;
+      g_ui_robot_cfg_option_flags = g_ui_robot_cfg_option_flags ^ k_ui_fun_mask_base_shield;
       break;
     case '\x05':
-      sysparam_set_fun_mask(uVar1 ^ 1);
+      sysparam_set_fun_mask(fun_mask ^ 1);
       break;
     case '\x06':
-      DAT_00485024 = DAT_00485024 ^ 0x20;
+      g_ui_robot_cfg_option_flags = g_ui_robot_cfg_option_flags ^ k_ui_option_light;
       break;
     case '\a':
-      DAT_00485024 = DAT_00485024 ^ 0x40;
+      g_ui_robot_cfg_option_flags = g_ui_robot_cfg_option_flags ^ k_ui_option_bullet_test;
       break;
     case '\t':
-      if (DAT_00485020 == '\x02') {
-        DAT_00485020 = '\x01';
-        protocol_sendcfg_receiver(local_28,0x93,0,0);
-        protocol_send_v0(local_28,0x2003,&DAT_00485020,3);
-        puVar5 = TIPS_BASE_SHIELD_TURN_ON;
+      if (g_ui_robot_cfg_base_shield_state == '\x02') {
+        g_ui_robot_cfg_base_shield_state = '\x01';
+        protocol_sendcfg_receiver(cfg_page_buf,k_ui_cfg_receiver,0,0);
+        protocol_send_v0(cfg_page_buf,k_cmd_base_shield_set,&g_ui_robot_cfg_base_shield_state,3);
+        tip_text = TIPS_BASE_SHIELD_TURN_ON;
       }
       else {
-        DAT_00485020 = '\x02';
-        protocol_sendcfg_receiver(local_28,0x93,0,0);
-        protocol_send_v0(local_28,0x2003,&DAT_00485020,3);
-        puVar5 = TIPS_BASE_SHIELD_TURN_OFF;
+        g_ui_robot_cfg_base_shield_state = '\x02';
+        protocol_sendcfg_receiver(cfg_page_buf,k_ui_cfg_receiver,0,0);
+        protocol_send_v0(cfg_page_buf,k_cmd_base_shield_set,&g_ui_robot_cfg_base_shield_state,3);
+        tip_text = TIPS_BASE_SHIELD_TURN_OFF;
       }
-      UiTips(param_1,puVar5,2000,1);
+      UiTips(page,tip_text,2000,1);
     }
     sysparam_save();
-    iVar2 = sysparam_get_fun_en(0);
-    if (iVar2 != 0) {
+    tmp_i = sysparam_get_fun_en(0);
+    if (tmp_i != 0) {
       enter_offline_mode();
     }
-    if ((DAT_00485024 & 8) == 0) {
+    if ((g_ui_robot_cfg_option_flags & k_ui_fun_mask_base_shield) == 0) {
       RobotState_SetModuleInUse(0);
     }
     else {
-      uVar3 = RobotCfgTab_GetModuleNum();
-      RobotState_ModuleInUseUpdate(uVar3);
+      module_num = RobotCfgTab_GetModuleNum();
+      RobotState_ModuleInUseUpdate(module_num);
     }
-    if ((DAT_00485024 & 0x20) == 0) {
+    if ((g_ui_robot_cfg_option_flags & k_ui_option_light) == 0) {
       light_manager_off();
     }
     else {
       light_manager_on();
     }
-    if ((DAT_00485024 & 0x40) == 0) {
+    if ((g_ui_robot_cfg_option_flags & k_ui_option_bullet_test) == 0) {
       light_manager_bullet_test_off();
     }
     else {
       light_manager_bullet_test_on();
     }
-    UiPageSetEvent(param_1,1);
+    UiPageSetEvent(page,k_ui_event_refresh);
   }
-  UiPageCleanEvent(param_1,0xc);
+  UiPageCleanEvent(page,k_ui_event_enter_mask);
   return;
 }
 

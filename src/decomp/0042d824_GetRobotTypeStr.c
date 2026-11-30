@@ -1,52 +1,52 @@
 /* 0042d824 GetRobotTypeStr */
 
-undefined1 * GetRobotTypeStr(byte param_1)
+undefined1 * GetRobotTypeStr(byte robot_type)
 
 {
-  if (param_1 == 6) {
+  if (robot_type == 6) {
     return COMM_ROBOT_TYPE_DARTLAUNCH;
   }
-  if (param_1 < 7) {
-    if (param_1 == 3) {
+  if (robot_type < 7) {
+    if (robot_type == 3) {
       return COMM_ROBOT_TYPE_ENGINEER;
     }
-    if (param_1 < 4) {
-      if (param_1 == 1) {
+    if (robot_type < 4) {
+      if (robot_type == 1) {
         return COMM_ROBOT_TYPE_STANDARD;
       }
-      if (param_1 == 2) {
+      if (robot_type == 2) {
         return COMM_ROBOT_TYPE_HERO;
       }
     }
     else {
-      if (param_1 == 4) {
+      if (robot_type == 4) {
         return COMM_ROBOT_TYPE_SENTRY;
       }
-      if (param_1 == 5) {
+      if (robot_type == 5) {
         return COMM_ROBOT_TYPE_AERIAL;
       }
     }
   }
   else {
-    if (param_1 == 0x41) {
+    if (robot_type == 0x41) {
       return COMM_ROBOT_TYPE_EQUIPMENT_X;
     }
-    if (param_1 < 0x42) {
-      if (param_1 == 7) {
+    if (robot_type < 0x42) {
+      if (robot_type == 7) {
         return COMM_ROBOT_TYPE_RADAR;
       }
-      if (param_1 == 8) {
+      if (robot_type == 8) {
         return COMM_ROBOT_TYPE_OUTPOST;
       }
     }
     else {
-      if (param_1 == 0x43) {
+      if (robot_type == 0x43) {
         return COMM_ROBOT_TYPE_EQUIPMENT_Z;
       }
-      if (param_1 < 0x43) {
+      if (robot_type < 0x43) {
         return COMM_ROBOT_TYPE_EQUIPMENT_Y;
       }
-      if (param_1 == 0x80) {
+      if (robot_type == 0x80) {
         return COMM_ROBOT_TYPE_BASE;
       }
     }

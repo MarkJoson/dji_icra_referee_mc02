@@ -1,12 +1,13 @@
 /* 0043f46c protocol_user_send_data */
+/* Renamed: param_1 -> route_key, param_2 -> cmd_id, param_3 -> data, param_4 -> data_len, auStack_28 -> sendcfg */
 
-void protocol_user_send_data(uint param_1,undefined2 param_2,undefined4 param_3,undefined4 param_4)
+void protocol_user_send_data(uint route_key,undefined2 cmd_id,undefined4 data,undefined4 data_len)
 
 {
-  undefined1 auStack_28 [24];
+  undefined1 sendcfg [24];
   
-  protocol_sendcfg_receiver(auStack_28,param_1 >> 0x18,param_1 >> 0x15 & 7,param_1 >> 0x10 & 0x1f);
-  protocol_send(auStack_28,param_2,param_3,param_4);
+  protocol_sendcfg_receiver(sendcfg,route_key >> 0x18,route_key >> 0x15 & 7,route_key >> 0x10 & 0x1f);
+  protocol_send(sendcfg,cmd_id,data,data_len);
   return;
 }
 

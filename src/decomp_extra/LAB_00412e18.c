@@ -1,6 +1,6 @@
 /* LAB_00412e18 */
 
-void FUN_00412e18(void)
+void power_mgr_chassis_off_timeout_cb(void)
 
 {
   power_mgr_config(0,2);

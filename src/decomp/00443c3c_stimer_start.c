@@ -1,20 +1,23 @@
 /* 00443c3c stimer_start */
 
-void stimer_start(undefined4 *param_1)
+#define k_stimer_active_off 0x11 /* active-flag byte offset */
+
+void stimer_start(undefined4 *timer)
 
 {
-  if ((param_1 == (undefined4 *)0x0) || (*(char *)((int)param_1 + 0x11) != '\0')) {
+  /* Link an inactive timer into the active list under g_stimer_mutex. */
+  if ((timer == (undefined4 *)0x0) || (*(char *)((int)timer + k_stimer_active_off) != '\0')) {
     return;
   }
-  pthread_mutex_lock((pthread_mutex_t *)&DAT_018978f4);
-  if (*(char *)((int)param_1 + 0x11) == '\0') {
-    *(undefined1 *)((int)param_1 + 0x11) = 1;
-    *(undefined4 **)(PTR_LOOP_0048a590 + 4) = param_1;
-    *param_1 = PTR_LOOP_0048a590;
-    param_1[1] = &PTR_LOOP_0048a590;
-    PTR_LOOP_0048a590 = (undefined *)param_1;
+  pthread_mutex_lock((pthread_mutex_t *)&g_stimer_mutex);
+  if (*(char *)((int)timer + k_stimer_active_off) == '\0') {
+    *(undefined1 *)((int)timer + k_stimer_active_off) = 1;
+    *(undefined4 **)(p_stimer_active_list + 4) = timer;
+    *timer = p_stimer_active_list;
+    timer[1] = &p_stimer_active_list;
+    p_stimer_active_list = (undefined *)timer;
   }
-  pthread_mutex_unlock((pthread_mutex_t *)&DAT_018978f4);
+  pthread_mutex_unlock((pthread_mutex_t *)&g_stimer_mutex);
   return;
 }
 

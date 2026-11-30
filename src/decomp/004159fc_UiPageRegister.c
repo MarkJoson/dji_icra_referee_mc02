@@ -3,80 +3,80 @@ extern void dbgv(const char*,unsigned); extern int rm_quiet;
 
 /* WARNING: Type propagation algorithm not settling */
 
-undefined4 UiPageRegister(char *param_1,char *param_2,char *param_3,int param_4)
+undefined4 UiPageRegister(char *page,char *page_name,char *child_name,int long_press) /* page: page object, page_name: name, child_name: child name, long_press: table selector */
 
 {
-  bool bVar1;
-  char *pcVar2;
-  int iVar3;
-  char *pcVar4;
-  uint uVar5;
-  uint uVar6;
+  bool has_children; /* more children remain */
+  char *scan_page; /* registration scan cursor */
+  int tmp_rc; /* strcmp result/table index */
+  char *cur_page; /* page being scanned */
+  uint child_idx; /* child index */
+  uint child_count; /* child count */
   unsigned s_raslot, s_ra0;
   unsigned char __pad16[16]; unsigned char __frame[216];
-#define local_f0 (*( undefined4 (*)[52] )( __frame + 0 ))
-  pcVar4 = DAT_0048aec0;
-  local_f0[0] = 0;
+#define page_stack (*( undefined4 (*)[52] )( __frame + 0 )) /* page stack work buffer */
+  cur_page = p_ui_page_root;
+  page_stack[0] = 0;
   { unsigned spv; __asm__ volatile("move %0,$29":"=r"(spv)); s_raslot = spv + 300; s_ra0 = *(volatile unsigned *)s_raslot; if (!rm_quiet) dbgv("up_ra0",s_ra0); if (!rm_quiet) dbgv("up_rasl",s_raslot); if (!rm_quiet) dbgv("up_sp",spv); }
-  UiPageDeInit(param_1);
-  if (pcVar4 == (char *)0x0) {
-    *(char **)param_1 = param_2;
-    DAT_0048aec0 = param_1;
-    DAT_0048aec4 = param_1;
+  UiPageDeInit(page);
+  if (cur_page == (char *)0x0) {
+    *(char **)page = page_name;
+    p_ui_page_root = page;
+    p_ui_page_current = page;
   }
   else {
-    pcVar2 = param_2;
-    if (param_1 != (char *)0x0) {
-      while (pcVar2 != (char *)0x0) {
-        if (*(volatile unsigned *)s_raslot != s_ra0) { if (!rm_quiet) dbgv("up_rachg",*(volatile unsigned *)s_raslot); if (!rm_quiet) dbgv("up_ra0",s_ra0); if (!rm_quiet) dbgv("up_pc",(unsigned)(uintptr_t)pcVar4); }
+    scan_page = page_name;
+    if (page != (char *)0x0) {
+      while (scan_page != (char *)0x0) {
+        if (*(volatile unsigned *)s_raslot != s_ra0) { if (!rm_quiet) dbgv("up_rachg",*(volatile unsigned *)s_raslot); if (!rm_quiet) dbgv("up_ra0",s_ra0); if (!rm_quiet) dbgv("up_pc",(unsigned)(uintptr_t)cur_page); }
         while( true ) {
-          if (!rm_quiet) dbgv("pgreg_p4",(unsigned)pcVar4); if (!rm_quiet) dbgv("pgreg_p1",(unsigned)param_1); if (!rm_quiet) dbgv("pgreg_p2",(unsigned)param_2);
-          iVar3 = strcmp(*(char **)pcVar4,param_2);
-          uVar5 = 0;
-          if (iVar3 != 0) break;
-          if (param_3 == (char *)0x0) {
-            if (param_4 == 0) {
-              *(char **)(pcVar4 + 0x94) = param_1;
+          if (!rm_quiet) dbgv("pgreg_p4",(unsigned)cur_page); if (!rm_quiet) dbgv("pgreg_p1",(unsigned)page); if (!rm_quiet) dbgv("pgreg_p2",(unsigned)page_name);
+          tmp_rc = strcmp(*(char **)cur_page,page_name);
+          child_idx = 0;
+          if (tmp_rc != 0) break;
+          if (child_name == (char *)0x0) {
+            if (long_press == 0) {
+              *(char **)(cur_page + 0x94) = page;
               { if (*(volatile unsigned *)s_raslot != s_ra0) { if (!rm_quiet) dbgv("ret_rachg",*(volatile unsigned *)s_raslot); if (!rm_quiet) dbgv("ret_ra0",s_ra0); } }
           return 1;
             }
-            *(char **)(pcVar4 + 0x114) = param_1;
+            *(char **)(cur_page + 0x114) = page;
             { if (*(volatile unsigned *)s_raslot != s_ra0) { if (!rm_quiet) dbgv("ret_rachg",*(volatile unsigned *)s_raslot); if (!rm_quiet) dbgv("ret_ra0",s_ra0); } }
           return 1;
           }
-          uVar6 = (uint)(byte)pcVar4[5];
-          bVar1 = uVar6 != 0;
-          while (bVar1) {
-            iVar3 = strcmp(*(char **)(pcVar4 + (uVar5 + 5) * 4),param_3);
-            if (iVar3 == 0) {
-              if (param_4 == 0) {
-                iVar3 = uVar5 + 0x25;
+          child_count = (uint)(byte)cur_page[5];
+          has_children = child_count != 0;
+          while (has_children) {
+            tmp_rc = strcmp(*(char **)(cur_page + (child_idx + 5) * 4),child_name);
+            if (tmp_rc == 0) {
+              if (long_press == 0) {
+                tmp_rc = child_idx + 0x25;
               }
               else {
-                iVar3 = uVar5 + 0x45;
+                tmp_rc = child_idx + 0x45;
               }
-              *(char **)(pcVar4 + (iVar3 + 1) * 4) = param_1;
+              *(char **)(cur_page + (tmp_rc + 1) * 4) = page;
               { if (*(volatile unsigned *)s_raslot != s_ra0) { if (!rm_quiet) dbgv("ret_rachg",*(volatile unsigned *)s_raslot); if (!rm_quiet) dbgv("ret_ra0",s_ra0); } }
           return 1;
             }
-            uVar5 = (int)((uVar5 + 1) * 0x1000000) >> 0x18;
-            bVar1 = (int)uVar5 < (int)uVar6;
+            child_idx = (int)((child_idx + 1) * 0x1000000) >> 0x18;
+            has_children = (int)child_idx < (int)child_count;
           }
-          if (uVar5 == uVar6) {
+          if (child_idx == child_count) {
             return 0;
           }
         }
-        for (; (int)uVar5 <= (int)(uint)(byte)pcVar4[5];
-            uVar5 = (int)((uVar5 + 1) * 0x1000000) >> 0x18) {
-          if (*(int_u *)(pcVar4 + (uVar5 + 0x25) * 4) != 0) {
-            FUN_00415120(local_f0,*(uint *)(pcVar4 + (uVar5 + 0x25) * 4));
+        for (; (int)child_idx <= (int)(uint)(byte)cur_page[5];
+            child_idx = (int)((child_idx + 1) * 0x1000000) >> 0x18) {
+          if (*(int_u *)(cur_page + (child_idx + 0x25) * 4) != 0) {
+            ui_page_stack_push(page_stack,*(uint *)(cur_page + (child_idx + 0x25) * 4));
           }
-          if (*(int_u *)(pcVar4 + (uVar5 + 0x45) * 4) != 0) {
-            FUN_00415120(local_f0,*(uint *)(pcVar4 + (uVar5 + 0x45) * 4));
+          if (*(int_u *)(cur_page + (child_idx + 0x45) * 4) != 0) {
+            ui_page_stack_push(page_stack,*(uint *)(cur_page + (child_idx + 0x45) * 4));
           }
         }
-        pcVar4 = (char *)FUN_00415164(local_f0);
-        pcVar2 = pcVar4;
+        cur_page = (char *)ui_page_stack_pop(page_stack);
+        scan_page = cur_page;
       }
     }
   }

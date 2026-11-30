@@ -1,52 +1,52 @@
 /* 004330c8 buffer_ShowChinese1212_box */
 
 void buffer_ShowChinese1212_box
-               (undefined1 param_1,char param_2,byte param_3,uint param_4,byte param_5,byte param_6,
-               byte param_7,char param_8,byte *param_9)
+               (undefined1 layer,char page_y,byte x_start,uint box_y0,byte box_x0,byte box_h,
+               byte box_w,char invert,byte *glyph_ptr)
 
 {
-  uint uVar1;
-  uint uVar2;
-  int iVar3;
-  char cVar4;
-  uint uVar5;
-  char cVar6;
-  uint uVar7;
-  int iVar8;
-  int iVar9;
+  uint glyph_offset;
+  uint x_pos;
+  int x_cur;
+  char pixel_on;
+  uint bit_idx;
+  char glyph_bits;
+  uint x_base;
+  int row_idx;
+  int page_y_cur;
   
-  iVar9 = (int)param_2;
-  uVar1 = ((*param_9 + 0x50 & 0xff) * 0x5e + (param_9[1] - 0xa1)) * 0x18;
-  if ((uVar1 < 0x40001) && (uVar1 <= CHINESE1212_LIB_SIZE - 0x18U)) {
-    iVar8 = 0;
-    uVar2 = (int)(char)param_3;
+  page_y_cur = (int)page_y;
+  glyph_offset = ((*glyph_ptr + 0x50 & 0xff) * 0x5e + (glyph_ptr[1] - 0xa1)) * 0x18;
+  if ((glyph_offset < 0x40001) && (glyph_offset <= CHINESE1212_LIB_SIZE - 0x18U)) {
+    row_idx = 0;
+    x_pos = (int)(char)x_start;
     do {
-      uVar7 = uVar2 & 0xff;
-      cVar6 = (&chinese1212)[iVar8 + uVar1];
-      uVar5 = 0;
+      x_base = x_pos & 0xff;
+      glyph_bits = (&chinese1212)[row_idx + glyph_offset];
+      bit_idx = 0;
       do {
-        uVar2 = (uVar5 & 0xff) + uVar7;
-        iVar3 = (int)(char)uVar2;
-        if ((((iVar9 <= (int)((param_4 & 0xff) + (uint)param_6)) &&
-             (iVar3 <= (int)((uint)param_5 + (uint)param_7))) && ((int)(param_4 & 0xff) <= iVar9))
-           && ((((int)(uint)param_5 <= iVar3 && (-1 < iVar9)) && ((uVar2 & 0xff) < 0x40)))) {
-          cVar4 = param_8;
-          if (cVar6 < '\0') {
-            cVar4 = param_8 == '\0';
+        x_pos = (bit_idx & 0xff) + x_base;
+        x_cur = (int)(char)x_pos;
+        if ((((page_y_cur <= (int)((box_y0 & 0xff) + (uint)box_h)) &&
+             (x_cur <= (int)((uint)box_x0 + (uint)box_w))) && ((int)(box_y0 & 0xff) <= page_y_cur))
+           && ((((int)(uint)box_x0 <= x_cur && (-1 < page_y_cur)) && ((x_pos & 0xff) < 0x40)))) {
+          pixel_on = invert;
+          if (glyph_bits < '\0') {
+            pixel_on = invert == '\0';
           }
-          oled_draw_point(param_1,iVar9,iVar3,cVar4);
+          oled_draw_point(layer,page_y_cur,x_cur,pixel_on);
         }
-        uVar2 = (int)(((uVar5 & 0xff) + uVar7 + 1) * 0x1000000) >> 0x18;
-        cVar6 = cVar6 << 1;
-        if (uVar2 - param_3 == 0xc) {
-          iVar9 = (iVar9 + 1) * 0x1000000 >> 0x18;
-          uVar2 = (int)(char)param_3;
+        x_pos = (int)(((bit_idx & 0xff) + x_base + 1) * 0x1000000) >> 0x18;
+        glyph_bits = glyph_bits << 1;
+        if (x_pos - x_start == 0xc) {
+          page_y_cur = (page_y_cur + 1) * 0x1000000 >> 0x18;
+          x_pos = (int)(char)x_start;
           break;
         }
-        uVar5 = uVar5 + 1;
-      } while (uVar5 != 8);
-      iVar8 = iVar8 + 1;
-    } while (iVar8 != 0x18);
+        bit_idx = bit_idx + 1;
+      } while (bit_idx != 8);
+      row_idx = row_idx + 1;
+    } while (row_idx != 0x18);
   }
   return;
 }

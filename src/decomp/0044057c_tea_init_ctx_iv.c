@@ -1,41 +1,45 @@
 /* 0044057c tea_init_ctx_iv */
 
-void tea_init_ctx_iv(void *param_1,int param_2,int param_3)
+#define k_tea_key_size 0x10 /* TEA key length in bytes */
+#define k_tea_iv_size 8 /* TEA CFB IV length in bytes */
+
+void tea_init_ctx_iv(void *ctx,int key,int iv)
 
 {
-  undefined1 *puVar1;
-  undefined1 *puVar2;
-  undefined1 *puVar3;
-  void *pvVar4;
-  undefined1 *puVar5;
-  undefined1 *puVar6;
-  undefined1 *puVar7;
+  undefined1 *p_key_prev;
+  undefined1 *p_key_dst;
+  undefined1 *p_key_dst_next;
+  void *p_ctx;
+  undefined1 *p_iv_dst;
+  undefined1 *p_iv_src;
+  undefined1 *p_key_src;
   unsigned char __pad16[16]; unsigned char __frame[40];
-#define local_28 (*( undefined1 (*)[16] )( __frame + 0 ))
-#define local_18 (*( undefined1 (*)[16] )( __frame + 16 ))
+#define iv_store (*( undefined1 (*)[16] )( __frame + 0 ))
+#define key_store (*( undefined1 (*)[16] )( __frame + 16 ))
 
-  puVar7 = (undefined1 *)(param_2 + 3);
-  puVar2 = local_18;
-  puVar5 = local_28;
-  puVar6 = (undefined1 *)(param_3 + 3);
+  /* Reverse key and IV bytes into host-endian storage at ctx[0..0x10) / ctx[0x10..0x18). */
+  p_key_src = (undefined1 *)(key + 3);
+  p_key_dst = key_store;
+  p_iv_dst = iv_store;
+  p_iv_src = (undefined1 *)(iv + 3);
   do {
-    puVar3 = puVar2 + 4;
-    *puVar2 = *puVar7;
-    puVar2[1] = puVar7[-1];
-    puVar2[2] = puVar7[-2];
-    puVar1 = puVar7 + -3;
-    puVar7 = puVar7 + 4;
-    puVar2[3] = *puVar1;
-    *puVar5 = *puVar6;
-    puVar5[1] = puVar6[-1];
-    puVar5[2] = puVar6[-2];
-    puVar5[3] = puVar6[-3];
-    puVar2 = puVar3;
-    puVar5 = puVar5 + 4;
-    puVar6 = puVar6 + 4;
-  } while (puVar3 != local_18 + 0x10);
-  pvVar4 = memcpy(param_1,local_18,0x10);
-  memcpy((void *)((int)pvVar4 + 0x10),local_28,8);
+    p_key_dst_next = p_key_dst + 4;
+    *p_key_dst = *p_key_src;
+    p_key_dst[1] = p_key_src[-1];
+    p_key_dst[2] = p_key_src[-2];
+    p_key_prev = p_key_src + -3;
+    p_key_src = p_key_src + 4;
+    p_key_dst[3] = *p_key_prev;
+    *p_iv_dst = *p_iv_src;
+    p_iv_dst[1] = p_iv_src[-1];
+    p_iv_dst[2] = p_iv_src[-2];
+    p_iv_dst[3] = p_iv_src[-3];
+    p_key_dst = p_key_dst_next;
+    p_iv_dst = p_iv_dst + 4;
+    p_iv_src = p_iv_src + 4;
+  } while (p_key_dst_next != key_store + k_tea_key_size);
+  p_ctx = memcpy(ctx,key_store,k_tea_key_size);
+  memcpy((void *)((int)p_ctx + k_tea_key_size),iv_store,k_tea_iv_size);
   return;
 }
 

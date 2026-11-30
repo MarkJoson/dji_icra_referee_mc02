@@ -1,18 +1,22 @@
 /* 00442664 set_dec_to_file */
 
-int set_dec_to_file(char *param_1,int param_2)
+#define k_dec_out_buf_size 0x40 /* popen output buffer size */
+#define k_file_io_err (-1) /* -1: null path / failure */
+
+int set_dec_to_file(char *path,int value)
 
 {
-  int iVar1;
-  char acStack_248 [512];
-  undefined1 auStack_48 [68];
+  int popen_rc;
+  char cmd_buf [512];
+  undefined1 out_buf [68];
   
-  if (param_1 == (char *)0x0) {
-    return -1;
+  if (path == (char *)0x0) {
+    return k_file_io_err;
   }
-  sprintf(acStack_248,"echo %d > %s && cat %s",param_2,param_1,param_1);
-  iVar1 = get_popen_result(acStack_248,auStack_48,0x40,1);
-  return -(uint)(iVar1 == 0);
+  /* Write the value with echo/cat and return 0 on success. */
+  sprintf(cmd_buf,"echo %d > %s && cat %s",value,path,path);
+  popen_rc = get_popen_result(cmd_buf,out_buf,k_dec_out_buf_size,1);
+  return -(uint)(popen_rc == 0);
 }
 
 

@@ -1,47 +1,48 @@
 /* 00438910 atcah_derive_key_mac */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-undefined4 atcah_derive_key_mac(byte *param_1)
+undefined4 atcah_derive_key_mac(byte *derive_key_mac_params)
 
 {
-  byte bVar1;
-  ushort uVar2;
-  undefined4 uVar3;
-  undefined1 *puVar4;
-  int iVar5;
-  undefined1 auStack_40 [32];
+  byte mode;
+  ushort key_id;
+  undefined4 status;
+  undefined1 *num_in;
+  int digest_out;
+  undefined1 input_block [32];
   unsigned char __pad16[16]; unsigned char __frame[44];
-#define local_20 (*( undefined1 * )( __frame + 0 ))
-#define local_1f (*( byte * )( __frame + 1 ))
-#define local_1e (*( undefined1 * )( __frame + 2 ))
-#define local_1d (*( undefined1 * )( __frame + 3 ))
-#define local_1c (*( undefined1 * )( __frame + 4 ))
-#define local_1b (*( undefined1 * )( __frame + 5 ))
-#define local_1a (*( undefined1 * )( __frame + 6 ))
+#define cmd_opcode (*( undefined1 * )( __frame + 0 ))
+#define cmd_mode (*( byte * )( __frame + 1 ))
+#define cmd_key_lo (*( undefined1 * )( __frame + 2 ))
+#define cmd_key_hi (*( undefined1 * )( __frame + 3 ))
+#define num_in_b8 (*( undefined1 * )( __frame + 4 ))
+#define num_in_b0 (*( undefined1 * )( __frame + 5 ))
+#define num_in_b1 (*( undefined1 * )( __frame + 6 ))
 
-  if ((*(void **)(param_1 + 8) == (void *)0x0) || (iVar5 = *(int_u *)(param_1 + 0xc), iVar5 == 0)) {
-    uVar3 = 0xe2;
+  if ((*(void **)(derive_key_mac_params + 8) == (void *)0x0) || (digest_out = *(int_u *)(derive_key_mac_params + 0xc), digest_out == 0)) {
+    status = 0xe2;
   }
   else {
-    bVar1 = *param_1;
-    uVar3 = 0xe2;
-    if ((bVar1 & 0xfb) == 0) {
-      uVar2 = *(ushort *)(param_1 + 2);
-      if (uVar2 < 0x10) {
-        memcpy(auStack_40,*(void **)(param_1 + 8),0x20);
-        local_20 = 0x1c;
-        puVar4 = *(undefined1 **)(param_1 + 4);
-        local_1e = (undefined1)uVar2;
-        local_1d = 0;
-        local_1c = puVar4[8];
-        local_1b = *puVar4;
-        local_1a = puVar4[1];
-        local_1f = bVar1;
-        atcac_sw_sha2_256(auStack_40,0x27,iVar5);
-        uVar3 = 0;
+    mode = *derive_key_mac_params;
+    status = 0xe2;
+    if ((mode & 0xfb) == 0) {
+      key_id = *(ushort *)(derive_key_mac_params + 2);
+      if (key_id < 0x10) {
+        memcpy(input_block,*(void **)(derive_key_mac_params + 8),0x20);
+        cmd_opcode = 0x1c;
+        num_in = *(undefined1 **)(derive_key_mac_params + 4);
+        cmd_key_lo = (undefined1)key_id;
+        cmd_key_hi = 0;
+        num_in_b8 = num_in[8];
+        num_in_b0 = *num_in;
+        num_in_b1 = num_in[1];
+        cmd_mode = mode;
+        atcac_sw_sha2_256(input_block,0x27,digest_out);
+        status = 0;
       }
     }
   }
-  return uVar3;
+  return status;
 }
 
 

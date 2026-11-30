@@ -3,7 +3,7 @@
 void light_manager_on(void)
 
 {
-  DAT_00489868 = DAT_00489868 & 0xff7fffff;
+  g_light_effect_mask = g_light_effect_mask & 0xff7fffff;
   return;
 }
 

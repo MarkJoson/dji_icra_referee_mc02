@@ -1,109 +1,113 @@
-/* 0041988c FUN_0041988c */
-
-void FUN_0041988c(int param_1)
+/* 0041988c ui_page_read_version_cb (was FUN_0041988c) */
+#define k_ui_version_table_size 0x40
+#define k_ui_read_version_event_id 0x80
+#define k_ui_version_table_count 0x10
+#define k_ui_event_short_enter 4
+void ui_page_read_version_cb(int page) __asm__("FUN_0041988c");
+void ui_page_read_version_cb(int page) /* page: read version page */
 
 {
-  int iVar1;
-  uint uVar2;
+  int tmp_i; /* event/rssi result */
+  uint ver_word; /* version word */
   unsigned char __pad16[16]; unsigned char __frame[275];
-#define local_30 (*( uint * )( __frame + 0 ))
-#define local_2c (*( undefined2 * )( __frame + 4 ))
+#define mac_word (*( uint * )( __frame + 0 )) /* mac high word */
+#define mac_low (*( undefined2 * )( __frame + 4 )) /* mac low half */
 
-  undefined4 *local_18;
-  undefined4 *local_14;
+  undefined4 *work_page; /* ip holder/module list page */
+  undefined4 *app_info_page; /* app info page */
   
   CommonUiRefresh();
-  iVar1 = UiPageGetEvent(param_1,4);
-  if (iVar1 != 0) {
-    switch(*(char *)(param_1 + 4) + -1) {
+  tmp_i = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (tmp_i != 0) {
+    switch(*(char *)(page + 4) + -1) {
     case '\0':
-      DAT_0048af5c = 1;
+      g_ui_read_version_module_type = 1;
       break;
     case '\x01':
-      DAT_0048af5c = 2;
+      g_ui_read_version_module_type = 2;
       break;
     case '\x02':
-      DAT_0048af5c = 0xf;
+      g_ui_read_version_module_type = 0xf;
       break;
     case '\x03':
-      DAT_0048af5c = 3;
+      g_ui_read_version_module_type = 3;
       break;
     case '\x04':
-      DAT_0048af5c = 4;
+      g_ui_read_version_module_type = 4;
       break;
     case '\x05':
-      DAT_0048af5c = 5;
+      g_ui_read_version_module_type = 5;
       break;
     case '\x06':
-      DAT_0048af5c = 6;
+      g_ui_read_version_module_type = 6;
       break;
     case '\a':
-      DAT_0048af5c = 0xe;
+      g_ui_read_version_module_type = 0xe;
       break;
     case '\b':
-      DAT_0048af5c = 0x10;
+      g_ui_read_version_module_type = 0x10;
       break;
     case '\t':
-      DAT_0048af5c = 0x20;
+      g_ui_read_version_module_type = 0x20;
       break;
     case '\n':
-      DAT_0048af5c = 0x21;
+      g_ui_read_version_module_type = 0x21;
       break;
     case '\v':
-      DAT_0048af5c = 0x22;
+      g_ui_read_version_module_type = 0x22;
       break;
     default:
       goto switchD_004198ec_default;
     }
     oled_clear(0);
-    if (DAT_0048af5c == 1) {
-      UiPageDynamicInit(&local_14,4,0);
-      if (local_14 == (undefined4 *)0x0) {
+    if (g_ui_read_version_module_type == 1) {
+      UiPageDynamicInit(&app_info_page,4,0);
+      if (app_info_page == (undefined4 *)0x0) {
         return;
       }
-      *local_14 = *(undefined4 *)(param_1 + (*(byte *)(param_1 + 4) + 3) * 4 + 4);
-      *(undefined1 *)((int)local_14 + 5) = 4;
-      *(undefined1 *)(local_14 + 1) = 1;
-      local_30 = 0;
-      local_2c = 0;
-      local_18 = (undefined4 *)0x0;
-      uVar2 = sysparam_get_appver();
-      sprintf((char *)local_14[5],"APP:%d.%d.%d.%d",uVar2 >> 0x18,uVar2 >> 0x10 & 0xff,
-              uVar2 >> 8 & 0xff,uVar2 & 0xff);
-      uVar2 = sysparam_get_loaderver();
-      sprintf((char *)local_14[6],"Loader:%d.%d.%d.%d",uVar2 >> 0x18,uVar2 >> 0x10 & 0xff,
-              uVar2 >> 8 & 0xff,uVar2 & 0xff);
-      iVar1 = WIFI_GetCurRssi();
-      if (iVar1 != 0) {
-        wifi_get_ip(&local_18);
+      *app_info_page = *(undefined4 *)(page + (*(byte *)(page + 4) + 3) * 4 + 4);
+      *(undefined1 *)((int)app_info_page + 5) = 4;
+      *(undefined1 *)(app_info_page + 1) = 1;
+      mac_word = 0;
+      mac_low = 0;
+      work_page = (undefined4 *)0x0;
+      ver_word = sysparam_get_appver();
+      sprintf((char *)app_info_page[5],"APP:%d.%d.%d.%d",ver_word >> 0x18,ver_word >> 0x10 & 0xff,
+              ver_word >> 8 & 0xff,ver_word & 0xff);
+      ver_word = sysparam_get_loaderver();
+      sprintf((char *)app_info_page[6],"Loader:%d.%d.%d.%d",ver_word >> 0x18,ver_word >> 0x10 & 0xff,
+              ver_word >> 8 & 0xff,ver_word & 0xff);
+      tmp_i = WIFI_GetCurRssi();
+      if (tmp_i != 0) {
+        wifi_get_ip(&work_page);
       }
-      sprintf((char *)local_14[7],"IP  %d.%d.%d.%d",(uint)local_18 >> 0x18,
-              (uint)local_18 >> 0x10 & 0xff,(uint)local_18 >> 8 & 0xff,(uint)local_18 & 0xff);
-      wifi_get_mac(&local_30);
-      sprintf((char *)local_14[8],"MAC %02X:%02X:%02X:%02X:%02X:%02X",local_30 >> 0x18,
-              local_30 >> 0x10 & 0xff,local_30 >> 8 & 0xff,local_30 & 0xff,(uint)local_2c._0_1_,
-              (uint)(byte)local_2c);
-      *(undefined1 *)((int)local_14 + 5) = 4;
+      sprintf((char *)app_info_page[7],"IP  %d.%d.%d.%d",(uint)work_page >> 0x18,
+              (uint)work_page >> 0x10 & 0xff,(uint)work_page >> 8 & 0xff,(uint)work_page & 0xff);
+      wifi_get_mac(&mac_word);
+      sprintf((char *)app_info_page[8],"MAC %02X:%02X:%02X:%02X:%02X:%02X",mac_word >> 0x18,
+              mac_word >> 0x10 & 0xff,mac_word >> 8 & 0xff,mac_word & 0xff,(uint)mac_low._0_1_,
+              (uint)(byte)mac_low);
+      *(undefined1 *)((int)app_info_page + 5) = 4;
       CommonUiRefresh();
     }
     else {
-      memset(&DAT_0048af60,0,0x40);
-      event_subscribe(ui_list_subs,0x80,0x29,0,FUN_0041853c);
-      protocol_sendcfg_receiver(&local_30,DAT_0048af5c & 0xff,7,0x1f);
-      protocol_send_v0(&local_30,0x80,0,0);
-      UiTips(param_1,TIPS_FOR_READ_VERSION,500,0);
+      memset(&g_ui_read_version_table,0,k_ui_version_table_size);
+      event_subscribe(ui_list_subs,k_ui_read_version_event_id,0x29,0,read_version_module_info_handle);
+      protocol_sendcfg_receiver(&mac_word,g_ui_read_version_module_type & 0xff,7,0x1f);
+      protocol_send_v0(&mac_word,k_ui_read_version_event_id,0,0);
+      UiTips(page,TIPS_FOR_READ_VERSION,500,0);
       event_msg_process(ui_list_subs);
-      event_unsubscribe(ui_list_subs,0x80);
-      UiPageDynamicInit(&local_18,0x10,0);
-      if (local_18 == (undefined4 *)0x0) {
+      event_unsubscribe(ui_list_subs,k_ui_read_version_event_id);
+      UiPageDynamicInit(&work_page,k_ui_version_table_count,0);
+      if (work_page == (undefined4 *)0x0) {
         return;
       }
-      local_18[0x65] = FUN_00419be4;
-      *local_18 = *(undefined4 *)(param_1 + (*(byte *)(param_1 + 4) + 3) * 4 + 4);
-      *(undefined1 *)((int)local_18 + 5) = 0;
-      *(undefined1 *)(local_18 + 1) = 1;
+      work_page[0x65] = ui_page_read_version_list_cb;
+      *work_page = *(undefined4 *)(page + (*(byte *)(page + 4) + 3) * 4 + 4);
+      *(undefined1 *)((int)work_page + 5) = 0;
+      *(undefined1 *)(work_page + 1) = 1;
     }
-    UiPageCleanEvent(param_1,4);
+    UiPageCleanEvent(page,k_ui_event_short_enter);
   }
 switchD_004198ec_default:
   return;

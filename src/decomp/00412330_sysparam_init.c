@@ -1,72 +1,80 @@
 /* 00412330 sysparam_init */
 
+/* file-local sysparam constants */
+#define k_sysparam_block_size 0x54 /* persisted sysparam block bytes (param id 1) */
+#define k_sysparam_format_magic 0x18 /* g_sysparam_magic format marker written by init */
+#define k_factory_param_magic 0x7e5 /* factory_param flag value (param id 0xd) */
+#define k_mark_timestamp_default 0xe409ff5d /* default mark-timestamp magic word */
+#define k_loader_param_buf_size 0x28 /* stack buffer for /etc/robomaster/config/loader_param */
+#define k_version_invalid 0xffffffff /* app/loader version when the file is missing */
+
 void sysparam_init(void)
 
-{ extern void dbgv(const char*,unsigned); unsigned exp_ra;
-  int iVar1;
+{ extern void dbgv(const char*,unsigned); unsigned entry_ra;
+  int read_rv;
   unsigned char __pad16[16]; unsigned char __frame[56];
-#define local_40 (*( undefined4 * )( __frame + 0 ))
-#define local_3c (*( undefined4 * )( __frame + 4 ))
+#define loader_param_buf (*( undefined4 * )( __frame + 0 )) /* loader version word */
+#define loader_param_appver (*( undefined4 * )( __frame + 4 )) /* app version word */
 
-  { __asm__ volatile("move %0,$31":"=r"(exp_ra)); }
-  { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_entry",r); dbgv("sp_exp0",exp_ra); }
-  iVar1 = param_read(0,1,&DAT_0048a84c); { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_a",r); }
-  if (iVar1 < 0) {
-    memset(&DAT_0048a84c,0,0x54);
-    DAT_0048a84c = 0x18;
-    DAT_0048a858 = 7;
-    DAT_0048a85c = 1;
-    DAT_0048a85d = 1;
-    DAT_0048a85e = 1;
-    memcpy(&DAT_0048a861,"uNkNoWn1297nxiFwp2Lk",0x15); { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_b",r); }
-    DAT_0048a876 = 0;
-    DAT_0048a877 = 0;
-    DAT_0048a878 = 0;
-    DAT_0048a880 = 1;
-    DAT_0048a881 = 0xe409ff5d;
-    DAT_0048a848 = '\x01';
-    DAT_0048a885 = 1;
+  { __asm__ volatile("move %0,$31":"=r"(entry_ra)); }
+  { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_entry",r); dbgv("sp_exp0",entry_ra); }
+  read_rv = param_read(0,1,&g_sysparam_magic); { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_a",r); }
+  if (read_rv < 0) {
+    memset(&g_sysparam_magic,0,k_sysparam_block_size);
+    g_sysparam_magic = k_sysparam_format_magic;
+    g_sysparam_version = 7;
+    g_sysparam_robot_type = 1;
+    g_sysparam_robot_id = 1;
+    g_sysparam_identity_reserved = 1;
+    memcpy(&g_sysparam_remember_ssid,"uNkNoWn1297nxiFwp2Lk",0x15); { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_b",r); }
+    g_sysparam_ssid_tail0 = 0;
+    g_sysparam_ssid_tail1 = 0;
+    g_sysparam_ssid_tail2 = 0;
+    g_sysparam_robot_color = 1;
+    g_sysparam_mark_timestamp = k_mark_timestamp_default;
+    g_sysparam_dirty = '\x01';
+    g_sysparam_mark_timestamp_valid = 1;
   }
-  if ((DAT_0048a84c != -0xdc5904f) && (DAT_0048a858 != 7)) { { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_c",r); }
-    memset(&DAT_0048a84c,0,0x54);
-    DAT_0048a858 = 7;
-    DAT_0048a85c = 1;
-    DAT_0048a85d = 1;
-    DAT_0048a85e = 1;
-    DAT_0048a84c = 0x18;
-    memcpy(&DAT_0048a861,"uNkNoWn1297nxiFwp2Lk",0x15);
-    DAT_0048a876 = 0;
-    DAT_0048a877 = 0;
-    DAT_0048a878 = 0;
-    DAT_0048a880 = 1;
-    DAT_0048a881 = 0xe409ff5d;
-    DAT_0048a885 = 1;
-    iVar1 = param_dalete_all(0);
-    if (iVar1 != -1) {
-      DAT_0048a848 = '\x01';
+  if ((g_sysparam_magic != -0xdc5904f) && (g_sysparam_version != 7)) { { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_c",r); }
+    memset(&g_sysparam_magic,0,k_sysparam_block_size);
+    g_sysparam_version = 7;
+    g_sysparam_robot_type = 1;
+    g_sysparam_robot_id = 1;
+    g_sysparam_identity_reserved = 1;
+    g_sysparam_magic = k_sysparam_format_magic;
+    memcpy(&g_sysparam_remember_ssid,"uNkNoWn1297nxiFwp2Lk",0x15);
+    g_sysparam_ssid_tail0 = 0;
+    g_sysparam_ssid_tail1 = 0;
+    g_sysparam_ssid_tail2 = 0;
+    g_sysparam_robot_color = 1;
+    g_sysparam_mark_timestamp = k_mark_timestamp_default;
+    g_sysparam_mark_timestamp_valid = 1;
+    read_rv = param_dalete_all(0);
+    if (read_rv != -1) {
+      g_sysparam_dirty = '\x01';
     }
   }
-  memset(&local_40,0,0x28); { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_d",r); }
-  iVar1 = file_fread("/etc/robomaster/config/loader_param",&local_40,10,0);
-  if (iVar1 < 1) {
-    DAT_0048a854 = 0xffffffff;
-    DAT_0048a850 = 0xffffffff;
+  memset(&loader_param_buf,0,k_loader_param_buf_size); { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_d",r); }
+  read_rv = file_fread("/etc/robomaster/config/loader_param",&loader_param_buf,10,0);
+  if (read_rv < 1) {
+    g_sysparam_app_version = k_version_invalid;
+    g_sysparam_loader_version = k_version_invalid;
   }
   else {
-    DAT_0048a854 = local_3c;
-    DAT_0048a850 = local_40;
+    g_sysparam_app_version = loader_param_appver;
+    g_sysparam_loader_version = loader_param_buf;
   }
-  if (DAT_0048a848 != '\0') {
-    param_write(0,1,&DAT_0048a84c,0x54);
+  if (g_sysparam_dirty != '\0') {
+    param_write(0,1,&g_sysparam_magic,k_sysparam_block_size);
   }
   param_read(0,0xd,&factory_param); { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_e",r); }
-  if (factory_param != 0x7e5) {
-    factory_param = 0x7e5;
-    DAT_0048a7c6 = 1;
+  if (factory_param != k_factory_param_magic) {
+    factory_param = k_factory_param_magic;
+    g_sysparam_factory_pending = 1;
     param_write(0,0xd,&factory_param,4);
   }
-  pthread_mutex_init((pthread_mutex_t *)&DAT_0048a830,(pthread_mutexattr_t *)0x0); { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_f",r); }
-  { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_slot",r); dbgv("sp_exp",exp_ra); }
+  pthread_mutex_init((pthread_mutex_t *)&g_sysparam_mutex,(pthread_mutexattr_t *)0x0); { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_f",r); }
+  { unsigned r; __asm__ volatile("lw %0,140($30)":"=r"(r)); dbgv("sp_slot",r); dbgv("sp_exp",entry_ra); }
   return;
 }
 

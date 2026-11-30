@@ -3,7 +3,7 @@
 undefined4 Power_GetVoltage(void)
 
 {
-  return DAT_00492210;
+  return g_power_mgr_voltage0;
 }
 
 

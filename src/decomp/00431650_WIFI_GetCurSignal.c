@@ -3,7 +3,7 @@
 int WIFI_GetCurSignal(void)
 
 {
-  return (int)DAT_0048a05d;
+  return (int)g_wifi_cur_signal;
 }
 
 

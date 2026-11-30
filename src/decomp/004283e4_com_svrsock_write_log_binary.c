@@ -1,15 +1,15 @@
 /* 004283e4 com_svrsock_write_log_binary */
 
-void com_svrsock_write_log_binary(undefined4 param_1,undefined4 param_2)
+void com_svrsock_write_log_binary(undefined4 buf,undefined4 len)
 
 {
-  int iVar1;
+  int ssid_type;
   
-  iVar1 = WIFI_GetCurConnSsidType();
-  if (iVar1 == 0) {
+  ssid_type = WIFI_GetCurConnSsidType();
+  if (ssid_type == 0) {
     return;
   }
-  svrsock_send_rm_log_binary(param_1,param_2);
+  svrsock_send_rm_log_binary(buf,len);
   return;
 }
 

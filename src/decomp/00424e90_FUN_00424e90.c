@@ -1,17 +1,17 @@
-/* 00424e90 FUN_00424e90 */
-
-void FUN_00424e90(void)
+/* 00424e90 light_manager_flash_dark_ch1 (was FUN_00424e90) */
+void light_manager_flash_dark_ch1(void) __asm__("FUN_00424e90");
+void light_manager_flash_dark_ch1(void)
 
 {
-  if (DAT_0049163c == 0) {
-    FUN_00422af4(2);
+  if (g_light_fx_tick_a == 0) {
+    light_manager_send_reset_cmd_0x1162(2);
   }
-  else if (2 < DAT_0049163c) goto LAB_00424ef4;
-  FUN_00423904(2,((uint)DAT_004498d6 | (uint)DAT_004498d5 << 8 | (uint)LIGHT_DARK << 0x10) << 8);
+  else if (2 < g_light_fx_tick_a) goto LAB_00424ef4;
+  light_manager_send_solid_cmd_0x1154(2,((uint)DAT_004498d6 | (uint)DAT_004498d5 << 8 | (uint)LIGHT_DARK << 0x10) << 8);
 LAB_00424ef4:
-  DAT_0049163c = DAT_0049163c + 1;
-  if (DAT_0049163c == -1) {
-    DAT_0049163c = 1;
+  g_light_fx_tick_a = g_light_fx_tick_a + 1;
+  if (g_light_fx_tick_a == -1) {
+    g_light_fx_tick_a = 1;
   }
   return;
 }

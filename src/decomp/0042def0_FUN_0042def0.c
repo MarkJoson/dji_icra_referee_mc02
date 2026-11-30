@@ -1,19 +1,19 @@
-/* 0042def0 FUN_0042def0 */
-
-void FUN_0042def0(int param_1,int param_2)
+/* 0042def0 armor_cpuid_to_hex (was FUN_0042def0) */
+void armor_cpuid_to_hex(int hex_out,int cpuid_bytes) __asm__("FUN_0042def0");
+void armor_cpuid_to_hex(int hex_out,int cpuid_bytes)
 
 {
-  int iVar1;
-  int iVar2;
-  uint uVar3;
+  int sprintf_ret;
+  int byte_idx;
+  uint out_off;
   
-  iVar2 = 0;
-  uVar3 = 0;
+  byte_idx = 0;
+  out_off = 0;
   do {
-    iVar1 = sprintf((char *)(param_1 + uVar3),"%x",(uint)*(byte *)(param_2 + iVar2));
-    iVar2 = iVar2 + 1;
-    uVar3 = uVar3 + iVar1 & 0xffff;
-  } while (iVar2 != 0xc);
+    sprintf_ret = sprintf((char *)(hex_out + out_off),"%x",(uint)*(byte *)(cpuid_bytes + byte_idx));
+    byte_idx = byte_idx + 1;
+    out_off = out_off + sprintf_ret & 0xffff;
+  } while (byte_idx != 0xc);
   return;
 }
 

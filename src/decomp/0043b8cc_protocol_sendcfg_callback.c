@@ -1,9 +1,10 @@
 /* 0043b8cc protocol_sendcfg_callback */
+/* Renamed: param_1 -> cfg, param_2 -> callback */
 
-undefined4 protocol_sendcfg_callback(int param_1,undefined4 param_2)
+undefined4 protocol_sendcfg_callback(int cfg,undefined4 callback)
 
 {
-  *(undefined4 *)(param_1 + 0xc) = param_2;
+  *(undefined4 *)(cfg + 0xc) = callback;
   return 0;
 }
 

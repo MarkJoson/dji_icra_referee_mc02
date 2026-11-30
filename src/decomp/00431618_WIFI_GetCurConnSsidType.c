@@ -4,7 +4,7 @@ undefined4 WIFI_GetCurConnSsidType(void)
 
 {
   if (getenv("RM_WIFI")) return 1;
-  return DAT_0048a054;
+  return g_wifi_cur_ssid_type;
 }
 
 

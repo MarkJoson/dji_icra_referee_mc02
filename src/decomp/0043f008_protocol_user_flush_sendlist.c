@@ -9,7 +9,7 @@ undefined4 protocol_user_flush_sendlist(void)
 
   off = 0;
   do {
-    protocol_flush_list((undefined4 *)((uchar_u *)&DAT_01893238 + off));
+    protocol_flush_list((undefined4 *)((uchar_u *)&g_protocol_user_port_tab + off));
     off = off + 0x68;
   } while (off != 0x340);
   return 0;

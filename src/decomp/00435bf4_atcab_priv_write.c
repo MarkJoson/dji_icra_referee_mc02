@@ -1,136 +1,138 @@
 /* 00435bf4 atcab_priv_write */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+#define k_atca_gendig_tempkey_id 0x1502 /* GenDig key id selecting TempKey as data source */
 
-int atcab_priv_write(ushort param_1,void *param_2,byte param_3,int param_4)
+int atcab_priv_write(ushort key_id,void *priv_key,byte write_key_id,int write_key)
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  undefined1 uStack_1b8;
+  int status;
+  undefined4 exec_time_ms;
+  undefined1 cmd_packet;
   unsigned char __pad16[16]; unsigned char __frame[5785];
-#define local_1b7 (*( undefined1 * )( __frame + 0 ))
-#define local_1b5 (*( undefined1 * )( __frame + 2 ))
-#define local_1b4 (*( ushort * )( __frame + 3 ))
-#define local_12e (*( ushort * )( __frame + 137 ))
-#define local_84 (*( undefined1 (*)[2] )( __frame + 307 ))
-#define local_82 (*( ushort * )( __frame + 309 ))
-#define local_6c (*( undefined2 * )( __frame + 331 ))
-#define local_68 (*( undefined4 * )( __frame + 335 ))
-#define local_60 (*( int_u * )( __frame + 343 ))
-#define local_54 (*( undefined4 * )( __frame + 355 ))
-#define local_50 (*( undefined4 * )( __frame + 359 ))
-#define local_4c (*( undefined4 * )( __frame + 363 ))
-#define local_48 (*( undefined4 * )( __frame + 367 ))
-#define local_44 (*( undefined4 * )( __frame + 371 ))
-#define local_40 (*( undefined4 * )( __frame + 375 ))
-#define local_30 (*( undefined4 * )( __frame + 391 ))
+#define cmd_count (*( undefined1 * )( __frame + 0 ))
+#define cmd_mode (*( undefined1 * )( __frame + 2 ))
+#define cmd_param1 (*( ushort * )( __frame + 3 ))
+#define rsp_size (*( ushort * )( __frame + 137 ))
+#define auth_params_mode (*( undefined1 (*)[2] )( __frame + 307 ))
+#define auth_params_key_id (*( ushort * )( __frame + 309 ))
+#define gen_dig_params (*( undefined2 * )( __frame + 331 ))
+#define gen_dig_mode (*( undefined4 * )( __frame + 335 ))
+#define gen_dig_key (*( int_u * )( __frame + 343 ))
+#define nonce_buf0 (*( undefined4 * )( __frame + 355 ))
+#define nonce_buf1 (*( undefined4 * )( __frame + 359 ))
+#define nonce_buf2 (*( undefined4 * )( __frame + 363 ))
+#define nonce_buf3 (*( undefined4 * )( __frame + 367 ))
+#define nonce_buf4 (*( undefined4 * )( __frame + 371 ))
+#define nonce_mode (*( undefined4 * )( __frame + 375 ))
+#define gen_dig_key_id (*( undefined4 * )( __frame + 391 ))
 
-  undefined1 auStack_1b2 [36];
-  undefined1 auStack_18e [96];
+  undefined1 priv_cmd_data [36];
+  undefined1 priv_cmd_mac [96];
 
-  undefined1 auStack_12c [36];
-  undefined1 auStack_108 [36];
-  undefined1 auStack_e4 [32];
-  undefined1 auStack_c4 [32];
-  undefined1 auStack_a4 [4];
-  undefined1 auStack_a0 [4];
-  undefined1 auStack_9c [24];
+  undefined1 enc_priv_key [36];
+  undefined1 tempkey_digest [36];
+  undefined1 mac_buf [32];
+  undefined1 num_in_buf [32];
+  undefined1 tempkey_data [4];
+  undefined1 tempkey_data4 [4];
+  undefined1 tempkey_data8 [24];
 
-  undefined1 *local_80;
-  void *local_7c;
-  undefined1 *local_78;
-  undefined1 *local_74;
-  undefined1 *local_70;
+  undefined1 *auth_params_num_in;
+  void *auth_params_data;
+  undefined1 *auth_params_enc_data;
+  undefined1 *auth_params_mac;
+  undefined1 *auth_params_tempkey;
 
-  ushort uStack_6a;
+  ushort unused_stack_6a;
 
-  undefined1 *local_64;
+  undefined1 *gen_dig_num_in;
 
-  undefined4 *local_5c;
-  undefined1 *local_58;
+  undefined4 *gen_dig_other_ptr;
+  undefined1 *gen_dig_tempkey;
 
-  undefined4 *local_3c;
-  undefined1 *local_38;
-  undefined1 *local_34;
+  undefined4 *nonce_in_ptr;
+  undefined1 *num_in_ptr;
+  undefined1 *nonce_digest_ptr;
 
-  local_54 = 0;
-  local_50 = 0;
-  local_4c = 0;
-  local_48 = 0;
-  local_44 = 0;
-  memset(auStack_c4,0,0x20);
-  memset(auStack_12c,0,0x24);
-  memset(auStack_e4,0,0x20);
-  local_30 = 0;
-  if (0xf < param_1) {
+  nonce_buf0 = 0;
+  nonce_buf1 = 0;
+  nonce_buf2 = 0;
+  nonce_buf3 = 0;
+  nonce_buf4 = 0;
+  memset(num_in_buf,0,0x20);
+  memset(enc_priv_key,0,0x24);
+  memset(mac_buf,0,0x20);
+  gen_dig_key_id = 0;
+  if (0xf < key_id) {
     return 0xe2;
   }
-  if (param_2 == (void *)0x0) {
+  if (priv_key == (void *)0x0) {
     return 0xe2;
   }
-  if (param_4 == 0) {
-    local_1b5 = 0;
-    local_1b4 = param_1;
-    memcpy(auStack_1b2,param_2,0x24);
-    memset(auStack_18e,0,0x20);
+  if (write_key == 0) {
+    cmd_mode = 0;
+    cmd_param1 = key_id;
+    memcpy(priv_cmd_data,priv_key,0x24);
+    memset(priv_cmd_mac,0,0x20);
   }
   else {
-    iVar1 = FUN_00434d24(0,0,0,0,auStack_a4,0x20);
-    if (iVar1 != 0) goto LAB_00435ea4;
-    memmove(auStack_a0,auStack_9c,5);
-    iVar1 = atcab_challenge_seed_update(&local_54,auStack_c4);
-    if (iVar1 != 0) goto LAB_00435ea4;
-    memset(auStack_108,0,0x24);
-    local_34 = auStack_108;
-    local_40 = 0;
-    local_3c = &local_54;
-    local_38 = auStack_c4;
-    iVar1 = atcah_nonce(&local_40);
-    if (iVar1 != 0) goto LAB_00435ea4;
-    local_30 = CONCAT22(0x1502,(ushort)param_3 << 8);
-    iVar1 = atcab_gendig(2,param_3,&local_30,4);
-    if (iVar1 != 0) goto LAB_00435ea4;
-    local_64 = auStack_a4;
-    local_58 = auStack_108;
-    local_68 = 0;
-    _local_6c = CONCAT22(0x200,(ushort)param_3);
-    local_60 = param_4;
-    local_5c = &local_30;
-    iVar1 = atcah_gen_dig(&local_6c);
-    if (iVar1 != 0) goto LAB_00435ea4;
-    local_80 = auStack_a4;
-    local_70 = auStack_108;
-    local_84[0] = 0x40;
-    local_82 = param_1;
-    local_7c = param_2;
-    local_78 = auStack_12c;
-    local_74 = auStack_e4;
-    iVar1 = atcah_privwrite_auth_mac(local_84);
-    if (iVar1 != 0) goto LAB_00435ea4;
-    local_1b5 = 0x40;
-    local_1b4 = param_1;
-    memcpy(auStack_1b2,auStack_12c,0x24);
-    memcpy(auStack_18e,auStack_e4,0x20);
+    status = atcab_read_data(0,0,0,0,tempkey_data,0x20);
+    if (status != 0) goto LAB_00435ea4;
+    memmove(tempkey_data4,tempkey_data8,5);
+    status = atcab_challenge_seed_update(&nonce_buf0,num_in_buf);
+    if (status != 0) goto LAB_00435ea4;
+    memset(tempkey_digest,0,0x24);
+    nonce_digest_ptr = tempkey_digest;
+    nonce_mode = 0;
+    nonce_in_ptr = &nonce_buf0;
+    num_in_ptr = num_in_buf;
+    status = atcah_nonce(&nonce_mode);
+    if (status != 0) goto LAB_00435ea4;
+    gen_dig_key_id = CONCAT22(k_atca_gendig_tempkey_id,(ushort)write_key_id << 8);
+    status = atcab_gendig(2,write_key_id,&gen_dig_key_id,4);
+    if (status != 0) goto LAB_00435ea4;
+    gen_dig_num_in = tempkey_data;
+    gen_dig_tempkey = tempkey_digest;
+    gen_dig_mode = 0;
+    _local_6c = CONCAT22(0x200,(ushort)write_key_id);
+    gen_dig_key = write_key;
+    gen_dig_other_ptr = &gen_dig_key_id;
+    status = atcah_gen_dig(&gen_dig_params);
+    if (status != 0) goto LAB_00435ea4;
+    auth_params_num_in = tempkey_data;
+    auth_params_tempkey = tempkey_digest;
+    auth_params_mode[0] = 0x40;
+    auth_params_key_id = key_id;
+    auth_params_data = priv_key;
+    auth_params_enc_data = enc_priv_key;
+    auth_params_mac = mac_buf;
+    status = atcah_privwrite_auth_mac(auth_params_mode);
+    if (status != 0) goto LAB_00435ea4;
+    cmd_mode = 0x40;
+    cmd_param1 = key_id;
+    memcpy(priv_cmd_data,enc_priv_key,0x24);
+    memcpy(priv_cmd_mac,mac_buf,0x20);
   }
-  iVar1 = atPrivWrite(&uStack_1b8);
-  if (iVar1 == 0) {
-    uVar2 = atGetExecTime(0xd);
-    iVar1 = atwake();
-    if ((iVar1 == 0) && (iVar1 = atsend(&uStack_1b8,local_1b7), iVar1 == 0)) {
-      atca_delay_ms(uVar2);
-      iVar1 = atreceive(auStack_1b2,local_12e);
-      if (iVar1 == 0) {
-        if (local_12e < 4) {
-          iVar1 = (local_12e == 0) + 0xe6;
+  status = atPrivWrite(&cmd_packet);
+  if (status == 0) {
+    exec_time_ms = atGetExecTime(0xd);
+    status = atwake();
+    if ((status == 0) && (status = atsend(&cmd_packet,cmd_count), status == 0)) {
+      atca_delay_ms(exec_time_ms);
+      status = atreceive(priv_cmd_data,rsp_size);
+      if (status == 0) {
+        if (rsp_size < 4) {
+          status = (rsp_size == 0) + 0xe6;
         }
         else {
-          iVar1 = isATCAError(auStack_1b2);
+          status = isATCAError(priv_cmd_data);
         }
       }
     }
   }
 LAB_00435ea4:
   atidle();
-  return iVar1;
+  return status;
 }
 
 

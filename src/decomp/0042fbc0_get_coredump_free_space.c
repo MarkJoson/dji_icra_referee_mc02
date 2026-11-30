@@ -3,10 +3,10 @@
 int get_coredump_free_space(void)
 
 {
-  statfs sStack_50;
+  statfs fs_stat;
   
-  statfs("/root",&sStack_50);
-  return sStack_50.f_bsize * sStack_50.f_bavail;
+  statfs("/root",&fs_stat);
+  return fs_stat.f_bsize * fs_stat.f_bavail;
 }
 
 

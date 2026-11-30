@@ -1,52 +1,53 @@
 /* 004341c8 atcab_info */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_info(void *param_1)
+int atcab_info(void *info_buf)
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  undefined1 uStack_a0;
+  int status;
+  undefined4 exec_time_ms;
+  undefined1 cmd_packet;
   unsigned char __pad16[16]; unsigned char __frame[383];
-#define local_9f (*( undefined1 * )( __frame + 0 ))
-#define local_9d (*( undefined1 * )( __frame + 2 ))
-#define local_9c (*( undefined2 * )( __frame + 3 ))
-#define local_16 (*( ushort * )( __frame + 137 ))
+#define cmd_count (*( undefined1 * )( __frame + 0 ))
+#define cmd_mode (*( undefined1 * )( __frame + 2 ))
+#define cmd_param1 (*( undefined2 * )( __frame + 3 ))
+#define rsp_size (*( ushort * )( __frame + 137 ))
 
-  undefined1 uStack_9a;
-  undefined1 auStack_99 [131];
+  undefined1 rsp_packet;
+  undefined1 rsp_data [131];
 
-  local_9d = 0;
-  local_9c = 0;
-  if (param_1 == (void *)0x0) {
-    iVar1 = 0xe2;
+  cmd_mode = 0;
+  cmd_param1 = 0;
+  if (info_buf == (void *)0x0) {
+    status = 0xe2;
     goto LAB_00434298;
   }
-  iVar1 = atInfo(&uStack_a0);
-  if (iVar1 == 0) {
-    uVar2 = atGetExecTime(8);
-    iVar1 = atwake();
-    if ((iVar1 == 0) && (iVar1 = atsend(&uStack_a0,local_9f), iVar1 == 0)) {
-      atca_delay_ms(uVar2);
-      iVar1 = atreceive(&uStack_9a,local_16);
-      if (iVar1 == 0) {
-        if (local_16 < 4) {
-          iVar1 = (local_16 == 0) + 0xe6;
+  status = atInfo(&cmd_packet);
+  if (status == 0) {
+    exec_time_ms = atGetExecTime(8);
+    status = atwake();
+    if ((status == 0) && (status = atsend(&cmd_packet,cmd_count), status == 0)) {
+      atca_delay_ms(exec_time_ms);
+      status = atreceive(&rsp_packet,rsp_size);
+      if (status == 0) {
+        if (rsp_size < 4) {
+          status = (rsp_size == 0) + 0xe6;
           goto LAB_00434298;
         }
-        iVar1 = isATCAError(&uStack_9a);
-        if (iVar1 == 0) {
-          memcpy(param_1,auStack_99,4);
+        status = isATCAError(&rsp_packet);
+        if (status == 0) {
+          memcpy(info_buf,rsp_data,4);
           goto LAB_00434298;
         }
       }
     }
   }
-  if (iVar1 == 0xf0) {
+  if (status == 0xf0) {
     return 0xf0;
   }
 LAB_00434298:
   atidle();
-  return iVar1;
+  return status;
 }
 
 

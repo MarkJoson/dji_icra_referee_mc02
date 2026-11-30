@@ -1,47 +1,51 @@
-/* 00418f80 FUN_00418f80 */
-
-void FUN_00418f80(int param_1)
+/* 00418f80 ui_page_shooter_setup_cb (was FUN_00418f80) */
+#define k_cmd_imu_calib_start 0x1203
+#define k_cmd_imu_calib_cancel 0x1206
+#define k_imu_calib_attr_interval_ms 500
+#define k_ui_event_short_enter 4
+void ui_page_shooter_setup_cb(int page) __asm__("FUN_00418f80");
+void ui_page_shooter_setup_cb(int page) /* page: shooter setup page */
 
 {
-  int iVar1;
-  undefined1 *puVar2;
-  undefined4 uVar3;
-  undefined4 uVar4;
-  undefined1 auStack_28 [24];
+  int event_pending; /* pending event flag */
+  undefined1 *tip_text; /* tip text */
+  undefined4 duration_ms; /* tip duration */
+  undefined4 wait_key; /* wait-for-key flag */
+  undefined1 cfg_buf [24]; /* protocol send config buffer */
   unsigned char __pad16[16]; unsigned char __frame[4630];
-#define local_10 (*( undefined1 * )( __frame + 0 ))
-#define local_f (*( undefined1 (*)[7] )( __frame + 1 ))
+#define payload_byte (*( undefined1 * )( __frame + 0 )) /* single-byte payload */
+#define payload_buf (*( undefined1 (*)[7] )( __frame + 1 )) /* calibration payload buffer */
 
-  local_f[0] = 0;
+  payload_buf[0] = 0;
   CommonUiRefresh();
-  iVar1 = UiPageGetEvent(param_1,4);
-  if (iVar1 == 0) {
+  event_pending = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (event_pending == 0) {
     return;
   }
-  if (*(char *)(param_1 + 4) == '\x01') {
-    event_subscribe(ui_list_subs,0x1203,0x12,0,FUN_004163f0);
-    protocol_sendcfg_receiver(auStack_28,3,7,0x1f);
-    protocol_sendcfg_attr(auStack_28,2,500,1,0);
-    protocol_sendcfg_version(auStack_28,1);
-    protocol_send(auStack_28,0x1203,local_f,1);
-    puVar2 = TIPS_COMPASS_CALIBRATING;
-    uVar3 = 5000;
-    uVar4 = 1;
+  if (*(char *)(page + 4) == '\x01') {
+    event_subscribe(ui_list_subs,k_cmd_imu_calib_start,0x12,0,imu_calib_ack_handle);
+    protocol_sendcfg_receiver(cfg_buf,3,7,0x1f);
+    protocol_sendcfg_attr(cfg_buf,2,k_imu_calib_attr_interval_ms,1,0);
+    protocol_sendcfg_version(cfg_buf,1);
+    protocol_send(cfg_buf,k_cmd_imu_calib_start,payload_buf,1);
+    tip_text = TIPS_COMPASS_CALIBRATING;
+    duration_ms = 5000;
+    wait_key = 1;
   }
   else {
-    if (*(char *)(param_1 + 4) != '\x02') goto LAB_004190c0;
-    local_10 = 0xff;
-    protocol_sendcfg_receiver(auStack_28,3,7,0x1f);
-    protocol_sendcfg_attr(auStack_28,2,500,1,0);
-    protocol_sendcfg_version(auStack_28,1);
-    protocol_send(auStack_28,0x1206,&local_10,1);
-    puVar2 = TIPS_SETTING_SPEED_MON_ID_SUCCESS;
-    uVar3 = 7000;
-    uVar4 = 0;
+    if (*(char *)(page + 4) != '\x02') goto LAB_004190c0;
+    payload_byte = 0xff;
+    protocol_sendcfg_receiver(cfg_buf,3,7,0x1f);
+    protocol_sendcfg_attr(cfg_buf,2,k_imu_calib_attr_interval_ms,1,0);
+    protocol_sendcfg_version(cfg_buf,1);
+    protocol_send(cfg_buf,k_cmd_imu_calib_cancel,&payload_byte,1);
+    tip_text = TIPS_SETTING_SPEED_MON_ID_SUCCESS;
+    duration_ms = 7000;
+    wait_key = 0;
   }
-  UiTips(param_1,puVar2,uVar3,uVar4);
+  UiTips(page,tip_text,duration_ms,wait_key);
 LAB_004190c0:
-  UiPageCleanEvent(param_1,4);
+  UiPageCleanEvent(page,k_ui_event_short_enter);
   return;
 }
 

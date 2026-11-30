@@ -1,23 +1,25 @@
 /* 00436fd0 atGenDig */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+#define k_atca_gendig_opcode 0x15 /* GenDig command opcode */
 
-undefined4 atGenDig(int param_1,char param_2)
+undefined4 atGenDig(int packet,char has_data)
 
 {
-  undefined1 uVar1;
+  undefined1 count;
   
-  *(undefined1 *)(param_1 + 2) = 0x15;
-  if (*(char *)(param_1 + 3) == '\x03') {
-    uVar1 = 0x27;
+  *(undefined1 *)(packet + 2) = k_atca_gendig_opcode;
+  if (*(char *)(packet + 3) == '\x03') {
+    count = 0x27;
   }
   else {
-    uVar1 = 0xb;
-    if (param_2 == '\0') {
-      uVar1 = 7;
+    count = 0xb;
+    if (has_data == '\0') {
+      count = 7;
     }
   }
-  *(undefined1 *)(param_1 + 1) = uVar1;
-  *(undefined2 *)(param_1 + 0x8a) = 4;
-  *(ushort *)(param_1 + 4) = *(ushort *)(param_1 + 4) >> 8 | *(ushort *)(param_1 + 4) << 8;
+  *(undefined1 *)(packet + 1) = count;
+  *(undefined2 *)(packet + 0x8a) = 4;
+  *(ushort *)(packet + 4) = *(ushort *)(packet + 4) >> 8 | *(ushort *)(packet + 4) << 8;
   atCalcCrc();
   return 0;
 }

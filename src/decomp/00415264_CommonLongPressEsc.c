@@ -1,11 +1,11 @@
 /* 00415264 CommonLongPressEsc */
 
-void CommonLongPressEsc(int param_1)
+void CommonLongPressEsc(int page) /* page object whose long ESC returns to root page */
 
 {
-  if (param_1 != 0) {
-    DAT_0048aec4 = DAT_0048aec0;
-    *(uint *)(DAT_0048aec0 + 8) = *(uint *)(DAT_0048aec0 + 8) | 0x11;
+  if (page != 0) {
+    p_ui_page_current = p_ui_page_root;
+    *(uint *)(p_ui_page_root + 8) = *(uint *)(p_ui_page_root + 8) | 0x11;
   }
   return;
 }

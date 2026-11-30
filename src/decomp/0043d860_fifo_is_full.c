@@ -1,10 +1,11 @@
 /* 0043d860 fifo_is_full */
+/* Renamed: param_1 -> p_fifo */
 
-bool fifo_is_full(int param_1)
+bool fifo_is_full(int p_fifo)
 
 {
-  if (param_1 != 0) {
-    return *(int_u *)(param_1 + 8) == 0;
+  if (p_fifo != 0) {
+    return *(int_u *)(p_fifo + 8) == 0;
   }
   printf("[assert]: %s, %d",
          "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"

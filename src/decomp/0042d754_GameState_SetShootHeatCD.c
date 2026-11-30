@@ -1,9 +1,9 @@
 /* 0042d754 GameState_SetShootHeatCD */
 
-void GameState_SetShootHeatCD(uint param_1,undefined4 param_2)
+void GameState_SetShootHeatCD(uint robot_index,undefined4 cooldown)
 
 {
-  (&DAT_00491dcc)[(param_1 & 0xff) + 0xc] = param_2;
+  (&g_game_state_cur_hp)[(robot_index & 0xff) + 0xc] = cooldown;
   return;
 }
 

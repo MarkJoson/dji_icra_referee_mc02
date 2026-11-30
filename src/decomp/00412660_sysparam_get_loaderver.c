@@ -3,7 +3,7 @@
 undefined4 sysparam_get_loaderver(void)
 
 {
-  return DAT_0048a850;
+  return g_sysparam_loader_version;
 }
 
 

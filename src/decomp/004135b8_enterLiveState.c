@@ -1,12 +1,14 @@
 /* 004135b8 enterLiveState */
 
+/* work_mode: mode that decides whether the power channels are enabled */
+
 void enterLiveState(void)
 
 {
-  int iVar1;
+  int work_mode;
   
-  iVar1 = RobotState_GetWorkMode();
-  if (iVar1 == 1) {
+  work_mode = RobotState_GetWorkMode();
+  if (work_mode == 1) {
     power_mgr_config(0,2);
     power_mgr_config(1,2);
     power_mgr_config(2,2);

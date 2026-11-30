@@ -3,7 +3,7 @@
 undefined4 WIFI_GetScanStatus(void)
 
 {
-  return DAT_0048a058;
+  return g_wifi_scan_status;
 }
 
 

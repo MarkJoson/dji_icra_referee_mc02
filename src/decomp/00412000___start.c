@@ -10,9 +10,9 @@ void processEntry __start(undefined4 param_1,undefined4 param_2,undefined4 param
   undefined1 *local_8;
   
   local_8 = auStack_20;
-  local_10 = PTR__fini_0048a7b0;
+  local_10 = p_got_fini;
   local_c = param_1;
-  (*(code *)PTR___uClibc_main_0048a7b4)(PTR_main_0048a7a8,param_2,&param_3,PTR__init_0048a7ac);
+  (*(code *)p_got_u_clibc_main)(p_got_main,param_2,&param_3,p_got_init);
   do {
                     /* WARNING: Do nothing block with infinite loop */
   } while( true );

@@ -1,9 +1,10 @@
 /* 0042cc28 RobotCfgTab_SetValid */
 
-void RobotCfgTab_SetValid(undefined1 param_1)
+void RobotCfgTab_SetValid(undefined1 valid_flag)
 
 {
-  DAT_00491d38 = param_1;
+  /* wave 2: valid_flag is stored in g_robot_cfg_valid. */
+  g_robot_cfg_valid = valid_flag;
   return;
 }
 

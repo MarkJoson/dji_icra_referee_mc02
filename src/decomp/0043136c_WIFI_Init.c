@@ -3,13 +3,13 @@
 int WIFI_Init(void)
 
 {
-  uint __seed;
-  int iVar1;
+  uint time_seed;
+  int mutex_status;
   
-  __seed = time((time_t *)0x0);
-  srand(__seed);
-  iVar1 = pthread_mutex_init((pthread_mutex_t *)&DAT_0048a2a4,(pthread_mutexattr_t *)0x0);
-  return -(uint)(iVar1 != 0);
+  time_seed = time((time_t *)0x0);
+  srand(time_seed);
+  mutex_status = pthread_mutex_init((pthread_mutex_t *)&g_wifi_mutex,(pthread_mutexattr_t *)0x0);
+  return -(uint)(mutex_status != 0);
 }
 
 

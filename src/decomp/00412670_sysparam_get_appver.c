@@ -3,7 +3,7 @@
 undefined4 sysparam_get_appver(void)
 
 {
-  return DAT_0048a854;
+  return g_sysparam_app_version;
 }
 
 

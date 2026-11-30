@@ -3,7 +3,7 @@
 undefined1 GameState_GetLevel(void)
 
 {
-  return DAT_00491dc8;
+  return g_game_state_level;
 }
 
 

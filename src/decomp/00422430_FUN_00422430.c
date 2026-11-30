@@ -1,34 +1,36 @@
-/* 00422430 FUN_00422430 */
+/* 00422430 light_manager_blink_ir_recv_ch4 (was FUN_00422430) */
+/* color_word: active or dark color sent to channel 4 */
 
-void FUN_00422430(void)
+void light_manager_blink_ir_recv_ch4(void) __asm__("FUN_00422430");
+void light_manager_blink_ir_recv_ch4(void)
 
 {
-  int iVar1;
-  undefined1 auStack_28 [28];
+  int color_word;
+  undefined1 sendcfg_req_buf [28];
   
-  if ((DAT_0049166c & 1) == 0) {
-    protocol_sendcfg_receiver(auStack_28,3,0,0);
-    FUN_004222e4(auStack_28,DAT_004913c4,2);
-    protocol_sendcfg_receiver(auStack_28,3,1,1);
-    FUN_004222e4(auStack_28,DAT_004913c4,2);
-    protocol_sendcfg_receiver(auStack_28,3,0,2);
-    iVar1 = DAT_004913c4;
+  if ((g_light_fx_tick_d & 1) == 0) {
+    protocol_sendcfg_receiver(sendcfg_req_buf,3,0,0);
+    light_manager_send_color_cmd_0x2b(sendcfg_req_buf,g_light_active_color,2);
+    protocol_sendcfg_receiver(sendcfg_req_buf,3,1,1);
+    light_manager_send_color_cmd_0x2b(sendcfg_req_buf,g_light_active_color,2);
+    protocol_sendcfg_receiver(sendcfg_req_buf,3,0,2);
+    color_word = g_light_active_color;
   }
   else {
-    protocol_sendcfg_receiver(auStack_28,3,0,0);
-    iVar1 = ((uint)DAT_004498d6 | (uint)DAT_004498d5 << 8 | (uint)LIGHT_DARK << 0x10) << 8;
-    FUN_004222e4(auStack_28,iVar1,2);
-    protocol_sendcfg_receiver(auStack_28,3,1,1);
-    FUN_004222e4(auStack_28,iVar1,2);
-    protocol_sendcfg_receiver(auStack_28,3,0,2);
+    protocol_sendcfg_receiver(sendcfg_req_buf,3,0,0);
+    color_word = ((uint)DAT_004498d6 | (uint)DAT_004498d5 << 8 | (uint)LIGHT_DARK << 0x10) << 8;
+    light_manager_send_color_cmd_0x2b(sendcfg_req_buf,color_word,2);
+    protocol_sendcfg_receiver(sendcfg_req_buf,3,1,1);
+    light_manager_send_color_cmd_0x2b(sendcfg_req_buf,color_word,2);
+    protocol_sendcfg_receiver(sendcfg_req_buf,3,0,2);
   }
-  FUN_004222e4(auStack_28,iVar1,2);
-  if (1 < DAT_0049166c) {
-    DAT_00489868 = DAT_00489868 & 0xfeffffff;
+  light_manager_send_color_cmd_0x2b(sendcfg_req_buf,color_word,2);
+  if (1 < g_light_fx_tick_d) {
+    g_light_effect_mask = g_light_effect_mask & 0xfeffffff;
   }
-  DAT_0049166c = DAT_0049166c + 1;
-  if (DAT_0049166c == -1) {
-    DAT_0049166c = 1;
+  g_light_fx_tick_d = g_light_fx_tick_d + 1;
+  if (g_light_fx_tick_d == -1) {
+    g_light_fx_tick_d = 1;
   }
   return;
 }

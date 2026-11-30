@@ -1,21 +1,22 @@
-/* 00425174 FUN_00425174 */
-
-void FUN_00425174(void)
+/* 00425174 light_manager_show_idle_level_ch0 (was FUN_00425174) */
+void light_manager_show_idle_level_ch0(void) __asm__("FUN_00425174");
+void light_manager_show_idle_level_ch0(void)
 
 {
-  int iVar1;
+  /* wave 2: work_mode holds RobotState_GetWorkMode(). */
+  int work_mode;
   
-  iVar1 = RobotState_GetWorkMode();
-  if (iVar1 == 0) {
-    if (DAT_0049162c == 0) {
-      FUN_00422af4(1);
+  work_mode = RobotState_GetWorkMode();
+  if (work_mode == 0) {
+    if (g_light_fx_tick_main == 0) {
+      light_manager_send_reset_cmd_0x1162(1);
     }
-    else if (DAT_0049162c < 0x1e) {
-      FUN_004250b4(DAT_004913c4,(DAT_0049162c & 0x7f) << 1);
+    else if (g_light_fx_tick_main < 0x1e) {
+      light_manager_send_bar_level_cmd_0x1156(g_light_active_color,(g_light_fx_tick_main & 0x7f) << 1);
     }
-    DAT_0049162c = DAT_0049162c + 1;
-    if (DAT_0049162c == 0xffffffff) {
-      DAT_0049162c = 0x1e;
+    g_light_fx_tick_main = g_light_fx_tick_main + 1;
+    if (g_light_fx_tick_main == 0xffffffff) {
+      g_light_fx_tick_main = 0x1e;
     }
   }
   return;

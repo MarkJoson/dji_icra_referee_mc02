@@ -3,23 +3,24 @@
 bool FUN_004443bc(void)
 
 {
-  bool bVar1;
-  int iVar2;
-  undefined8 uVar3;
+  bool is_exact;
+  int cmp_rc;
+  undefined8 as_double;
   
-  uVar3 = __fixdfdi();
-  uVar3 = __floatdidf((int)((ulonglong)uVar3 >> 0x20),(int)uVar3);
-  iVar2 = __eqdf2((int)((ulonglong)uVar3 >> 0x20),(int)uVar3);
-  if (iVar2 == 0) {
-    uVar3 = __fixdfdi();
-    uVar3 = __floatdidf((int)((ulonglong)uVar3 >> 0x20),(int)uVar3);
-    iVar2 = __eqdf2((int)((ulonglong)uVar3 >> 0x20),(int)uVar3);
-    bVar1 = iVar2 == 0;
+  /* Check that double -> integer -> double round-trips exactly (soft-float helpers). */
+  as_double = __fixdfdi();
+  as_double = __floatdidf((int)((ulonglong)as_double >> 0x20),(int)as_double);
+  cmp_rc = __eqdf2((int)((ulonglong)as_double >> 0x20),(int)as_double);
+  if (cmp_rc == 0) {
+    as_double = __fixdfdi();
+    as_double = __floatdidf((int)((ulonglong)as_double >> 0x20),(int)as_double);
+    cmp_rc = __eqdf2((int)((ulonglong)as_double >> 0x20),(int)as_double);
+    is_exact = cmp_rc == 0;
   }
   else {
-    bVar1 = false;
+    is_exact = false;
   }
-  return bVar1;
+  return is_exact;
 }
 
 

@@ -1,29 +1,30 @@
 /* 0043f1e8 tiny_protocol_unpack */
+/* Renamed: param_1 -> route_key, param_2 -> route_tag, iVar1 -> cmp, local_res0 -> route_key_lo, local_res4 -> route_key_hi, puVar2 -> recv */
 
-undefined4 tiny_protocol_unpack(uint param_1,undefined4 param_2)
+undefined4 tiny_protocol_unpack(uint route_key,undefined4 route_tag)
 
 {
-  int iVar1;
-  undefined4 *puVar2;
-  uint local_res0;
-  undefined4 local_res4;
+  int cmp;
+  undefined4 *recv;
+  uint route_key_lo;
+  undefined4 route_key_hi;
   
-  puVar2 = (undefined4 *)(&DAT_01893578)[(param_1 >> 0x18) * 2];
-  local_res0 = param_1;
-  local_res4 = param_2;
+  recv = (undefined4 *)(&g_protocol_user_recv_tab)[(route_key >> 0x18) * 2];
+  route_key_lo = route_key;
+  route_key_hi = route_tag;
   while( true ) {
-    if (puVar2 == &DAT_01893578 + (param_1 >> 0x18) * 2) {
+    if (recv == &g_protocol_user_recv_tab + (route_key >> 0x18) * 2) {
       return 0x17;
     }
-    iVar1 = memcmp((void *)((int)puVar2 + 0x41),&local_res0,7);
-    if (iVar1 == 0) break;
-    if ((*(int_u *)((int)puVar2 + 0x42) == 0) && (*(short_u *)((int)puVar2 + 0x46) == 0)) {
-      memcpy((void *)((int)puVar2 + 0x41),&local_res0,7);
+    cmp = memcmp((void *)((int)recv + 0x41),&route_key_lo,7);
+    if (cmp == 0) break;
+    if ((*(int_u *)((int)recv + 0x42) == 0) && (*(short_u *)((int)recv + 0x46) == 0)) {
+      memcpy((void *)((int)recv + 0x41),&route_key_lo,7);
       break;
     }
-    puVar2 = (undefined4 *)*puVar2;
+    recv = (undefined4 *)*recv;
   }
-  tiny_protocol_extract(puVar2);
+  tiny_protocol_extract(recv);
   return 0;
 }
 

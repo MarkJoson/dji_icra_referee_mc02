@@ -1,45 +1,46 @@
 /* 0043533c atcab_sign_base */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_sign_base(undefined1 param_1,undefined2 param_2,void *param_3)
+int atcab_sign_base(undefined1 mode,undefined2 key_id,void *signature)
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  int iVar3;
-  int iVar4;
-  undefined1 uStack_a0;
+  int status;
+  undefined4 exec_time_ms;
+  int wake_status;
+  int ret_status;
+  undefined1 cmd_packet;
   unsigned char __pad16[16]; unsigned char __frame[383];
-#define local_9f (*( undefined1 * )( __frame + 0 ))
-#define local_9d (*( undefined1 * )( __frame + 2 ))
-#define local_9c (*( undefined2 * )( __frame + 3 ))
-#define local_9a (*( byte * )( __frame + 5 ))
-#define local_16 (*( ushort * )( __frame + 137 ))
+#define cmd_count (*( undefined1 * )( __frame + 0 ))
+#define cmd_mode (*( undefined1 * )( __frame + 2 ))
+#define cmd_param1 (*( undefined2 * )( __frame + 3 ))
+#define rsp_packet (*( byte * )( __frame + 5 ))
+#define rsp_size (*( ushort * )( __frame + 137 ))
 
-  undefined1 auStack_99 [131];
+  undefined1 rsp_data [131];
 
-  if (param_3 == (void *)0x0) {
+  if (signature == (void *)0x0) {
     return 0xe2;
   }
-  local_9d = param_1;
-  local_9c = param_2;
-  iVar1 = atSign(&uStack_a0);
-  iVar4 = iVar1;
-  if (iVar1 == 0) {
-    uVar2 = atGetExecTime(0x11);
-    iVar3 = atwake();
-    if ((iVar3 == 0) && (iVar4 = atsend(&uStack_a0,local_9f), iVar4 == 0)) {
-      atca_delay_ms(uVar2);
-      iVar4 = atreceive(&local_9a,local_16);
-      if (iVar4 == 0) {
-        if (local_16 < 4) {
-          iVar4 = (local_16 == 0) + 0xe6;
+  cmd_mode = mode;
+  cmd_param1 = key_id;
+  status = atSign(&cmd_packet);
+  ret_status = status;
+  if (status == 0) {
+    exec_time_ms = atGetExecTime(0x11);
+    wake_status = atwake();
+    if ((wake_status == 0) && (ret_status = atsend(&cmd_packet,cmd_count), ret_status == 0)) {
+      atca_delay_ms(exec_time_ms);
+      ret_status = atreceive(&rsp_packet,rsp_size);
+      if (ret_status == 0) {
+        if (rsp_size < 4) {
+          ret_status = (rsp_size == 0) + 0xe6;
         }
         else {
-          iVar4 = isATCAError(&local_9a);
-          if (iVar4 == 0) {
-            iVar4 = iVar1;
-            if (4 < local_9a) {
-              memcpy(param_3,auStack_99,local_9a - 3);
+          ret_status = isATCAError(&rsp_packet);
+          if (ret_status == 0) {
+            ret_status = status;
+            if (4 < rsp_packet) {
+              memcpy(signature,rsp_data,rsp_packet - 3);
             }
           }
         }
@@ -47,7 +48,7 @@ int atcab_sign_base(undefined1 param_1,undefined2 param_2,void *param_3)
     }
   }
   atidle();
-  return iVar4;
+  return ret_status;
 }
 
 

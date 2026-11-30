@@ -1,96 +1,96 @@
 /* 00415fec CommonUiRefreshCheckBoxEx */
 
-void CommonUiRefreshCheckBoxEx(int param_1,uint param_2,uint param_3)
+void CommonUiRefreshCheckBoxEx(int page,uint checked_mask,uint visible_mask) /* page: page object, checked_mask: checked bits, visible_mask: visible bits */
 
 {
-  uint uVar1;
-  uint uVar2;
-  undefined *puVar3;
-  undefined4 uVar4;
-  int iVar5;
-  char cVar6;
-  uint uVar7;
-  int iVar8;
+  uint flags; /* dirty flags, reused as item index */
+  uint sel_index; /* selected index, reused as item bit */
+  undefined *p_pic; /* checkbox picture */
+  undefined4 highlight; /* selected-row highlight */
+  int y_pos; /* y coordinate */
+  char y_scroll; /* scrolling y origin */
+  uint prev_idx; /* previous item index */
+  int row_ptr; /* row data pointer walker */
   
-  uVar1 = *(uint *)(param_1 + 8);
-  if ((uVar1 & 3) == 0) {
+  flags = *(uint *)(page + 8);
+  if ((flags & 3) == 0) {
     return;
   }
-  if ((uVar1 & 1) != 0) {
-    *(uint *)(param_1 + 8) = uVar1 & 0xfffffffe;
+  if ((flags & 1) != 0) {
+    *(uint *)(page + 8) = flags & 0xfffffffe;
   }
   oled_clear(0);
-  if (*(byte *)(param_1 + 5) < *(byte *)(param_1 + 4)) {
-    *(byte *)(param_1 + 4) = *(byte *)(param_1 + 5);
+  if (*(byte *)(page + 5) < *(byte *)(page + 4)) {
+    *(byte *)(page + 4) = *(byte *)(page + 5);
   }
-  uVar1 = (uint)*(byte *)(param_1 + 4);
-  if (uVar1 < 6) {
-    iVar5 = 0;
-    iVar8 = param_1;
-    for (uVar1 = 0; ((uVar1 & 0xff) < (uint)*(byte *)(param_1 + 5) && (uVar1 != 5));
-        uVar1 = uVar1 + 1) {
-      if (uVar1 == *(byte *)(param_1 + 4) - 1) {
-        buffer_TextPrintf(0,0,iVar5,1,*(undefined4 *)(iVar8 + 0x14));
-        uVar2 = 1 << (uVar1 & 0x1f);
-        if ((uVar2 & param_3) != 0) {
-          puVar3 = &DAT_0044645c;
-          if ((uVar2 & param_2) == 0) {
-            puVar3 = &DAT_00446454;
+  flags = (uint)*(byte *)(page + 4);
+  if (flags < 6) {
+    y_pos = 0;
+    row_ptr = page;
+    for (flags = 0; ((flags & 0xff) < (uint)*(byte *)(page + 5) && (flags != 5));
+        flags = flags + 1) {
+      if (flags == *(byte *)(page + 4) - 1) {
+        buffer_TextPrintf(0,0,y_pos,1,*(undefined4 *)(row_ptr + 0x14));
+        sel_index = 1 << (flags & 0x1f);
+        if ((sel_index & visible_mask) != 0) {
+          p_pic = &k_ui_checkbox_pic_on;
+          if ((sel_index & checked_mask) == 0) {
+            p_pic = &k_ui_checkbox_pic_off;
           }
-          uVar4 = 1;
+          highlight = 1;
 LAB_0041629c:
-          oled_show_picture(0x70,iVar5,puVar3,uVar4);
+          oled_show_picture(0x70,y_pos,p_pic,highlight);
         }
       }
       else {
-        buffer_TextPrintf(0,0,iVar5,0,*(undefined4 *)(iVar8 + 0x14));
-        uVar2 = 1 << (uVar1 & 0x1f);
-        if ((uVar2 & param_3) != 0) {
-          puVar3 = &DAT_0044645c;
-          if ((uVar2 & param_2) == 0) {
-            puVar3 = &DAT_00446454;
+        buffer_TextPrintf(0,0,y_pos,0,*(undefined4 *)(row_ptr + 0x14));
+        sel_index = 1 << (flags & 0x1f);
+        if ((sel_index & visible_mask) != 0) {
+          p_pic = &k_ui_checkbox_pic_on;
+          if ((sel_index & checked_mask) == 0) {
+            p_pic = &k_ui_checkbox_pic_off;
           }
-          uVar4 = 0;
+          highlight = 0;
           goto LAB_0041629c;
         }
       }
-      iVar5 = iVar5 + 0xc;
-      iVar8 = iVar8 + 4;
+      y_pos = y_pos + 0xc;
+      row_ptr = row_ptr + 4;
     }
   }
   else {
-    cVar6 = '0';
+    y_scroll = '0';
     while( true ) {
-      uVar7 = uVar1 - 1;
-      uVar1 = uVar7 & 0xff;
-      uVar2 = (uint)*(byte *)(param_1 + 4);
-      if (5 < (int)(uVar2 - uVar1)) break;
-      if (uVar1 == uVar2 - 1) {
-        buffer_TextPrintf(0,0,cVar6,1,*(undefined4 *)(param_1 + (uVar2 + 3) * 4 + 4));
-        uVar2 = 1 << (uVar7 & 0x1f);
-        if ((uVar2 & param_3) != 0) {
-          puVar3 = &DAT_0044645c;
-          if ((uVar2 & param_2) == 0) {
-            puVar3 = &DAT_00446454;
+      prev_idx = flags - 1;
+      flags = prev_idx & 0xff;
+      sel_index = (uint)*(byte *)(page + 4);
+      if (5 < (int)(sel_index - flags)) break;
+      if (flags == sel_index - 1) {
+        buffer_TextPrintf(0,0,y_scroll,1,*(undefined4 *)(page + (sel_index + 3) * 4 + 4));
+        sel_index = 1 << (prev_idx & 0x1f);
+        if ((sel_index & visible_mask) != 0) {
+          p_pic = &k_ui_checkbox_pic_on;
+          if ((sel_index & checked_mask) == 0) {
+            p_pic = &k_ui_checkbox_pic_off;
           }
-          uVar4 = 1;
+          highlight = 1;
 LAB_00416180:
-          oled_show_picture(0x70,cVar6,puVar3,uVar4);
+          oled_show_picture(0x70,y_scroll,p_pic,highlight);
         }
       }
       else {
-        buffer_TextPrintf(0,0,cVar6,0,*(undefined4 *)(param_1 + (uVar1 + 4) * 4 + 4));
-        uVar2 = 1 << (uVar7 & 0x1f);
-        if ((uVar2 & param_3) != 0) {
-          puVar3 = &DAT_0044645c;
-          if ((uVar2 & param_2) == 0) {
-            puVar3 = &DAT_00446454;
+        buffer_TextPrintf(0,0,y_scroll,0,*(undefined4 *)(page + (flags + 4) * 4 + 4));
+        sel_index = 1 << (prev_idx & 0x1f);
+        if ((sel_index & visible_mask) != 0) {
+          p_pic = &k_ui_checkbox_pic_on;
+          if ((sel_index & checked_mask) == 0) {
+            p_pic = &k_ui_checkbox_pic_off;
           }
-          uVar4 = 0;
+          highlight = 0;
           goto LAB_00416180;
         }
       }
-      cVar6 = cVar6 + -0xc;
+      y_scroll = y_scroll + -0xc;
     }
   }
   oled_refresh();

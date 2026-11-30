@@ -3,7 +3,7 @@
 undefined1 last_login_status_get(void)
 
 {
-  return DAT_0048a8be;
+  return g_game_last_login_status;
 }
 
 

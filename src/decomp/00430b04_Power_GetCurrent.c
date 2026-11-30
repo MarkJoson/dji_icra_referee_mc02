@@ -3,7 +3,7 @@
 undefined4 Power_GetCurrent(void)
 
 {
-  return DAT_00492214;
+  return g_power_mgr_current0;
 }
 
 

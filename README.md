@@ -15,7 +15,10 @@
 
 - `golden/`：原始密文、解密 blob、ELF、ABI 全集、数据节、哈希。**只读**。
 - `src/`：重建源码；`src/decomp/` 为 Ghidra 全量 C 导出；`symbols.tsv` 为符号表。
-- `scripts/`：解密/重打包/ABI 检查/符号生成/rootfs 生成。
+- `scripts/`：解密/重打包/ABI 检查/符号生成/rootfs 生成；重命名工具 `apply_renames.py`、
+  `rename_check.py`、`rename_batch.sh`、`rename_residual.py`。
+- `docs/NAMING.md`、`docs/WAVE2_BRIEF.md`：命名约定与批量重命名工作流。
+- `src/rename_map.tsv`：最终重命名映射；`build/rename_batches/FINAL_STATUS.md`：结果与闸门。
 - `sdk/`：OpenWrt 14.07 ar71xx SDK（GCC 4.8.3 Linaro、uClibc 0.9.33.2）。
 - `rootfs/`：qemu 验证用最小 rootfs。
 - `build/`：编译中间产物。

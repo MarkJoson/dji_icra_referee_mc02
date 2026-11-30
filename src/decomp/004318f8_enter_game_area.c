@@ -3,17 +3,17 @@
 void enter_game_area(void)
 
 {
-  int iVar1;
+  int status;
   unsigned char __pad16[16]; unsigned char __frame[16];
-#define local_10 (*( undefined4 (*)[2] )( __frame + 0 ))
-  local_10[0] = 0;
-  iVar1 = get_dec_from_file("/etc/robomaster/config/country_code_watchdog",local_10);
-  if (iVar1 != 0) {
+#define watchdog_cfg (*( undefined4 (*)[2] )( __frame + 0 ))
+  watchdog_cfg[0] = 0;
+  status = get_dec_from_file("/etc/robomaster/config/country_code_watchdog",watchdog_cfg);
+  if (status != 0) {
     set_dec_to_file("/etc/robomaster/config/country_code_watchdog",0);
-    local_10[0] = 0;
+    watchdog_cfg[0] = 0;
   }
-  iVar1 = get_country_code();
-  if (iVar1 != 0x184) {
+  status = get_country_code();
+  if (status != 0x184) {
     set_country_code(0x184,1);
     set_country_code(0x184,0);
     switch_to_country_code(0x184);

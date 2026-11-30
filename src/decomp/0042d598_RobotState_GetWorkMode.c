@@ -3,7 +3,7 @@
 undefined1 RobotState_GetWorkMode(void)
 
 {
-  return DAT_00491e10;
+  return g_robot_state_work_mode;
 }
 
 

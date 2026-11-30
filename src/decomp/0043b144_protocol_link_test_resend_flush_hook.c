@@ -1,26 +1,27 @@
 /* 0043b144 protocol_link_test_resend_flush_hook */
+/* Renamed: param_1 -> pack, iVar1 -> inner_pack, ppuVar2 -> node, ppuVar3 -> next_node */
 
-void protocol_link_test_resend_flush_hook(int param_1)
+void protocol_link_test_resend_flush_hook(int pack)
 
 {
-  int iVar1;
-  undefined **ppuVar2;
-  undefined **ppuVar3;
+  int inner_pack;
+  undefined **node;
+  undefined **next_node;
   
-  iVar1 = *(int_u *)(param_1 + 8);
-  if (*(short_u *)(iVar1 + 0xd) == 0x104) {
-    *(undefined1 *)(iVar1 + 0xf) = *(undefined1 *)(param_1 + 0x11);
+  inner_pack = *(int_u *)(pack + 8);
+  if (*(short_u *)(inner_pack + 0xd) == 0x104) {
+    *(undefined1 *)(inner_pack + 0xf) = *(undefined1 *)(pack + 0x11);
     return;
   }
-  if (*(short_u *)(iVar1 + 0xd) == 0x103) {
-    ppuVar2 = (undefined **)PTR_LOOP_0048a320;
-    ppuVar3 = *(undefined ***)PTR_LOOP_0048a320;
-    while (ppuVar2 != &PTR_LOOP_0048a320) {
-      if (ppuVar2[2] == *(undefined **)(iVar1 + 0x18)) {
-        ppuVar2[10] = ppuVar2[10] + 1;
+  if (*(short_u *)(inner_pack + 0xd) == 0x103) {
+    node = (undefined **)p_protocol_link_test_list;
+    next_node = *(undefined ***)p_protocol_link_test_list;
+    while (node != &p_protocol_link_test_list) {
+      if (node[2] == *(undefined **)(inner_pack + 0x18)) {
+        node[10] = node[10] + 1;
       }
-      ppuVar2 = ppuVar3;
-      ppuVar3 = (undefined **)*ppuVar3;
+      node = next_node;
+      next_node = (undefined **)*next_node;
     }
   }
   return;

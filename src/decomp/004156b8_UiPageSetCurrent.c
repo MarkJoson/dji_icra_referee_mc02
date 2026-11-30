@@ -1,15 +1,15 @@
 /* 004156b8 UiPageSetCurrent */
 
-void UiPageSetCurrent(int param_1)
+void UiPageSetCurrent(int page) /* page: page to make current */
 
 {
-  int iVar1;
+  int new_current; /* page becoming current */
   
-  iVar1 = param_1;
-  *(int_u *)(param_1 + 0xc) = DAT_0048aec4;
-  DAT_0048aec4 = iVar1;
-  *(bool *)(param_1 + 4) = *(char *)(param_1 + 5) != '\0';
-  *(uint *)(param_1 + 8) = *(uint *)(param_1 + 8) | 1;
+  new_current = page;
+  *(int_u *)(page + 0xc) = p_ui_page_current;
+  p_ui_page_current = new_current;
+  *(bool *)(page + 4) = *(char *)(page + 5) != '\0';
+  *(uint *)(page + 8) = *(uint *)(page + 8) | 1;
   return;
 }
 

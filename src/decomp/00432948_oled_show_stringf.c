@@ -1,39 +1,39 @@
 /* 00432948 oled_show_stringf */
 
-void oled_show_stringf(uint param_1,uint param_2,uint param_3,undefined1 param_4,char *param_5,
-                      undefined4 param_6)
+void oled_show_stringf(uint x_start,uint page_y,uint glyph_size,undefined1 invert,char *fmt,
+                      undefined4 fmt_args)
 
 {
-  uint uVar1;
-  uint uVar2;
-  byte *pbVar3;
+  uint x_cursor;
+  uint x_pos;
+  byte *p_char;
   unsigned char __pad16[16]; unsigned char __frame[270];
-#define local_b0 (*( byte (*)[127] )( __frame + 0 ))
-#define local_31 (*( undefined1 * )( __frame + 127 ))
+#define text_buf (*( byte (*)[127] )( __frame + 0 ))
+#define text_end (*( undefined1 * )( __frame + 127 ))
 
-  undefined1 *local_30;
+  undefined1 *p_args;
   
-  param_3 = param_3 & 0xff;
-  param_2 = param_2 & 0xff;
-  local_30 = (undefined1 *)&param_6;
-  uVar1 = (param_1 & 0xff) + 2;
-  vsnprintf((char *)local_b0,0x80,param_5,local_30);
-  local_31 = 0;
-  pbVar3 = local_b0;
+  glyph_size = glyph_size & 0xff;
+  page_y = page_y & 0xff;
+  p_args = (undefined1 *)&fmt_args;
+  x_cursor = (x_start & 0xff) + 2;
+  vsnprintf((char *)text_buf,0x80,fmt,p_args);
+  text_end = 0;
+  p_char = text_buf;
   while( true ) {
-    uVar2 = uVar1 & 0xff;
-    if (0x5e < *pbVar3 - 0x20) break;
-    if ((int)(0x80 - (param_3 >> 1)) < (int)uVar2) {
-      param_2 = param_2 + param_3 & 0xff;
-      uVar2 = 0;
+    x_pos = x_cursor & 0xff;
+    if (0x5e < *p_char - 0x20) break;
+    if ((int)(0x80 - (glyph_size >> 1)) < (int)x_pos) {
+      page_y = page_y + glyph_size & 0xff;
+      x_pos = 0;
     }
-    if ((int)(0x40 - param_3) < (int)param_2) {
-      param_2 = 0;
-      uVar2 = 0;
+    if ((int)(0x40 - glyph_size) < (int)page_y) {
+      page_y = 0;
+      x_pos = 0;
     }
-    uVar1 = uVar2 + (param_3 >> 1);
-    oled_show_char(0,uVar2,param_2,(uint)*pbVar3,param_3,param_4);
-    pbVar3 = pbVar3 + 1;
+    x_cursor = x_pos + (glyph_size >> 1);
+    oled_show_char(0,x_pos,page_y,(uint)*p_char,glyph_size,invert);
+    p_char = p_char + 1;
   }
   return;
 }

@@ -1,20 +1,23 @@
 /* 004412fc pthread_mutex_lock_debug */
 
-int pthread_mutex_lock_debug(pthread_mutex_t *param_1)
+#define k_clock_monotonic 1 /* CLOCK_MONOTONIC */
+
+int pthread_mutex_lock_debug(pthread_mutex_t *mutex)
 
 {
-  int iVar1;
-  int iVar2;
-  undefined1 auStack_18 [12];
+  int try_rc;
+  int lock_rc;
+  undefined1 start_ts [12];
   
-  get_systemtime(1,auStack_18);
-  iVar1 = pthread_mutex_trylock(param_1);
-  iVar2 = 0;
-  if (iVar1 != 0) {
-    iVar2 = pthread_mutex_lock(param_1);
+  /* Trylock, falling back to a blocking lock; timing is measured for diagnostics. */
+  get_systemtime(k_clock_monotonic,start_ts);
+  try_rc = pthread_mutex_trylock(mutex);
+  lock_rc = 0;
+  if (try_rc != 0) {
+    lock_rc = pthread_mutex_lock(mutex);
   }
-  get_timediff_us(1,auStack_18);
-  return iVar2;
+  get_timediff_us(k_clock_monotonic,start_ts);
+  return lock_rc;
 }
 
 

@@ -1,61 +1,62 @@
 /* 00434808 atcab_verify */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_verify(char param_1,undefined2 param_2,void *param_3,void *param_4,void *param_5)
+int atcab_verify(char verify_mode,undefined2 key_id,void *message,void *signature,void *other_data)
 
 {
-  void *pvVar1;
-  int iVar2;
-  undefined4 uVar3;
-  size_t __n;
-  undefined1 uStack_a0;
+  void *signature_ptr;
+  int status;
+  undefined4 exec_time_ms;
+  size_t copy_len;
+  undefined1 cmd_packet;
   unsigned char __pad16[16]; unsigned char __frame[383];
-#define local_9f (*( undefined1 * )( __frame + 0 ))
-#define local_9d (*( char * )( __frame + 2 ))
-#define local_9c (*( undefined2 * )( __frame + 3 ))
-#define local_16 (*( ushort * )( __frame + 137 ))
+#define cmd_count (*( undefined1 * )( __frame + 0 ))
+#define cmd_mode (*( char * )( __frame + 2 ))
+#define cmd_param1 (*( undefined2 * )( __frame + 3 ))
+#define rsp_size (*( ushort * )( __frame + 137 ))
 
-  undefined1 auStack_9a [64];
-  undefined1 auStack_5a [68];
+  undefined1 message_buf [64];
+  undefined1 signature_buf [68];
 
-  if (param_3 == (void *)0x0) {
+  if (message == (void *)0x0) {
     return 0xe2;
   }
-  pvVar1 = param_4;
-  if (((param_1 == '\x02') || (pvVar1 = param_5, param_1 == '\x03')) && (pvVar1 == (void *)0x0)) {
+  signature_ptr = signature;
+  if (((verify_mode == '\x02') || (signature_ptr = other_data, verify_mode == '\x03')) && (signature_ptr == (void *)0x0)) {
     return 0xe2;
   }
-  local_9d = param_1;
-  local_9c = param_2;
-  memcpy(auStack_9a,param_3,0x40);
-  if (param_1 == '\x02') {
-    __n = 0x40;
+  cmd_mode = verify_mode;
+  cmd_param1 = key_id;
+  memcpy(message_buf,message,0x40);
+  if (verify_mode == '\x02') {
+    copy_len = 0x40;
   }
   else {
-    if (param_5 == (void *)0x0) goto LAB_004348a0;
-    __n = 0x13;
-    param_4 = param_5;
+    if (other_data == (void *)0x0) goto LAB_004348a0;
+    copy_len = 0x13;
+    signature = other_data;
   }
-  memcpy(auStack_5a,param_4,__n);
+  memcpy(signature_buf,signature,copy_len);
 LAB_004348a0:
-  iVar2 = atVerify(&uStack_a0);
-  if (iVar2 == 0) {
-    uVar3 = atGetExecTime(0x13);
-    iVar2 = atwake();
-    if ((iVar2 == 0) && (iVar2 = atsend(&uStack_a0,local_9f), iVar2 == 0)) {
-      atca_delay_ms(uVar3);
-      iVar2 = atreceive(auStack_9a,local_16);
-      if (iVar2 == 0) {
-        if (local_16 < 4) {
-          iVar2 = (local_16 == 0) + 0xe6;
+  status = atVerify(&cmd_packet);
+  if (status == 0) {
+    exec_time_ms = atGetExecTime(0x13);
+    status = atwake();
+    if ((status == 0) && (status = atsend(&cmd_packet,cmd_count), status == 0)) {
+      atca_delay_ms(exec_time_ms);
+      status = atreceive(message_buf,rsp_size);
+      if (status == 0) {
+        if (rsp_size < 4) {
+          status = (rsp_size == 0) + 0xe6;
         }
         else {
-          iVar2 = isATCAError(auStack_9a);
+          status = isATCAError(message_buf);
         }
       }
     }
   }
   atidle();
-  return iVar2;
+  return status;
 }
 
 

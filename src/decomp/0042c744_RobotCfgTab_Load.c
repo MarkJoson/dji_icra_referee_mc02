@@ -1,18 +1,20 @@
 /* 0042c744 RobotCfgTab_Load */
+#define k_work_cfg_len 0x145
 
-void RobotCfgTab_Load(undefined1 param_1)
+void RobotCfgTab_Load(undefined1 robot_type)
 
 {
-  undefined4 uVar1;
-  int iVar2;
+  /* wave 2: param_id comes from robot_type; read_len checks the stored config size. */
+  undefined4 param_id;
+  int read_len;
   
-  uVar1 = FUN_0042c440(param_1);
-  iVar2 = param_read(0,uVar1,workCfgTab);
-  if ((iVar2 != 0x145) || (iVar2 = verify_crc16(workCfgTab,0x145), iVar2 == 0)) {
-    FUN_0042c5c0(param_1);
+  param_id = robot_cfg_type_to_param_id(robot_type);
+  read_len = param_read(0,param_id,workCfgTab);
+  if ((read_len != k_work_cfg_len) || (read_len = verify_crc16(workCfgTab,k_work_cfg_len), read_len == 0)) {
+    robot_cfg_load_default(robot_type);
     puts("@@ kamin RobotCfgTab_LoadDefault.\r");
   }
-  FUN_0042c4dc();
+  robot_cfg_update_vital_mask();
   return;
 }
 

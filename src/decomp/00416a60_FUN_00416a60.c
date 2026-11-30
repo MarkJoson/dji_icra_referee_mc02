@@ -1,25 +1,26 @@
-/* 00416a60 FUN_00416a60 */
-
-void FUN_00416a60(int param_1)
+/* 00416a60 ui_page_realtime_data_down_cb (was FUN_00416a60) */
+#define k_ui_event_refresh 1
+void ui_page_realtime_data_down_cb(int page) __asm__("FUN_00416a60");
+void ui_page_realtime_data_down_cb(int page) /* page: realtime data page */
 
 {
-  int iVar1;
-  byte bVar2;
+  int ext_speed_mon_en; /* extended speed monitor enabled */
+  byte new_index; /* line index after moving down */
   
-  bVar2 = *(char *)(param_1 + 4) + 1;
-  *(byte *)(param_1 + 4) = bVar2;
-  iVar1 = get_ext_speed_mon_en();
-  if ((int)(4 - (uint)(iVar1 == 0)) < (int)(uint)bVar2) {
-    *(undefined1 *)(param_1 + 4) = 1;
+  new_index = *(char *)(page + 4) + 1;
+  *(byte *)(page + 4) = new_index;
+  ext_speed_mon_en = get_ext_speed_mon_en();
+  if ((int)(4 - (uint)(ext_speed_mon_en == 0)) < (int)(uint)new_index) {
+    *(undefined1 *)(page + 4) = 1;
   }
-  if (*(char *)(param_1 + 4) == '\x03') {
-    DAT_0048b268 = 0;
-    DAT_0048b2e8 = 0;
-    DAT_0048b2f0 = 0;
-    DAT_0048b2f4 = 0;
-    scroll_text_clear(&DAT_0048b040);
+  if (*(char *)(page + 4) == '\x03') {
+    g_ui_buff_info_text = 0;
+    g_ui_buff_info_dirty = 0;
+    g_ui_uwb_info_dirty = 0;
+    g_ui_angle_info_dirty = 0;
+    scroll_text_clear(&g_ui_buff_info_scroll_text);
   }
-  UiPageSetEvent(param_1,1);
+  UiPageSetEvent(page,k_ui_event_refresh);
   return;
 }
 

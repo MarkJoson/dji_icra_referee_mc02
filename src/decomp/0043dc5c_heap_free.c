@@ -1,20 +1,21 @@
 extern void dbgv(const char*,unsigned);
 /* 0043dc5c heap_free */
+/* Renamed: param_1 -> mem */
 /* Rewritten from golden disassembly. */
 
-void heap_free(int_u *param_1)
+void heap_free(int_u *mem)
 
 {
   uint f;
 
-  if (param_1 == 0) return;
-  f = *(uint *)((uchar *)param_1 - 4);
-  if ((f & DAT_00492eb0) == 0) return;
-  if (*(int_u *)((uchar *)param_1 - 8) != 0) return;
-  *(uint *)((uchar *)param_1 - 4) = f & ~DAT_00492eb0;
+  if (mem == 0) return;
+  f = *(uint *)((uchar *)mem - 4);
+  if ((f & g_heap_used_flag) == 0) return;
+  if (*(int_u *)((uchar *)mem - 8) != 0) return;
+  *(uint *)((uchar *)mem - 4) = f & ~g_heap_used_flag;
   pthread_mutex_lock((pthread_mutex_t *)mem_mutex);
-  DAT_00492eb8 = DAT_00492eb8 + *(uint *)((uchar *)param_1 - 4);
-  FUN_0043d9a0((undefined4 *)((uchar *)param_1 - 8));
+  g_heap_free_bytes = g_heap_free_bytes + *(uint *)((uchar *)mem - 4);
+  heap_insert_free_block((undefined4 *)((uchar *)mem - 8));
   pthread_mutex_unlock((pthread_mutex_t *)mem_mutex);
   return;
 }

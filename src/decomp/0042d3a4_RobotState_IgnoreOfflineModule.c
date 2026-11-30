@@ -3,9 +3,9 @@
 void RobotState_IgnoreOfflineModule(void)
 
 {
-  DAT_00491e28 = DAT_00491e18;
-  DAT_00491e34 = DAT_00491e24;
-  DAT_00491e30 = DAT_00491e20;
+  g_robot_state_module_inuse_cnt = g_robot_state_module_online_cnt;
+  g_robot_state_module_inuse_mask_lo = g_robot_state_module_online_mask_lo;
+  g_robot_state_module_inuse_mask_hi = g_robot_state_module_online_mask_hi;
   return;
 }
 

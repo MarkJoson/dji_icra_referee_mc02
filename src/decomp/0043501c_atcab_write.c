@@ -1,57 +1,58 @@
 /* 0043501c atcab_write */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_write(char param_1,undefined2 param_2,void *param_3,void *param_4)
+int atcab_write(char zone,undefined2 address,void *data,void *mac)
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  undefined1 uStack_a0;
+  int status;
+  undefined4 aux_u32;
+  undefined1 cmd_packet;
   unsigned char __pad16[16]; unsigned char __frame[383];
-#define local_9f (*( undefined1 * )( __frame + 0 ))
-#define local_9d (*( char * )( __frame + 2 ))
-#define local_9c (*( undefined2 * )( __frame + 3 ))
-#define local_16 (*( ushort * )( __frame + 137 ))
+#define cmd_count (*( undefined1 * )( __frame + 0 ))
+#define cmd_mode (*( char * )( __frame + 2 ))
+#define cmd_param1 (*( undefined2 * )( __frame + 3 ))
+#define rsp_size (*( ushort * )( __frame + 137 ))
 
-  undefined1 auStack_9a [32];
-  undefined1 auStack_7a [100];
+  undefined1 data_buf [32];
+  undefined1 mac_buf [100];
 
-  if (param_3 == (void *)0x0) {
+  if (data == (void *)0x0) {
     return 0xe2;
   }
-  local_9d = param_1;
-  local_9c = param_2;
-  if (param_1 < '\0') {
-    memcpy(auStack_9a,param_3,0x20);
-    if (param_4 != (void *)0x0) {
-      memcpy(auStack_7a,param_4,0x20);
-      uVar2 = 1;
+  cmd_mode = zone;
+  cmd_param1 = address;
+  if (zone < '\0') {
+    memcpy(data_buf,data,0x20);
+    if (mac != (void *)0x0) {
+      memcpy(mac_buf,mac,0x20);
+      aux_u32 = 1;
       goto LAB_00435090;
     }
   }
   else {
-    memcpy(auStack_9a,param_3,4);
+    memcpy(data_buf,data,4);
   }
-  uVar2 = 0;
+  aux_u32 = 0;
 LAB_00435090:
-  iVar1 = atWrite(&uStack_a0,uVar2);
-  if (iVar1 == 0) {
-    uVar2 = atGetExecTime(0x14);
-    iVar1 = atwake();
-    if ((iVar1 == 0) && (iVar1 = atsend(&uStack_a0,local_9f), iVar1 == 0)) {
-      atca_delay_ms(uVar2);
-      iVar1 = atreceive(auStack_9a,local_16);
-      if (iVar1 == 0) {
-        if (local_16 < 4) {
-          iVar1 = (local_16 == 0) + 0xe6;
+  status = atWrite(&cmd_packet,aux_u32);
+  if (status == 0) {
+    aux_u32 = atGetExecTime(0x14);
+    status = atwake();
+    if ((status == 0) && (status = atsend(&cmd_packet,cmd_count), status == 0)) {
+      atca_delay_ms(aux_u32);
+      status = atreceive(data_buf,rsp_size);
+      if (status == 0) {
+        if (rsp_size < 4) {
+          status = (rsp_size == 0) + 0xe6;
         }
         else {
-          iVar1 = isATCAError(auStack_9a);
+          status = isATCAError(data_buf);
         }
       }
     }
   }
   atidle();
-  return iVar1;
+  return status;
 }
 
 

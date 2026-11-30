@@ -1,55 +1,59 @@
 extern void dbgv(const char*,unsigned); extern int rm_quiet;
 /* 00441954 event_unsubscribe */
 
-undefined4 event_unsubscribe(int param_1,int param_2)
+#define k_event_err_not_found 0xfffffffd /* -3: no subscriber node for event */
+#define k_event_err_not_subscribed 0xfffffffc /* -4: subscription entry not found */
+
+undefined4 event_unsubscribe(int subscriber,int event_id)
 
 {
-  int iVar1;
-  int_u *piVar2;
-  undefined4 uVar3;
-  int_u *piVar4;
-  int iVar5;
-  pthread_mutex_t *__mutex;
+  int found_node;
+  int_u *p_entry;
+  undefined4 rc;
+  int_u *p_link;
+  int next_entry;
+  pthread_mutex_t *p_mutex;
   
-  iVar1 = FUN_004415d0(param_2);
-  if (iVar1 == 0) {
-    uVar3 = 0xfffffffd;
+  /* Drop the user entry from its own context list, then from the matching subscriber node list. */
+  found_node = event_find(event_id);
+  if (found_node == 0) {
+    rc = k_event_err_not_found;
   }
   else {
-    piVar4 = (int_u *)(param_1 + 0xc);
-    while (piVar2 = (int_u *)*piVar4, piVar2 != (int_u *)0x0) {
-      if (piVar2[1] == param_2) {
-        if (*(int_u *)(param_1 + 8) == 1) {
-          heap_free(piVar2[2]);
+    p_link = (int_u *)(subscriber + 0xc);
+    while (p_entry = (int_u *)*p_link, p_entry != (int_u *)0x0) {
+      if (p_entry[1] == event_id) {
+        if (*(int_u *)(subscriber + 8) == 1) {
+          heap_free(p_entry[2]);
         }
-        iVar5 = *(int_u *)*piVar4;
-        if (!rm_quiet) dbgv("sub_unf",(unsigned)piVar2);
-        heap_free(piVar2);
-        *piVar4 = iVar5;
+        next_entry = *(int_u *)*p_link;
+        if (!rm_quiet) dbgv("sub_unf",(unsigned)p_entry);
+        heap_free(p_entry);
+        *p_link = next_entry;
         break;
       }
-      piVar4 = piVar2;
+      p_link = p_entry;
     }
-    __mutex = *(pthread_mutex_t **)(iVar1 + 0x24);
-    pthread_mutex_lock(__mutex);
-    piVar4 = (int_u *)(iVar1 + 0x18);
-    while (piVar2 = (int_u *)*piVar4, piVar2 != (int_u *)0x0) {
-      if (piVar2[1] == param_1) {
-        iVar5 = *piVar2;
-        if (!rm_quiet) dbgv("sub_unf",(unsigned)piVar2);
-        heap_free(piVar2);
-        *piVar4 = iVar5;
-        *(int_u *)(iVar1 + 0x14) = *(int_u *)(iVar1 + 0x14) + -1;
-        uVar3 = 0;
+    p_mutex = *(pthread_mutex_t **)(found_node + 0x24);
+    pthread_mutex_lock(p_mutex);
+    p_link = (int_u *)(found_node + 0x18);
+    while (p_entry = (int_u *)*p_link, p_entry != (int_u *)0x0) {
+      if (p_entry[1] == subscriber) {
+        next_entry = *p_entry;
+        if (!rm_quiet) dbgv("sub_unf",(unsigned)p_entry);
+        heap_free(p_entry);
+        *p_link = next_entry;
+        *(int_u *)(found_node + 0x14) = *(int_u *)(found_node + 0x14) + -1;
+        rc = 0;
         goto LAB_00441a4c;
       }
-      piVar4 = piVar2;
+      p_link = p_entry;
     }
-    uVar3 = 0xfffffffc;
+    rc = k_event_err_not_subscribed;
 LAB_00441a4c:
-    pthread_mutex_unlock(__mutex);
+    pthread_mutex_unlock(p_mutex);
   }
-  return uVar3;
+  return rc;
 }
 
 

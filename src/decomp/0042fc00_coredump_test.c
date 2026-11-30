@@ -3,9 +3,9 @@
 void coredump_test(void)
 
 {
-  int in_zero;
+  int entry_zero_reg;
   
-  *(undefined4 *)(in_zero + -1) = 1;
+  *(undefined4 *)(entry_zero_reg + -1) = 1;
   return;
 }
 

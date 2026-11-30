@@ -1,19 +1,20 @@
 /* 00439fbc get_country_code */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
 int get_country_code(void)
 
 {
-  int iVar1;
-  int iVar2;
-  char acStack_48 [68];
+  int cmd_result;
+  int country_code;
+  char val_buf [68];
   
-  iVar1 = get_popen_result("fw_printenv | grep country_code | awk -F = \'{print $2}\'",acStack_48,
+  cmd_result = get_popen_result("fw_printenv | grep country_code | awk -F = \'{print $2}\'",val_buf,
                            0x40,1);
-  iVar2 = 0;
-  if (iVar1 != 0) {
-    iVar2 = atoi(acStack_48);
+  country_code = 0;
+  if (cmd_result != 0) {
+    country_code = atoi(val_buf);
   }
-  return iVar2;
+  return country_code;
 }
 
 

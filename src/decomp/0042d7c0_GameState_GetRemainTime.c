@@ -3,7 +3,7 @@
 undefined2 GameState_GetRemainTime(void)
 
 {
-  return DAT_00491dd4;
+  return g_game_state_remain_time;
 }
 
 

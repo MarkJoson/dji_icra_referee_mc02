@@ -1,24 +1,25 @@
 /* 004427a0 MemAddBlksToPool */
 
-void MemAddBlksToPool(int_u *param_1,int_u *param_2,int param_3)
+void MemAddBlksToPool(int_u *pool,int_u *blocks,int count)
 
 {
-  bool bVar1;
-  int iVar2;
-  int_u *piVar3;
-  int iVar4;
+  bool more;
+  int idx;
+  int_u *p_next_block;
+  int old_head;
   
-  if (param_2 != (int_u *)0x0) {
-    iVar4 = *param_1;
-    *(short_u *)(param_1 + 1) = (short)param_3 + *(short_u *)(param_1 + 1);
-    *param_1 = (int)param_2;
-    iVar2 = 0;
-    while (bVar1 = iVar2 < param_3 + -1, iVar2 = iVar2 + 1, bVar1) {
-      piVar3 = (int_u *)((int)param_2 + (uint)*(ushort *)((int)param_1 + 6));
-      *param_2 = (int)piVar3;
-      param_2 = piVar3;
+  /* Thread the block array onto the pool free list (each block stores the next pointer). */
+  if (blocks != (int_u *)0x0) {
+    old_head = *pool;
+    *(short_u *)(pool + 1) = (short)count + *(short_u *)(pool + 1);
+    *pool = (int)blocks;
+    idx = 0;
+    while (more = idx < count + -1, idx = idx + 1, more) {
+      p_next_block = (int_u *)((int)blocks + (uint)*(ushort *)((int)pool + 6));
+      *blocks = (int)p_next_block;
+      blocks = p_next_block;
     }
-    *param_2 = iVar4;
+    *blocks = old_head;
   }
   return;
 }

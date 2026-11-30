@@ -1,23 +1,28 @@
-/* 00444648 FUN_00444648 */
+/* 00444648 autotest_observable_check (was FUN_00444648) */
 
-bool FUN_00444648(int_u *param_1)
+#define k_autotest_obs_name_len 0x1f /* observable name length bound */
+#define k_autotest_obs_value_len 0x100 /* observable value length bound */
+#define k_autotest_type_unset (-1) /* type byte meaning "unset" */
+bool autotest_observable_check(int_u *obs) __asm__("FUN_00444648");
+bool autotest_observable_check(int_u *obs)
 
 {
-  size_t sVar1;
-  bool bVar2;
+  size_t name_len;
+  bool valid;
   
-  if ((*param_1 == 0) || ((char *)param_1[2] == (char *)0x0)) {
-    bVar2 = false;
+  /* An observable is valid when name/value are non-null, short enough, and typed. */
+  if ((*obs == 0) || ((char *)obs[2] == (char *)0x0)) {
+    valid = false;
   }
   else {
-    bVar2 = false;
-    sVar1 = strlen((char *)param_1[2]);
-    if (((sVar1 < 0x1f) && ((char *)param_1[1] != (char *)0x0)) &&
-       (sVar1 = strlen((char *)param_1[1]), sVar1 < 0x100)) {
-      bVar2 = *(char *)(param_1 + 3) != -1;
+    valid = false;
+    name_len = strlen((char *)obs[2]);
+    if (((name_len < k_autotest_obs_name_len) && ((char *)obs[1] != (char *)0x0)) &&
+       (name_len = strlen((char *)obs[1]), name_len < k_autotest_obs_value_len)) {
+      valid = *(char *)(obs + 3) != k_autotest_type_unset;
     }
   }
-  return bVar2;
+  return valid;
 }
 
 

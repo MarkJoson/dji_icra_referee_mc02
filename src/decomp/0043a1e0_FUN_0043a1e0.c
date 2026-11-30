@@ -1,97 +1,98 @@
-/* 0043a1e0 FUN_0043a1e0 */
-
-void FUN_0043a1e0(int param_1,int param_2,int param_3)
+/* 0043a1e0 sw_sha256_transform (was FUN_0043a1e0) */
+/* Renamed: param_1 -> state, param_2 -> data, param_3 -> block_count, puVar1 -> p_w, puVar2 -> p_w_next, puVar3 -> p_sched, iVar4 -> word_off, puVar5 -> p_in ... */
+void sw_sha256_transform(int state,int data,int block_count) __asm__("FUN_0043a1e0");
+void sw_sha256_transform(int state,int data,int block_count)
 
 {
-  undefined1 *puVar1;
-  undefined1 *puVar2;
-  uint *puVar3;
-  int iVar4;
-  undefined1 *puVar5;
-  uint uVar6;
-  undefined4 *puVar7;
-  undefined1 *puVar8;
-  uint uVar9;
-  int iVar10;
-  uint uVar11;
-  int_u *piVar12;
-  uint uVar13;
-  int iVar14;
+  undefined1 *p_w;
+  undefined1 *p_w_next;
+  uint *p_sched;
+  int word_off;
+  undefined1 *p_in;
+  uint b_prev;
+  undefined4 *state_out;
+  undefined1 *p_data;
+  uint f_prev;
+  int round_val;
+  uint c_cur;
+  int_u *state_word_out;
+  uint g_cur;
+  int block_idx;
   unsigned char __pad16[16]; unsigned char __frame[300];
-#define local_140 (*( undefined4 * )( __frame + 0 ))
-#define local_13c (*( uint (*)[15] )( __frame + 4 ))
-#define local_40 (*( uint (*)[9] )( __frame + 256 ))
+#define block_words (*( undefined4 * )( __frame + 0 )) /* was local_140 */
+#define w_schedule (*( uint (*)[15] )( __frame + 4 )) /* was local_13c */
+#define work_vars (*( uint (*)[9] )( __frame + 256 )) /* was local_40 */
 
-  undefined1 auStack_fd [129];
-  uint auStack_7c [15];
+  undefined1 block_end [129];
+  uint sched_end [15];
 
-  puVar8 = (undefined1 *)(param_2 + 3);
-  for (iVar14 = 0; iVar14 != param_3; iVar14 = iVar14 + 1) {
-    puVar1 = (undefined1 *)((int)&local_140 + 3);
-    puVar5 = puVar8;
+  p_data = (undefined1 *)(data + 3);
+  for (block_idx = 0; block_idx != block_count; block_idx = block_idx + 1) {
+    p_w = (undefined1 *)((int)&block_words + 3);
+    p_in = p_data;
     do {
-      puVar2 = puVar1 + 4;
-      *puVar1 = *puVar5;
-      puVar1[-1] = puVar5[-1];
-      puVar1[-2] = puVar5[-2];
-      puVar1[-3] = puVar5[-3];
-      puVar1 = puVar2;
-      puVar5 = puVar5 + 4;
-    } while (puVar2 != auStack_fd);
-    puVar3 = local_13c;
+      p_w_next = p_w + 4;
+      *p_w = *p_in;
+      p_w[-1] = p_in[-1];
+      p_w[-2] = p_in[-2];
+      p_w[-3] = p_in[-3];
+      p_w = p_w_next;
+      p_in = p_in + 4;
+    } while (p_w_next != block_end);
+    p_sched = w_schedule;
     do {
-      uVar9 = *puVar3;
-      uVar6 = puVar3[0xd];
-      puVar3[0xf] = puVar3[8] + puVar3[-1] +
-                    ((uVar9 >> 0x12 | uVar9 << 0xe) ^ (uVar9 >> 7 | uVar9 << 0x19) ^ uVar9 >> 3) +
-                    ((uVar6 >> 0x13 | uVar6 << 0xd) ^ (uVar6 >> 0x11 | uVar6 << 0xf) ^ uVar6 >> 10);
-      puVar3 = puVar3 + 1;
-    } while (puVar3 != auStack_7c);
-    iVar4 = 0;
+      f_prev = *p_sched;
+      b_prev = p_sched[0xd];
+      p_sched[0xf] = p_sched[8] + p_sched[-1] +
+                    ((f_prev >> 0x12 | f_prev << 0xe) ^ (f_prev >> 7 | f_prev << 0x19) ^ f_prev >> 3) +
+                    ((b_prev >> 0x13 | b_prev << 0xd) ^ (b_prev >> 0x11 | b_prev << 0xf) ^ b_prev >> 10);
+      p_sched = p_sched + 1;
+    } while (p_sched != sched_end);
+    word_off = 0;
     do {
-      puVar7 = (undefined4 *)((int)local_40 + iVar4);
-      iVar10 = param_1 + iVar4;
-      iVar4 = iVar4 + 4;
-      *puVar7 = *(undefined4 *)(iVar10 + 0x88);
-    } while (iVar4 != 0x20);
-    iVar4 = 0;
-    uVar6 = local_40[1];
-    uVar9 = local_40[5];
+      state_out = (undefined4 *)((int)work_vars + word_off);
+      round_val = state + word_off;
+      word_off = word_off + 4;
+      *state_out = *(undefined4 *)(round_val + 0x88);
+    } while (word_off != 0x20);
+    word_off = 0;
+    b_prev = work_vars[1];
+    f_prev = work_vars[5];
     while( true ) {
-      uVar13 = local_40[6];
-      uVar11 = local_40[2];
-      local_40[1] = local_40[0];
-      local_40[5] = local_40[4];
-      iVar10 = *(int_u *)((int)local_13c + iVar4 + -4) + *(int_u *)((int)&DAT_00473da4 + iVar4) +
-               ((local_40[5] >> 0xb | local_40[5] << 0x15) ^
-                (local_40[5] >> 6 | local_40[5] << 0x1a) ^ (local_40[5] >> 0x19 | local_40[5] << 7))
-               + (~local_40[5] & uVar13 ^ uVar9 & local_40[5]) + local_40[7];
-      local_40[4] = local_40[3] + iVar10;
-      iVar4 = iVar4 + 4;
-      local_40[0] = ((uVar11 ^ uVar6) & local_40[1] ^ uVar11 & uVar6) +
-                    ((local_40[1] >> 0xd | local_40[1] << 0x13) ^
-                     (local_40[1] >> 2 | local_40[1] << 0x1e) ^
-                    (local_40[1] >> 0x16 | local_40[1] << 10)) + iVar10;
-      if (iVar4 == 0x100) break;
-      local_40[2] = uVar6;
-      uVar6 = local_40[1];
-      local_40[6] = uVar9;
-      uVar9 = local_40[5];
-      local_40[3] = uVar11;
-      local_40[7] = uVar13;
+      g_cur = work_vars[6];
+      c_cur = work_vars[2];
+      work_vars[1] = work_vars[0];
+      work_vars[5] = work_vars[4];
+      round_val = *(int_u *)((int)w_schedule + word_off + -4) + *(int_u *)((int)&k_sha256_round_constants + word_off) +
+               ((work_vars[5] >> 0xb | work_vars[5] << 0x15) ^
+                (work_vars[5] >> 6 | work_vars[5] << 0x1a) ^ (work_vars[5] >> 0x19 | work_vars[5] << 7))
+               + (~work_vars[5] & g_cur ^ f_prev & work_vars[5]) + work_vars[7];
+      work_vars[4] = work_vars[3] + round_val;
+      word_off = word_off + 4;
+      work_vars[0] = ((c_cur ^ b_prev) & work_vars[1] ^ c_cur & b_prev) +
+                    ((work_vars[1] >> 0xd | work_vars[1] << 0x13) ^
+                     (work_vars[1] >> 2 | work_vars[1] << 0x1e) ^
+                    (work_vars[1] >> 0x16 | work_vars[1] << 10)) + round_val;
+      if (word_off == 0x100) break;
+      work_vars[2] = b_prev;
+      b_prev = work_vars[1];
+      work_vars[6] = f_prev;
+      f_prev = work_vars[5];
+      work_vars[3] = c_cur;
+      work_vars[7] = g_cur;
     }
-    local_40[2] = uVar6;
-    local_40[6] = uVar9;
-    local_40[7] = uVar13;
-    local_40[3] = uVar11;
-    iVar4 = 0;
+    work_vars[2] = b_prev;
+    work_vars[6] = f_prev;
+    work_vars[7] = g_cur;
+    work_vars[3] = c_cur;
+    word_off = 0;
     do {
-      iVar10 = param_1 + iVar4;
-      piVar12 = (int_u *)((int)local_40 + iVar4);
-      iVar4 = iVar4 + 4;
-      *(int_u *)(iVar10 + 0x88) = *(int_u *)(iVar10 + 0x88) + *piVar12;
-    } while (iVar4 != 0x20);
-    puVar8 = puVar8 + 0x40;
+      round_val = state + word_off;
+      state_word_out = (int_u *)((int)work_vars + word_off);
+      word_off = word_off + 4;
+      *(int_u *)(round_val + 0x88) = *(int_u *)(round_val + 0x88) + *state_word_out;
+    } while (word_off != 0x20);
+    p_data = p_data + 0x40;
   }
   return;
 }

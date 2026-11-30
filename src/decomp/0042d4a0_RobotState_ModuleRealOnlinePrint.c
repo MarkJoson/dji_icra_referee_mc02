@@ -3,32 +3,32 @@
 void RobotState_ModuleRealOnlinePrint(void)
 
 {
-  uint extraout_v1;
-  uint extraout_v1_00;
-  char *__format;
-  int iVar1;
-  undefined **ppuVar2;
-  undefined1 auStack_28 [8];
+  uint inuse_bit;
+  uint offline_bit;
+  char *fmt;
+  int module_idx;
+  undefined **p_name;
+  undefined1 offline_mask [8];
   unsigned char __pad16[16]; unsigned char __frame[20];
-#define local_20 (*( undefined4 * )( __frame + 0 ))
-#define local_1c (*( undefined4 * )( __frame + 4 ))
+#define offline_lo (*( undefined4 * )( __frame + 0 ))
+#define offline_hi (*( undefined4 * )( __frame + 4 ))
 
-  ppuVar2 = &PTR_COMM_MODULE_LIGHTIND_0044aba4;
-  iVar1 = 0;
-  RobotState_ModuleGetRealOffline(auStack_28);
+  p_name = &p_comm_module_name_table;
+  module_idx = 0;
+  RobotState_ModuleGetRealOffline(offline_mask);
   do {
-    __lshrdi3(DAT_00491e30,DAT_00491e34,iVar1);
-    if ((extraout_v1 & 1) != 0) {
-      __lshrdi3(local_20,local_1c,iVar1);
-      __format = "%-12s Offline !\r\n";
-      if ((extraout_v1_00 & 1) == 0) {
-        __format = "%-12s Online\r\n";
+    __lshrdi3(g_robot_state_module_inuse_mask_hi,g_robot_state_module_inuse_mask_lo,module_idx);
+    if ((inuse_bit & 1) != 0) {
+      __lshrdi3(offline_lo,offline_hi,module_idx);
+      fmt = "%-12s Offline !\r\n";
+      if ((offline_bit & 1) == 0) {
+        fmt = "%-12s Online\r\n";
       }
-      printf(__format,*ppuVar2);
+      printf(fmt,*p_name);
     }
-    iVar1 = iVar1 + 1;
-    ppuVar2 = ppuVar2 + 1;
-  } while (iVar1 != 0x21);
+    module_idx = module_idx + 1;
+    p_name = p_name + 1;
+  } while (module_idx != 0x21);
   puts("\r");
   return;
 }

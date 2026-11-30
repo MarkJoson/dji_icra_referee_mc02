@@ -1,19 +1,21 @@
 /* 00434b18 atcab_verify_invalidate */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+#define k_atca_verify_mode_invalidate 7 /* invalidate verify mode */
 
-int atcab_verify_invalidate(ushort param_1,int param_2,int param_3,int param_4)
+int atcab_verify_invalidate(ushort key_id,int message,int other_data,int is_verified)
 
 {
-  int iVar1;
+  int status;
   
-  iVar1 = 0xe2;
-  if ((((param_1 < 0x10) && (param_2 != 0)) && (param_3 != 0)) && (param_4 != 0)) {
-    iVar1 = atcab_verify(7,param_1,param_2,0,param_3);
-    *(bool *)param_4 = iVar1 == 0;
-    if (iVar1 == 0xd1) {
-      iVar1 = 0;
+  status = 0xe2;
+  if ((((key_id < 0x10) && (message != 0)) && (other_data != 0)) && (is_verified != 0)) {
+    status = atcab_verify(k_atca_verify_mode_invalidate,key_id,message,0,other_data);
+    *(bool *)is_verified = status == 0;
+    if (status == 0xd1) {
+      status = 0;
     }
   }
-  return iVar1;
+  return status;
 }
 
 

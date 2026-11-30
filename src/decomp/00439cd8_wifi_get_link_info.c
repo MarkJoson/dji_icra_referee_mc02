@@ -1,63 +1,64 @@
 /* 00439cd8 wifi_get_link_info */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-undefined4 wifi_get_link_info(undefined1 *param_1,char param_2)
+undefined4 wifi_get_link_info(undefined1 *link_info,char refresh)
 
 {
-  undefined4 uVar1;
-  int iVar2;
-  char acStack_110 [31];
+  undefined4 status;
+  int cmd_result;
+  char val_buf [31];
   unsigned char __pad16[16]; unsigned char __frame[16];
-#define local_f1 (*( undefined1 * )( __frame + 0 ))
-  char acStack_90 [132];
+#define ssid_end (*( undefined1 * )( __frame + 0 ))
+  char cmd_buf [132];
   
-  memset(acStack_90,0,0x80);
-  memset(acStack_110,0,0x80);
-  uVar1 = 0xffffffff;
-  if (param_1 != (undefined1 *)0x0) {
-    if (param_2 != '\0') {
-      memset(acStack_90,0,0x80);
-      strcpy(acStack_90,"iwinfo > /tmp/wifi.info");
-      fix_system(acStack_90);
+  memset(cmd_buf,0,0x80);
+  memset(val_buf,0,0x80);
+  status = 0xffffffff;
+  if (link_info != (undefined1 *)0x0) {
+    if (refresh != '\0') {
+      memset(cmd_buf,0,0x80);
+      strcpy(cmd_buf,"iwinfo > /tmp/wifi.info");
+      fix_system(cmd_buf);
     }
-    memset(acStack_90,0,0x80);
-    strcpy(acStack_90,
+    memset(cmd_buf,0,0x80);
+    strcpy(cmd_buf,
            "grep -i link /tmp/wifi.info| awk \'{print $6}\' | awk -F \"\\/\" \'{print $1}\' ");
-    iVar2 = get_popen_result(acStack_90,acStack_110,0x80,0);
-    uVar1 = 0xfffffffe;
-    if (0 < iVar2) {
-      iVar2 = atoi(acStack_110);
-      *param_1 = (char)iVar2;
-      memset(acStack_90,0,0x80);
-      strcpy(acStack_90,"grep -i Signal /tmp/wifi.info| awk \'{print $2}\'");
-      iVar2 = get_popen_result(acStack_90,acStack_110,0x80,0);
-      uVar1 = 0xfffffffd;
-      if (0 < iVar2) {
-        iVar2 = atoi(acStack_110);
-        param_1[1] = (char)iVar2;
-        memset(acStack_90,0,0x80);
-        strcpy(acStack_90,
+    cmd_result = get_popen_result(cmd_buf,val_buf,0x80,0);
+    status = 0xfffffffe;
+    if (0 < cmd_result) {
+      cmd_result = atoi(val_buf);
+      *link_info = (char)cmd_result;
+      memset(cmd_buf,0,0x80);
+      strcpy(cmd_buf,"grep -i Signal /tmp/wifi.info| awk \'{print $2}\'");
+      cmd_result = get_popen_result(cmd_buf,val_buf,0x80,0);
+      status = 0xfffffffd;
+      if (0 < cmd_result) {
+        cmd_result = atoi(val_buf);
+        link_info[1] = (char)cmd_result;
+        memset(cmd_buf,0,0x80);
+        strcpy(cmd_buf,
                "grep -i ssid /tmp/wifi.info| sed -e \"s/\\\"//g\" -e \"s/wlan.*SSID: //\" ");
-        iVar2 = get_popen_result(acStack_90,acStack_110,0x80,0);
-        if (0 < iVar2) {
-          local_f1 = 0;
-          memset(param_1 + 4,0,0x20);
-          strcpy(param_1 + 4,acStack_110);
+        cmd_result = get_popen_result(cmd_buf,val_buf,0x80,0);
+        if (0 < cmd_result) {
+          ssid_end = 0;
+          memset(link_info + 4,0,0x20);
+          strcpy(link_info + 4,val_buf);
         }
-        memset(acStack_90,0,0x80);
-        strcpy(acStack_90,"grep -i \"Bit Rate\" /tmp/wifi.info| awk \'{print $3}\' ");
-        iVar2 = get_popen_result(acStack_90,acStack_110,0x80,0);
-        if (iVar2 < 1) {
-          uVar1 = 0xfffffffc;
+        memset(cmd_buf,0,0x80);
+        strcpy(cmd_buf,"grep -i \"Bit Rate\" /tmp/wifi.info| awk \'{print $3}\' ");
+        cmd_result = get_popen_result(cmd_buf,val_buf,0x80,0);
+        if (cmd_result < 1) {
+          status = 0xfffffffc;
         }
         else {
-          iVar2 = atoi(acStack_110);
-          *(short_u *)(param_1 + 2) = (short)iVar2;
-          uVar1 = 0;
+          cmd_result = atoi(val_buf);
+          *(short_u *)(link_info + 2) = (short)cmd_result;
+          status = 0;
         }
       }
     }
   }
-  return uVar1;
+  return status;
 }
 
 

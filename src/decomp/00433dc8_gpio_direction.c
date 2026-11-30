@@ -1,31 +1,33 @@
 /* 00433dc8 gpio_direction */
 
-int gpio_direction(int param_1,int param_2)
+int gpio_direction(int gpio_pin,int direction)
 
 {
-  int __fd;
-  ssize_t sVar1;
-  int iVar2;
-  char acStack_58 [64];
+  int fd;
+  ssize_t write_len;
+  int result;
+  char path_buf [64];
   unsigned char __pad16[16]; unsigned char __frame[22];
-#define local_18 (*( undefined4 * )( __frame + 0 ))
-#define local_14 (*( undefined2 * )( __frame + 4 ))
-#define local_12 (*( undefined1 * )( __frame + 6 ))
+#define dir_str_head (*( undefined4 * )( __frame + 0 ))
+#define dir_str_tail (*( undefined2 * )( __frame + 4 ))
+#define dir_str_pad (*( undefined1 * )( __frame + 6 ))
 
-  local_18 = DAT_0044bbf0;
-  local_14 = DAT_0044bbf4;
-  local_12 = DAT_0044bbf6;
-  snprintf(acStack_58,0x40,"/sys/class/gpio/gpio%d/direction",param_1);
-  __fd = open(acStack_58,1);
-  if (__fd < 0) {
-    iVar2 = -1;
+  /* "in" and "out" are packed after path_buf at offset 0x40: "in" at +0,
+     "out" at +3. */
+  dir_str_head = k_gpio_direction_in_str;
+  dir_str_tail = k_gpio_direction_out_str_tail;
+  dir_str_pad = k_gpio_direction_str_pad;
+  snprintf(path_buf,0x40,"/sys/class/gpio/gpio%d/direction",gpio_pin);
+  fd = open(path_buf,1);
+  if (fd < 0) {
+    result = -1;
   }
   else {
-    sVar1 = write(__fd,acStack_58 + (-(uint)(param_2 != 0) & 3) + 0x40,(param_2 != 0) + 2);
-    iVar2 = sVar1 >> 0x1f;
-    close(__fd);
+    write_len = write(fd,path_buf + (-(uint)(direction != 0) & 3) + 0x40,(direction != 0) + 2);
+    result = write_len >> 0x1f;
+    close(fd);
   }
-  return iVar2;
+  return result;
 }
 
 

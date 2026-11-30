@@ -1,16 +1,16 @@
 /* 004305e4 power_mgr_get_powerbuffer */
 
-undefined4 power_mgr_get_powerbuffer(int param_1)
+undefined4 power_mgr_get_powerbuffer(int channel_id)
 
 {
-  if (param_1 == 1) {
-    return DAT_0049222c;
+  if (channel_id == 1) {
+    return g_power_mgr_power_buffer1;
   }
-  if (param_1 == 0) {
-    return DAT_0049221c;
+  if (channel_id == 0) {
+    return g_power_mgr_power_buffer0;
   }
-  if (param_1 == 2) {
-    return DAT_0049223c;
+  if (channel_id == 2) {
+    return g_power_mgr_power_buffer2;
   }
   return 0;
 }

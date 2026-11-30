@@ -1,60 +1,61 @@
 /* 0043be60 protocol_pack_forward */
+/* Renamed: param_1 -> pack, param_2 -> len, param_3 -> pkt_type, sVar1 -> seq, iVar2 -> rc, iVar3 -> prev, __s -> node, local_28 -> send_obj ... */
 
-int protocol_pack_forward(void *param_1,size_t param_2,char param_3)
+int protocol_pack_forward(void *pack,size_t len,char pkt_type)
 
 {
-  short sVar1;
-  int iVar2;
-  int_u *__s;
-  int iVar3;
-  undefined1 auStack_40 [6];
+  short seq;
+  int rc;
+  int_u *node;
+  int prev;
+  undefined1 desc [6];
   unsigned char __pad16[16]; unsigned char __frame[65557];
-#define local_3a (*( undefined2 * )( __frame + 0 ))
-#define local_38 (*( undefined4 * )( __frame + 2 ))
-#define local_34 (*( uint * )( __frame + 6 ))
-#define local_30 (*( char (*)[8] )( __frame + 10 ))
+#define robot_id (*( undefined2 * )( __frame + 0 )) /* was local_3a */
+#define route_key (*( undefined4 * )( __frame + 2 )) /* was local_38 */
+#define cmd_id (*( uint * )( __frame + 6 )) /* was local_34 */
+#define route_info (*( char (*)[8] )( __frame + 10 )) /* was local_30 */
 
-  int_u *local_28 [2];
+  int_u *send_obj [2];
   
-  protocol_get_pack_desc(param_1,auStack_40);
-  iVar2 = protocol_port_get_send_object_with_callback
-                    ((uint)local_3a << 0x10,local_38,local_34 >> 8 & 0xffff,local_28,local_30);
-  if (local_30[0] != param_3) {
-    if ((local_3a._0_1_ != -1) && (((byte)local_3a & 0x1f) != 0x1f)) {
-      param_3 = '\a';
+  protocol_get_pack_desc(pack,desc);
+  rc = protocol_port_get_send_object_with_callback
+                    ((uint)robot_id << 0x10,route_key,cmd_id >> 8 & 0xffff,send_obj,route_info);
+  if (route_info[0] != pkt_type) {
+    if ((robot_id._0_1_ != -1) && (((byte)robot_id & 0x1f) != 0x1f)) {
+      pkt_type = '\a';
     }
-    if (iVar2 == 0) {
-      __s = (int_u *)protocol_port_zalloc(param_2 + 0x2c);
-      if (__s == (int_u *)0x0) {
-        iVar2 = 0xf;
+    if (rc == 0) {
+      node = (int_u *)protocol_port_zalloc(len + 0x2c);
+      if (node == (int_u *)0x0) {
+        rc = 0xf;
       }
       else {
-        memcpy(__s + 0xb,param_1,param_2);
-        memset(__s,0,0x2c);
-        __s[2] = (int)(__s + 0xb);
-        *(short_u *)(__s + 3) = (short)param_2;
-        *(undefined1 *)(__s + 4) = 1;
-        *(char *)((int)__s + 0x12) = param_3;
-        memcpy((void *)((int)__s + 0x13),local_30,7);
-        pthread_mutex_lock((pthread_mutex_t *)(local_28[0] + 7));
-        sVar1 = *(short_u *)(local_28[0] + 5);
-        *(short_u *)(local_28[0] + 5) = sVar1 + 1;
-        *(short_u *)((int)__s + 0xe) = sVar1;
-        iVar3 = *local_28[0];
-        *(int_u **)(iVar3 + 4) = __s;
-        *__s = iVar3;
-        __s[1] = (int)local_28[0];
-        *local_28[0] = (int)__s;
-        *(char *)((int)local_28[0] + 0x16) = *(char *)((int)local_28[0] + 0x16) + '\x01';
-        pthread_mutex_unlock((pthread_mutex_t *)(local_28[0] + 7));
-        protocol_add_send_node_callback(local_28[0],(uint)local_3a << 0x10);
+        memcpy(node + 0xb,pack,len);
+        memset(node,0,0x2c);
+        node[2] = (int)(node + 0xb);
+        *(short_u *)(node + 3) = (short)len;
+        *(undefined1 *)(node + 4) = 1;
+        *(char *)((int)node + 0x12) = pkt_type;
+        memcpy((void *)((int)node + 0x13),route_info,7);
+        pthread_mutex_lock((pthread_mutex_t *)(send_obj[0] + 7));
+        seq = *(short_u *)(send_obj[0] + 5);
+        *(short_u *)(send_obj[0] + 5) = seq + 1;
+        *(short_u *)((int)node + 0xe) = seq;
+        prev = *send_obj[0];
+        *(int_u **)(prev + 4) = node;
+        *node = prev;
+        node[1] = (int)send_obj[0];
+        *send_obj[0] = (int)node;
+        *(char *)((int)send_obj[0] + 0x16) = *(char *)((int)send_obj[0] + 0x16) + '\x01';
+        pthread_mutex_unlock((pthread_mutex_t *)(send_obj[0] + 7));
+        protocol_add_send_node_callback(send_obj[0],(uint)robot_id << 0x10);
       }
     }
     else {
-      iVar2 = 0x17;
+      rc = 0x17;
     }
   }
-  return iVar2;
+  return rc;
 }
 
 

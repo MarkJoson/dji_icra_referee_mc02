@@ -1,62 +1,63 @@
 /* 00437770 atcah_include_data */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-void atcah_include_data(int_u *param_1)
+void atcah_include_data(int_u *include_params)
 
 {
-  int iVar1;
-  undefined1 *puVar2;
-  void *__s;
+  int pos;
+  undefined1 *data_ptr;
+  void *dest_ptr;
   
-  __s = (void *)*param_1;
-  if ((*(byte *)(param_1 + 3) & 0x10) == 0) {
-    if ((*(byte *)(param_1 + 3) & 0x20) == 0) {
-      memset(__s,0,8);
+  dest_ptr = (void *)*include_params;
+  if ((*(byte *)(include_params + 3) & 0x10) == 0) {
+    if ((*(byte *)(include_params + 3) & 0x20) == 0) {
+      memset(dest_ptr,0,8);
     }
     else {
-      memcpy(__s,(void *)param_1[1],8);
+      memcpy(dest_ptr,(void *)include_params[1],8);
     }
-    iVar1 = *param_1;
-    *param_1 = iVar1 + 8;
-    *(undefined1 *)(iVar1 + 8) = 0;
-    *(undefined1 *)(iVar1 + 9) = 0;
-    *(undefined1 *)(iVar1 + 10) = 0;
-    iVar1 = *param_1 + 3;
+    pos = *include_params;
+    *include_params = pos + 8;
+    *(undefined1 *)(pos + 8) = 0;
+    *(undefined1 *)(pos + 9) = 0;
+    *(undefined1 *)(pos + 10) = 0;
+    pos = *include_params + 3;
   }
   else {
-    memcpy(__s,(void *)param_1[1],0xb);
-    iVar1 = *param_1 + 0xb;
+    memcpy(dest_ptr,(void *)include_params[1],0xb);
+    pos = *include_params + 0xb;
   }
-  *param_1 = iVar1;
-  puVar2 = (undefined1 *)*param_1;
-  *param_1 = (int)(puVar2 + 1);
-  *puVar2 = *(undefined1 *)(param_1[2] + 8);
-  puVar2 = (undefined1 *)*param_1;
-  if ((*(byte *)(param_1 + 3) & 0x40) == 0) {
-    *puVar2 = 0;
-    puVar2[1] = 0;
-    puVar2[2] = 0;
-    puVar2[3] = 0;
-  }
-  else {
-    memcpy(puVar2,(void *)(param_1[2] + 4),4);
-  }
-  iVar1 = *param_1;
-  *param_1 = iVar1 + 5;
-  *(undefined1 *)(iVar1 + 4) = *(undefined1 *)param_1[2];
-  puVar2 = (undefined1 *)*param_1;
-  *param_1 = (int)(puVar2 + 1);
-  *puVar2 = *(undefined1 *)(param_1[2] + 1);
-  puVar2 = (undefined1 *)*param_1;
-  if ((*(byte *)(param_1 + 3) & 0x40) == 0) {
-    *puVar2 = 0;
-    puVar2[1] = 0;
+  *include_params = pos;
+  data_ptr = (undefined1 *)*include_params;
+  *include_params = (int)(data_ptr + 1);
+  *data_ptr = *(undefined1 *)(include_params[2] + 8);
+  data_ptr = (undefined1 *)*include_params;
+  if ((*(byte *)(include_params + 3) & 0x40) == 0) {
+    *data_ptr = 0;
+    data_ptr[1] = 0;
+    data_ptr[2] = 0;
+    data_ptr[3] = 0;
   }
   else {
-    iVar1 = param_1[2];
-    *puVar2 = *(undefined1 *)(iVar1 + 2);
-    puVar2[1] = *(undefined1 *)(iVar1 + 3);
+    memcpy(data_ptr,(void *)(include_params[2] + 4),4);
   }
-  *param_1 = *param_1 + 2;
+  pos = *include_params;
+  *include_params = pos + 5;
+  *(undefined1 *)(pos + 4) = *(undefined1 *)include_params[2];
+  data_ptr = (undefined1 *)*include_params;
+  *include_params = (int)(data_ptr + 1);
+  *data_ptr = *(undefined1 *)(include_params[2] + 1);
+  data_ptr = (undefined1 *)*include_params;
+  if ((*(byte *)(include_params + 3) & 0x40) == 0) {
+    *data_ptr = 0;
+    data_ptr[1] = 0;
+  }
+  else {
+    pos = include_params[2];
+    *data_ptr = *(undefined1 *)(pos + 2);
+    data_ptr[1] = *(undefined1 *)(pos + 3);
+  }
+  *include_params = *include_params + 2;
   return;
 }
 

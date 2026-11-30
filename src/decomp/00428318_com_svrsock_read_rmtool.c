@@ -1,15 +1,15 @@
 /* 00428318 com_svrsock_read_rmtool */
 
-void com_svrsock_read_rmtool(undefined4 param_1,undefined4 param_2)
+void com_svrsock_read_rmtool(undefined4 buf,undefined4 len)
 
 {
-  int iVar1;
+  int ssid_type;
   
-  iVar1 = WIFI_GetCurConnSsidType();
-  if (iVar1 == 0) {
+  ssid_type = WIFI_GetCurConnSsidType();
+  if (ssid_type == 0) {
     return;
   }
-  svrsock_receive_rmtool(param_1,param_2);
+  svrsock_receive_rmtool(buf,len);
   return;
 }
 

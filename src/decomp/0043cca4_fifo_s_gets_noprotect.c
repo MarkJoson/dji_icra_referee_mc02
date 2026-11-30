@@ -1,13 +1,14 @@
 /* 0043cca4 fifo_s_gets_noprotect */
+/* Renamed: param_1 -> p_fifo, param_2 -> p_dst, param_3 -> len, __n -> n, pvVar1 -> p_src, __n_00 -> wrap_len */
 
-size_t fifo_s_gets_noprotect(int_u *param_1,void *param_2,size_t param_3)
+size_t fifo_s_gets_noprotect(int_u *p_fifo,void *p_dst,size_t len)
 
 {
-  size_t __n;
-  void *pvVar1;
-  size_t __n_00;
+  size_t n;
+  void *p_src;
+  size_t wrap_len;
   
-  if (param_1 == (int_u *)0x0) {
+  if (p_fifo == (int_u *)0x0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x1b0);
@@ -15,35 +16,35 @@ size_t fifo_s_gets_noprotect(int_u *param_1,void *param_2,size_t param_3)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  if (param_2 == (void *)0x0) {
-    __n = 0xffffffff;
+  if (p_dst == (void *)0x0) {
+    n = 0xffffffff;
   }
   else {
-    __n = param_1[3];
-    if (__n != 0) {
-      if ((uint)param_1[1] < (uint)param_1[4]) {
-        param_1[4] = *param_1;
+    n = p_fifo[3];
+    if (n != 0) {
+      if ((uint)p_fifo[1] < (uint)p_fifo[4]) {
+        p_fifo[4] = *p_fifo;
       }
-      if ((int)__n < (int)param_3) {
-        param_3 = __n;
+      if ((int)n < (int)len) {
+        len = n;
       }
-      __n = param_3;
-      pvVar1 = (void *)param_1[4];
-      __n_00 = (param_1[1] - (int)pvVar1) + 1;
-      if ((int)__n_00 < (int)__n) {
-        pvVar1 = memcpy(param_2,pvVar1,__n_00);
-        memcpy((void *)((int)pvVar1 + __n_00),(void *)*param_1,__n - __n_00);
-        param_1[4] = *param_1 + (__n - __n_00);
+      n = len;
+      p_src = (void *)p_fifo[4];
+      wrap_len = (p_fifo[1] - (int)p_src) + 1;
+      if ((int)wrap_len < (int)n) {
+        p_src = memcpy(p_dst,p_src,wrap_len);
+        memcpy((void *)((int)p_src + wrap_len),(void *)*p_fifo,n - wrap_len);
+        p_fifo[4] = *p_fifo + (n - wrap_len);
       }
       else {
-        memcpy(param_2,pvVar1,__n);
-        param_1[4] = param_1[4] + __n;
+        memcpy(p_dst,p_src,n);
+        p_fifo[4] = p_fifo[4] + n;
       }
-      param_1[2] = param_1[2] + __n;
-      param_1[3] = param_1[3] - __n;
+      p_fifo[2] = p_fifo[2] + n;
+      p_fifo[3] = p_fifo[3] - n;
     }
   }
-  return __n;
+  return n;
 }
 
 

@@ -1,31 +1,32 @@
 /* 0042ce28 RobotState_ModuleOfflineCntDec */
 
-void RobotState_ModuleOfflineCntDec(code *param_1)
+void RobotState_ModuleOfflineCntDec(code *offline_cb)
 
 {
-  ushort uVar1;
-  int iVar2;
-  ushort *puVar3;
+  /* wave 2: offline_cb is invoked when a counter drops to zero; p_cnt_entry scans the table. */
+  ushort cnt;
+  int module_idx;
+  ushort *p_cnt_entry;
   
-  puVar3 = &DAT_00491d60;
-  iVar2 = 0;
+  p_cnt_entry = &g_robot_state_module_offline_cnt_tab;
+  module_idx = 0;
   do {
-    uVar1 = *puVar3;
-    if (uVar1 < 2) {
-      if (uVar1 != 0) {
-        *puVar3 = 0;
-        RobotState_ModuleOnlineDec(iVar2);
-        if (param_1 != (code *)0x0) {
-          (*param_1)(iVar2);
+    cnt = *p_cnt_entry;
+    if (cnt < 2) {
+      if (cnt != 0) {
+        *p_cnt_entry = 0;
+        RobotState_ModuleOnlineDec(module_idx);
+        if (offline_cb != (code *)0x0) {
+          (*offline_cb)(module_idx);
         }
       }
     }
     else {
-      *puVar3 = uVar1 - 1;
+      *p_cnt_entry = cnt - 1;
     }
-    iVar2 = iVar2 + 1;
-    puVar3 = puVar3 + 1;
-  } while (iVar2 != 0x21);
+    module_idx = module_idx + 1;
+    p_cnt_entry = p_cnt_entry + 1;
+  } while (module_idx != 0x21);
   return;
 }
 

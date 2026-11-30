@@ -1,22 +1,24 @@
 /* 0043a7ac verify_crc8 */
+/* Renamed: param_1 -> data, param_2 -> len, uVar1 -> crc, bVar2 -> ok */
+#define k_crc8_init 0x77
 
-bool verify_crc8(int param_1,uint param_2)
+bool verify_crc8(int data,uint len)
 
 {
-  uint uVar1;
-  bool bVar2;
+  uint crc;
+  bool ok;
   
-  if (param_1 == 0) {
-    bVar2 = false;
+  if (data == 0) {
+    ok = false;
   }
   else {
-    bVar2 = false;
-    if (2 < param_2) {
-      uVar1 = get_crc8(param_1,param_2 - 1,0x77);
-      bVar2 = *(byte *)(param_1 + (param_2 - 1)) == uVar1;
+    ok = false;
+    if (2 < len) {
+      crc = get_crc8(data,len - 1,k_crc8_init);
+      ok = *(byte *)(data + (len - 1)) == crc;
     }
   }
-  return bVar2;
+  return ok;
 }
 
 

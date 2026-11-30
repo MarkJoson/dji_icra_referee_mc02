@@ -3,7 +3,7 @@
 void camera_update_channel(void)
 
 {
-  DAT_004921ed = FUN_0042f320();
+  g_camera_setted_channel = camera_get_vtm_channel();
   return;
 }
 

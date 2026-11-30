@@ -1,9 +1,9 @@
 /* 0042d7ec GameState_SetAliveState */
 
-void GameState_SetAliveState(undefined2 param_1)
+void GameState_SetAliveState(undefined2 alive_state)
 
 {
-  DAT_00491e08 = param_1;
+  g_game_state_alive_state = alive_state;
   return;
 }
 

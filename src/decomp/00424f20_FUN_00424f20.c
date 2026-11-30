@@ -1,24 +1,26 @@
-/* 00424f20 FUN_00424f20 */
+/* 00424f20 light_manager_blink_ir_recv_ch0 (was FUN_00424f20) */
+/* color_word: active or dark color sent to channel 0 */
 
-void FUN_00424f20(void)
+void light_manager_blink_ir_recv_ch0(void) __asm__("FUN_00424f20");
+void light_manager_blink_ir_recv_ch0(void)
 
 {
-  int iVar1;
+  int color_word;
   
-  if ((DAT_0049162c & 1) == 0) {
-    FUN_00422af4(1);
-    iVar1 = DAT_004913c4;
+  if ((g_light_fx_tick_main & 1) == 0) {
+    light_manager_send_reset_cmd_0x1162(1);
+    color_word = g_light_active_color;
   }
   else {
-    iVar1 = ((uint)DAT_004498d6 | (uint)DAT_004498d5 << 8 | (uint)LIGHT_DARK << 0x10) << 8;
+    color_word = ((uint)DAT_004498d6 | (uint)DAT_004498d5 << 8 | (uint)LIGHT_DARK << 0x10) << 8;
   }
-  FUN_00423904(1,iVar1);
-  if (1 < DAT_0049162c) {
-    DAT_00489868 = DAT_00489868 & 0xfeffffff;
+  light_manager_send_solid_cmd_0x1154(1,color_word);
+  if (1 < g_light_fx_tick_main) {
+    g_light_effect_mask = g_light_effect_mask & 0xfeffffff;
   }
-  DAT_0049162c = DAT_0049162c + 1;
-  if (DAT_0049162c == -1) {
-    DAT_0049162c = 1;
+  g_light_fx_tick_main = g_light_fx_tick_main + 1;
+  if (g_light_fx_tick_main == -1) {
+    g_light_fx_tick_main = 1;
   }
   return;
 }

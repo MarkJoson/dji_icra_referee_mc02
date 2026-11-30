@@ -3,7 +3,7 @@
 void camera_offline_process(void)
 
 {
-  DAT_004921e8 = 0;
+  g_camera_state = 0;
   return;
 }
 

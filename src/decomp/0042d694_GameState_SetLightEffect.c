@@ -1,9 +1,9 @@
 /* 0042d694 GameState_SetLightEffect */
 
-void GameState_SetLightEffect(undefined4 param_1)
+void GameState_SetLightEffect(undefined4 light_effect)
 
 {
-  DAT_00491ddc = param_1;
+  g_game_state_light_effect = light_effect;
   return;
 }
 

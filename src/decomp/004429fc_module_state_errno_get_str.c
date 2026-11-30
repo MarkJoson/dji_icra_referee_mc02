@@ -1,13 +1,17 @@
 /* 004429fc module_state_errno_get_str */
 
-undefined * module_state_errno_get_str(uint param_1)
+#define k_mse_code_mask 0xff /* errno code is a single byte */
+#define k_mse_entry_stride 0x41 /* code byte + 64-byte name per entry */
+
+undefined * module_state_errno_get_str(uint errno_code)
 
 {
-  if (DAT_0048a570 == -1) {
+  /* Lazily load the errno table; return the 65-byte name record for a code. */
+  if (g_module_state_errno_loaded == -1) {
     module_state_errno_init();
     return (undefined *)0x0;
   }
-  return &DAT_01893761 + (param_1 & 0xff) * 0x41;
+  return &g_module_state_errno_str_tab + (errno_code & k_mse_code_mask) * k_mse_entry_stride;
 }
 
 

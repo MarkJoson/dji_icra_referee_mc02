@@ -1,9 +1,9 @@
 /* 0042a6e8 set_forword_mode */
 
-void set_forword_mode(byte param_1)
+void set_forword_mode(byte mode)
 
 {
-  DAT_004918b0 = param_1 & -(param_1 < 3);
+  g_com_forword_mode = mode & -(mode < 3);
   return;
 }
 

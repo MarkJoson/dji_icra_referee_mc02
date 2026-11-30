@@ -1,29 +1,30 @@
 /* 0043e2f4 pro_cmd_unreg */
+/* Renamed: param_1 -> cmd_id, iVar1 -> index, iVar3 -> byte_off, psVar2 -> slot */
 
-undefined4 pro_cmd_unreg(short param_1)
+undefined4 pro_cmd_unreg(short cmd_id)
 
 {
-  int iVar1;
-  short_u *psVar2;
-  int iVar3;
+  int index;
+  short_u *slot;
+  int byte_off;
   
-  iVar1 = 0;
-  iVar3 = 0;
+  index = 0;
+  byte_off = 0;
   do {
-    iVar1 = iVar1 + 1;
-    if (*(short_u *)((int)&DAT_01892ff0 + iVar3) == param_1) {
-      *(short_u *)((int)&DAT_01892ff0 + iVar3) = 0;
-      for (psVar2 = &DAT_01892ff0 + iVar1 * 4; psVar2 != (short_u *)&malloc_faild_count;
-          psVar2 = psVar2 + 4) {
-        if (*psVar2 != 0) {
-          psVar2[-4] = *psVar2;
-          *(undefined4 *)(psVar2 + -2) = *(undefined4 *)(psVar2 + 2);
+    index = index + 1;
+    if (*(short_u *)((int)&g_pro_cmd_cmd_tab + byte_off) == cmd_id) {
+      *(short_u *)((int)&g_pro_cmd_cmd_tab + byte_off) = 0;
+      for (slot = &g_pro_cmd_cmd_tab + index * 4; slot != (short_u *)&malloc_faild_count;
+          slot = slot + 4) {
+        if (*slot != 0) {
+          slot[-4] = *slot;
+          *(undefined4 *)(slot + -2) = *(undefined4 *)(slot + 2);
         }
       }
       return 0;
     }
-    iVar3 = iVar1 * 8;
-  } while (iVar1 != 0x48);
+    byte_off = index * 8;
+  } while (index != 0x48);
   return 0xffffffff;
 }
 

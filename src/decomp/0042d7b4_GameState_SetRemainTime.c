@@ -1,9 +1,9 @@
 /* 0042d7b4 GameState_SetRemainTime */
 
-void GameState_SetRemainTime(undefined2 param_1)
+void GameState_SetRemainTime(undefined2 remain_time)
 
 {
-  DAT_00491dd4 = param_1;
+  g_game_state_remain_time = remain_time;
   return;
 }
 

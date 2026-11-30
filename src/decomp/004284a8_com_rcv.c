@@ -1,95 +1,99 @@
 /* 004284a8 com_rcv */
+#define k_fdset_bytes 0x80
+#define k_com_rx_chunk 0x1000
 
 void com_rcv(void)
 
-{ extern void dbgv(const char*,unsigned); static int fdshown;
+{ extern void dbgv(const char*,unsigned); static int s_fds_logged;
 
-  int iVar1;
-  uint *puVar2;
-  undefined4 uVar3;
-  uint uVar4;
-  undefined4 *puVar5;
-  uint uVar6;
-  undefined1 auStack_10a8 [4096];
+  int work_i;
+  uint *p_fd_slot;
+  undefined4 rx_len;
+  uint fd;
+  undefined4 *p_fdset_word;
+  uint max_fd;
+  undefined1 rx_buf [4096];
   unsigned char __pad16[16]; unsigned char __frame[3579];
-#define local_a8 (*( fd_set * )( __frame + 0 ))
-#define local_26 (*( short_u * )( __frame + 130 ))
-#define local_18 (*( undefined4 * )( __frame + 144 ))
-  undefined1 auStack_28 [2];
+/* fd_set watched by select(); peer_port is the svrsock peer port
+   and meta_lo/meta_hi are the 8-byte protocol receive metadata. */
+#define select_fdset (*( fd_set * )( __frame + 0 ))
+#define peer_port (*( short_u * )( __frame + 130 ))
+#define meta_lo (*( undefined4 * )( __frame + 144 ))
+  undefined1 peer_addr [2];
 
-  uint uStack_14;
+  uint meta_hi;
   
-  if (((DAT_004916c8 != '\0') && (iVar1 = com_usb_deinit(), iVar1 == 0)) &&
-     (iVar1 = com_usb_init(), iVar1 != -1)) {
-    DAT_004916c8 = '\0';
+  if (((g_com_usb_reset_pending != '\0') && (work_i = com_usb_deinit(), work_i == 0)) &&
+     (work_i = com_usb_init(), work_i != -1)) {
+    g_com_usb_reset_pending = '\0';
   }
-  if(!fdshown){ fdshown=1; dbgv("fds_80",DAT_00489880); dbgv("fds_84",DAT_00489884); dbgv("fds_88",DAT_00489888); dbgv("fds_8c",DAT_0048988c); dbgv("fds_90",DAT_00489890); }
-  iVar1 = 0;
+  if(!s_fds_logged){ s_fds_logged=1; dbgv("fds_80",g_com_uart1_fd); dbgv("fds_84",g_com_usb_fd); dbgv("fds_88",g_com_svrsock_fd); dbgv("fds_8c",g_com_rmtool_fd); dbgv("fds_90",g_com_ipc_fd); }
+  work_i = 0;
   do {
-    puVar5 = (undefined4 *)((int)local_a8.fds_bits + iVar1);
-    iVar1 = iVar1 + 4;
-    *puVar5 = 0;
-  } while (iVar1 != 0x80);
-  puVar2 = &DAT_00489880;
-  uVar6 = 0;
+    p_fdset_word = (undefined4 *)((int)select_fdset.fds_bits + work_i);
+    work_i = work_i + 4;
+    *p_fdset_word = 0;
+  } while (work_i != k_fdset_bytes);
+  p_fd_slot = &g_com_uart1_fd;
+  max_fd = 0;
   do {
-    uVar4 = *puVar2;
-    if ((-1 < (int)uVar4) &&
-       (local_a8.fds_bits[uVar4 >> 5] = local_a8.fds_bits[uVar4 >> 5] | 1 << (uVar4 & 0x1f),
-       (int)uVar6 < (int)uVar4)) {
-      uVar6 = uVar4;
+    fd = *p_fd_slot;
+    if ((-1 < (int)fd) &&
+       (select_fdset.fds_bits[fd >> 5] = select_fdset.fds_bits[fd >> 5] | 1 << (fd & 0x1f),
+       (int)max_fd < (int)fd)) {
+      max_fd = fd;
     }
-    puVar2 = puVar2 + 1;
-  } while (puVar2 != (uint *)((uchar_u *)&DAT_00489890 + 4));
-  iVar1 = select(uVar6 + 1,&local_a8,(fd_set *)0x0,(fd_set *)0x0,(timeval *)0x0);
-  if (iVar1 == -1) {
+    p_fd_slot = p_fd_slot + 1;
+  } while (p_fd_slot != (uint *)((uchar_u *)&g_com_ipc_fd + 4));
+  work_i = select(max_fd + 1,&select_fdset,(fd_set *)0x0,(fd_set *)0x0,(timeval *)0x0);
+  if (work_i == -1) {
     err_ret("com read select error");
   }
-  if (0 < (int)DAT_00489884) {
-    if ((local_a8.fds_bits[DAT_00489884 >> 5] >> (DAT_00489884 & 0x1f) & 1U) != 0) {
-      local_18 = 0x1ffffff;
-      uStack_14 = CONCAT13(0xff,uStack_14._1_3_);
-      uStack_14 = uStack_14 | 0xffff00;
-      local_a8.fds_bits[DAT_00489884 >> 5] =
-           ~(1 << (DAT_00489884 & 0x1f)) & local_a8.fds_bits[DAT_00489884 >> 5];
-      uVar3 = com_usb_read(auStack_10a8,0x1000);
-      protocol_user_rcv_data(auStack_10a8,uVar3,local_18,uStack_14);
+  if (0 < (int)g_com_usb_fd) {
+    if ((select_fdset.fds_bits[g_com_usb_fd >> 5] >> (g_com_usb_fd & 0x1f) & 1U) != 0) {
+      meta_lo = 0x1ffffff;
+      meta_hi = CONCAT13(0xff,meta_hi._1_3_);
+      meta_hi = meta_hi | 0xffff00;
+      select_fdset.fds_bits[g_com_usb_fd >> 5] =
+           ~(1 << (g_com_usb_fd & 0x1f)) & select_fdset.fds_bits[g_com_usb_fd >> 5];
+      rx_len = com_usb_read(rx_buf,k_com_rx_chunk);
+      protocol_user_rcv_data(rx_buf,rx_len,meta_lo,meta_hi);
     }
   }
-  if (0 < (int)DAT_00489880) {
-    if ((local_a8.fds_bits[DAT_00489880 >> 5] >> (DAT_00489880 & 0x1f) & 1U) != 0) {
-      local_18 = 0xffffff;
-      uStack_14 = CONCAT13(0xff,uStack_14._1_3_);
-      uStack_14 = uStack_14 | 0xffff00;
-      local_a8.fds_bits[DAT_00489880 >> 5] =
-           ~(1 << (DAT_00489880 & 0x1f)) & local_a8.fds_bits[DAT_00489880 >> 5];
-      uVar3 = com_uart1_read(auStack_10a8,0x1000);
-      protocol_user_rcv_data(auStack_10a8,uVar3,local_18,uStack_14);
+  if (0 < (int)g_com_uart1_fd) {
+    if ((select_fdset.fds_bits[g_com_uart1_fd >> 5] >> (g_com_uart1_fd & 0x1f) & 1U) != 0) {
+      meta_lo = 0xffffff;
+      meta_hi = CONCAT13(0xff,meta_hi._1_3_);
+      meta_hi = meta_hi | 0xffff00;
+      select_fdset.fds_bits[g_com_uart1_fd >> 5] =
+           ~(1 << (g_com_uart1_fd & 0x1f)) & select_fdset.fds_bits[g_com_uart1_fd >> 5];
+      rx_len = com_uart1_read(rx_buf,k_com_rx_chunk);
+      protocol_user_rcv_data(rx_buf,rx_len,meta_lo,meta_hi);
     }
   }
-  if (0 < (int)DAT_00489888) {
-    if ((local_a8.fds_bits[DAT_00489888 >> 5] >> (DAT_00489888 & 0x1f) & 1U) != 0) {
-      local_18 = 0x2ffffff;
-      uStack_14 = CONCAT13(0xff,uStack_14._1_3_);
-      uStack_14 = uStack_14 | 0xffff00;
-      local_a8.fds_bits[DAT_00489888 >> 5] =
-           ~(1 << (DAT_00489888 & 0x1f)) & local_a8.fds_bits[DAT_00489888 >> 5];
-      uVar3 = com_svrsock_read(auStack_10a8,0x1000,auStack_28);
-      if (local_26 == -0xd69) {
-        local_18 = CONCAT13(6,local_18._1_3_);
+  if (0 < (int)g_com_svrsock_fd) {
+    if ((select_fdset.fds_bits[g_com_svrsock_fd >> 5] >> (g_com_svrsock_fd & 0x1f) & 1U) != 0) {
+      meta_lo = 0x2ffffff;
+      meta_hi = CONCAT13(0xff,meta_hi._1_3_);
+      meta_hi = meta_hi | 0xffff00;
+      select_fdset.fds_bits[g_com_svrsock_fd >> 5] =
+           ~(1 << (g_com_svrsock_fd & 0x1f)) & select_fdset.fds_bits[g_com_svrsock_fd >> 5];
+      rx_len = com_svrsock_read(rx_buf,k_com_rx_chunk,peer_addr);
+      if (peer_port == -0xd69) {
+        meta_lo = CONCAT13(6,meta_lo._1_3_);
       }
-      protocol_user_rcv_data(auStack_10a8,uVar3,local_18,uStack_14);
+      protocol_user_rcv_data(rx_buf,rx_len,meta_lo,meta_hi);
     }
   }
-  if (0 < (int)DAT_0048988c) {
-    if ((local_a8.fds_bits[DAT_0048988c >> 5] >> (DAT_0048988c & 0x1f) & 1U) != 0) {
-      local_18 = 0x3ffffff;
-      uStack_14 = CONCAT13(0xff,uStack_14._1_3_);
-      uStack_14 = uStack_14 | 0xffff00;
-      local_a8.fds_bits[DAT_0048988c >> 5] =
-           ~(1 << (DAT_0048988c & 0x1f)) & local_a8.fds_bits[DAT_0048988c >> 5];
-      uVar3 = com_svrsock_read_rmtool(auStack_10a8,0x1000);
-      protocol_user_rcv_data(auStack_10a8,uVar3,local_18,uStack_14);
+  if (0 < (int)g_com_rmtool_fd) {
+    if ((select_fdset.fds_bits[g_com_rmtool_fd >> 5] >> (g_com_rmtool_fd & 0x1f) & 1U) != 0) {
+      meta_lo = 0x3ffffff;
+      meta_hi = CONCAT13(0xff,meta_hi._1_3_);
+      meta_hi = meta_hi | 0xffff00;
+      select_fdset.fds_bits[g_com_rmtool_fd >> 5] =
+           ~(1 << (g_com_rmtool_fd & 0x1f)) & select_fdset.fds_bits[g_com_rmtool_fd >> 5];
+      rx_len = com_svrsock_read_rmtool(rx_buf,k_com_rx_chunk);
+      protocol_user_rcv_data(rx_buf,rx_len,meta_lo,meta_hi);
     }
   }
   return;

@@ -1,67 +1,69 @@
-/* 0042c5c0 FUN_0042c5c0 */
-
-void FUN_0042c5c0(uint param_1)
+/* 0042c5c0 robot_cfg_load_default (was FUN_0042c5c0) */
+#define k_work_cfg_len 0x145
+void robot_cfg_load_default(uint robot_type) __asm__("FUN_0042c5c0");
+void robot_cfg_load_default(uint robot_type)
 
 {
-  void *pvVar1;
-  undefined4 uVar2;
+  /* wave 2: robot_type selects the default template copied by cfg_dst; entry_idx walks shooter entries. */
+  void *cfg_dst;
+  undefined4 endian_tmp;
   undefined *__src;
-  int iVar3;
-  int iVar4;
+  int entry_idx;
+  int next_idx;
   
-  if (param_1 == 5) {
-    __src = &DAT_0044a64c;
+  if (robot_type == 5) {
+    __src = &k_workcfg_default_type_5;
   }
-  else if (param_1 < 6) {
-    if (param_1 == 2) {
-      __src = &DAT_0044aa24;
+  else if (robot_type < 6) {
+    if (robot_type == 2) {
+      __src = &k_workcfg_default_type_2;
     }
-    else if (param_1 < 3) {
-      if (param_1 != 1) {
+    else if (robot_type < 3) {
+      if (robot_type != 1) {
         return;
       }
-      __src = &DAT_0044a794;
+      __src = &k_workcfg_default_type_1;
     }
-    else if (param_1 == 3) {
-      __src = &DAT_0044a8dc;
+    else if (robot_type == 3) {
+      __src = &k_workcfg_default_type_3;
     }
     else {
-      if (param_1 != 4) {
+      if (robot_type != 4) {
         return;
       }
-      __src = &DAT_0044a504;
+      __src = &k_workcfg_default_type_4;
     }
   }
-  else if (param_1 == 0x42) {
-    __src = &DAT_0044a12c;
+  else if (robot_type == 0x42) {
+    __src = &k_workcfg_default_type_0x42;
   }
-  else if (param_1 < 0x43) {
-    if (param_1 != 0x41) {
+  else if (robot_type < 0x43) {
+    if (robot_type != 0x41) {
       return;
     }
-    __src = &DAT_0044a274;
+    __src = &k_workcfg_default_type_0x41;
   }
-  else if (param_1 == 0x43) {
-    __src = &DAT_00449fe4;
+  else if (robot_type == 0x43) {
+    __src = &k_workcfg_default_type_0x43;
   }
   else {
-    if (param_1 != 0x80) {
+    if (robot_type != 0x80) {
       return;
     }
-    __src = &DAT_0044a3bc;
+    __src = &k_workcfg_default_type_0x80;
   }
-  pvVar1 = memcpy(workCfgTab,__src,0x145);
-  iVar3 = 0;
+  cfg_dst = memcpy(workCfgTab,__src,k_work_cfg_len);
+  entry_idx = 0;
   do {
-    iVar4 = iVar3 + 1;
-    uVar2 = HOST_ENDIAN_FLOAT(*(undefined4 *)((int)pvVar1 + iVar3 * 0xc + 0xcb));
-    *(undefined4 *)((int)pvVar1 + iVar3 * 0xc + 0xcb) = uVar2;
-    uVar2 = HOST_ENDIAN_FLOAT(*(undefined4 *)((int)pvVar1 + iVar3 * 0xc + 0xcf));
-    *(undefined4 *)((int)pvVar1 + iVar3 * 0xc + 0xcf) = uVar2;
-    uVar2 = HOST_ENDIAN_FLOAT(*(undefined4 *)((int)pvVar1 + iVar3 * 0xc + 0xd3));
-    *(undefined4 *)((int)pvVar1 + iVar3 * 0xc + 0xd3) = uVar2;
-    iVar3 = iVar4;
-  } while (iVar4 != 10);
+    next_idx = entry_idx + 1;
+    endian_tmp = HOST_ENDIAN_FLOAT(*(undefined4 *)((int)cfg_dst + entry_idx * 0xc + 0xcb));
+    *(undefined4 *)((int)cfg_dst + entry_idx * 0xc + 0xcb) = endian_tmp;
+    endian_tmp = HOST_ENDIAN_FLOAT(*(undefined4 *)((int)cfg_dst + entry_idx * 0xc + 0xcf));
+    *(undefined4 *)((int)cfg_dst + entry_idx * 0xc + 0xcf) = endian_tmp;
+    endian_tmp = HOST_ENDIAN_FLOAT(*(undefined4 *)((int)cfg_dst + entry_idx * 0xc + 0xd3));
+    *(undefined4 *)((int)cfg_dst + entry_idx * 0xc + 0xd3) = endian_tmp;
+    entry_idx = next_idx;
+  } while (next_idx != 10);
   return;
 }
 

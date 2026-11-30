@@ -1,14 +1,17 @@
 /* 00442860 MemPutBlk */
 
-undefined4 MemPutBlk(undefined4 *param_1,undefined4 *param_2)
+#define k_mempool_err_null 0xffffffff /* -1: null block */
+
+undefined4 MemPutBlk(undefined4 *pool,undefined4 *block)
 
 {
-  if (param_2 == (undefined4 *)0x0) {
-    return 0xffffffff;
+  /* Push a block back onto the pool free list. */
+  if (block == (undefined4 *)0x0) {
+    return k_mempool_err_null;
   }
-  *param_2 = *param_1;
-  *param_1 = param_2;
-  *(short_u *)(param_1 + 1) = *(short_u *)(param_1 + 1) + 1;
+  *block = *pool;
+  *pool = block;
+  *(short_u *)(pool + 1) = *(short_u *)(pool + 1) + 1;
   return 0;
 }
 

@@ -1,12 +1,14 @@
 /* 004374cc atUpdateExtra */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+#define k_atca_updateextra_opcode 0x20 /* UpdateExtra command opcode */
 
-undefined4 atUpdateExtra(int param_1)
+undefined4 atUpdateExtra(int packet)
 
 {
-  *(undefined1 *)(param_1 + 2) = 0x20;
-  *(undefined1 *)(param_1 + 1) = 7;
-  *(undefined2 *)(param_1 + 0x8a) = 4;
-  *(ushort *)(param_1 + 4) = *(ushort *)(param_1 + 4) >> 8 | *(ushort *)(param_1 + 4) << 8;
+  *(undefined1 *)(packet + 2) = k_atca_updateextra_opcode;
+  *(undefined1 *)(packet + 1) = 7;
+  *(undefined2 *)(packet + 0x8a) = 4;
+  *(ushort *)(packet + 4) = *(ushort *)(packet + 4) >> 8 | *(ushort *)(packet + 4) << 8;
   atCalcCrc();
   return 0;
 }

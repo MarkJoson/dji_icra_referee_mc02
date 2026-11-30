@@ -1,11 +1,11 @@
 /* 0042fff8 ntp_set_server_main */
 
-void ntp_set_server_main(int param_1)
+void ntp_set_server_main(int server_addr)
 
 {
-  if (param_1 != DAT_00492208) {
-    DAT_0049220c = 1;
-    DAT_00492208 = param_1;
+  if (server_addr != g_ntp_server_main) {
+    g_ntp_server_changed = 1;
+    g_ntp_server_main = server_addr;
   }
   return;
 }

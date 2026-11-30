@@ -1,41 +1,43 @@
-/* 0042b98c FUN_0042b98c */
-
-void FUN_0042b98c(undefined4 param_1,int param_2)
+/* 0042b98c ui_cmd_0x1800_cb (was FUN_0042b98c) */
+void ui_cmd_0x1800_cb(undefined4 unused_ctx,int event_msg) __asm__("FUN_0042b98c");
+void ui_cmd_0x1800_cb(undefined4 unused_ctx,int event_msg)
 
 {
-  int iVar1;
-  ushort uVar2;
-  undefined1 auStack_20 [24];
+  /* wave 2: port_val is the byte-swapped port checked by ui_port_is_valid. */
+  /* wave 2: stack buffers and split packet fields renamed. */
+  int port_ok;
+  ushort port_val;
+  undefined1 sendcfg_ctx [24];
   
-  if ((ushort)(*(ushort *)(param_2 + 0xf) >> 8 | *(ushort *)(param_2 + 0xf) << 8) == 0x301) {
-    iVar1 = FUN_0042b90c(*(ushort *)(param_2 + 0x13) >> 8 | *(ushort *)(param_2 + 0x13) << 8);
-    if (iVar1 == 0) {
+  if ((ushort)(*(ushort *)(event_msg + 0xf) >> 8 | *(ushort *)(event_msg + 0xf) << 8) == 0x301) {
+    port_ok = ui_port_is_valid(*(ushort *)(event_msg + 0x13) >> 8 | *(ushort *)(event_msg + 0x13) << 8);
+    if (port_ok == 0) {
       return;
     }
-    iVar1 = FUN_0042b90c(*(ushort *)(param_2 + 0x15) >> 8 | *(ushort *)(param_2 + 0x15) << 8);
-    if (iVar1 == 0) {
+    port_ok = ui_port_is_valid(*(ushort *)(event_msg + 0x15) >> 8 | *(ushort *)(event_msg + 0x15) << 8);
+    if (port_ok == 0) {
       return;
     }
-    uVar2 = *(ushort *)(param_2 + 0x11) >> 8 | *(ushort *)(param_2 + 0x11) << 8;
-    if (0x2ff < uVar2) {
+    port_val = *(ushort *)(event_msg + 0x11) >> 8 | *(ushort *)(event_msg + 0x11) << 8;
+    if (0x2ff < port_val) {
       return;
     }
-    if (uVar2 < 0x200) {
-      if (uVar2 < 0x105) {
-        if (uVar2 < 0x100) {
+    if (port_val < 0x200) {
+      if (port_val < 0x105) {
+        if (port_val < 0x100) {
           return;
         }
       }
-      else if (uVar2 != 0x110) {
+      else if (port_val != 0x110) {
         return;
       }
     }
   }
-  protocol_sendcfg_receiver(auStack_20,0x80,0,0);
-  protocol_sendcfg_version(auStack_20,1);
-  protocol_sendcfg_attr(auStack_20,1,0,0,0);
-  protocol_send(auStack_20,0x29,param_2 + 0xf,
-                (uint)*(byte *)(param_2 + 2) | (*(byte *)(param_2 + 1) & 0xf) << 8);
+  protocol_sendcfg_receiver(sendcfg_ctx,0x80,0,0);
+  protocol_sendcfg_version(sendcfg_ctx,1);
+  protocol_sendcfg_attr(sendcfg_ctx,1,0,0,0);
+  protocol_send(sendcfg_ctx,0x29,event_msg + 0xf,
+                (uint)*(byte *)(event_msg + 2) | (*(byte *)(event_msg + 1) & 0xf) << 8);
   return;
 }
 

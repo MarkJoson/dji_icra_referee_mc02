@@ -1,44 +1,45 @@
-/* 004444b0 FUN_004444b0 */
-
-undefined4 FUN_004444b0(undefined1 *param_1,undefined1 *param_2,undefined4 param_3)
+/* 004444b0 autotest_value_copy (was FUN_004444b0) */
+undefined4 autotest_value_copy(undefined1 *dst,undefined1 *src,undefined4 type_id) __asm__("FUN_004444b0");
+undefined4 autotest_value_copy(undefined1 *dst,undefined1 *src,undefined4 type_id)
 
 {
-  undefined4 uVar1;
+  undefined4 copied_len;
   
-  if ((param_1 == (undefined1 *)0x0) || (param_2 == (undefined1 *)0x0)) {
+  /* Copy an observable value whose width depends on the type id; return the width. */
+  if ((dst == (undefined1 *)0x0) || (src == (undefined1 *)0x0)) {
 switchD_004444e0_default:
-    uVar1 = 0;
+    copied_len = 0;
   }
   else {
-    switch(param_3) {
+    switch(type_id) {
     case 0:
     case 4:
-      *param_1 = *param_2;
-      uVar1 = 1;
+      *dst = *src;
+      copied_len = 1;
       break;
     case 1:
     case 5:
-      *param_1 = *param_2;
-      param_1[1] = param_2[1];
-      uVar1 = 2;
+      *dst = *src;
+      dst[1] = src[1];
+      copied_len = 2;
       break;
     case 2:
     case 6:
     case 8:
-      memcpy(param_1,param_2,4);
-      uVar1 = 4;
+      memcpy(dst,src,4);
+      copied_len = 4;
       break;
     case 3:
     case 7:
     case 9:
-      memcpy(param_1,param_2,8);
-      uVar1 = 8;
+      memcpy(dst,src,8);
+      copied_len = 8;
       break;
     default:
       goto switchD_004444e0_default;
     }
   }
-  return uVar1;
+  return copied_len;
 }
 
 

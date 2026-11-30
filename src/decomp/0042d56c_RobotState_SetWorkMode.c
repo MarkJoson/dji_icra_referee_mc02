@@ -1,13 +1,13 @@
 /* 0042d56c RobotState_SetWorkMode */
 
-void RobotState_SetWorkMode(int param_1)
+void RobotState_SetWorkMode(int work_mode)
 
 {
-  if ((param_1 == 1) && (DAT_00491e10 == '\x02')) {
-    DAT_00491e10 = 3;
+  if ((work_mode == 1) && (g_robot_state_work_mode == '\x02')) {
+    g_robot_state_work_mode = 3;
     return;
   }
-  DAT_00491e10 = (char)param_1;
+  g_robot_state_work_mode = (char)work_mode;
   return;
 }
 

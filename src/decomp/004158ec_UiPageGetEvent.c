@@ -1,9 +1,9 @@
 /* 004158ec UiPageGetEvent */
 
-bool UiPageGetEvent(int param_1,uint param_2)
+bool UiPageGetEvent(int page,uint event_mask) /* page: page object, event_mask: event bits */
 
 {
-  return (param_2 & *(uint *)(param_1 + 8)) != 0;
+  return (event_mask & *(uint *)(page + 8)) != 0;
 }
 
 

@@ -3,7 +3,7 @@
 undefined2 GameState_GetAliveState(void)
 
 {
-  return DAT_00491e08;
+  return g_game_state_alive_state;
 }
 
 

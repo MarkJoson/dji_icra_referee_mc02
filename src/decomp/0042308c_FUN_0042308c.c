@@ -1,44 +1,47 @@
-/* 0042308c FUN_0042308c */
-
+/* 0042308c light_manager_show_lurk_team_ch3 (was FUN_0042308c) */
 /* WARNING: Removing unreachable block (ram,0x004230c4) */
 
-void FUN_0042308c(void)
+/* file-local light constant */
+#define k_light_blink_interval 10 /* effect ticks between lurk color updates */
+
+void light_manager_show_lurk_team_ch3(void) __asm__("FUN_0042308c");
+void light_manager_show_lurk_team_ch3(void)
 
 {
-  ushort uVar1;
-  ushort uVar2;
-  int iVar3;
-  undefined1 auStack_28 [24];
+  ushort color_word_hi_saved;
+  ushort color_word_masked;
+  int robot_color;
+  undefined1 sendcfg_req_buf [24];
   unsigned char __pad16[16]; unsigned char __frame[271];
-#define local_10 (*( undefined4 * )( __frame + 0 ))
-  protocol_sendcfg_receiver(auStack_28,2,7,0x1f);
-  if (DAT_0049165c % 10 != 0) goto LAB_00423138;
-  FUN_004222e4(auStack_28,DAT_004913c4,0);
-  iVar3 = sysparam_get_robotcolor();
-  uVar1 = local_10._2_2_;
-  local_10._2_2_ = local_10._2_2_ & 0xff;
-  uVar2 = local_10._2_2_;
-  local_10 = (uint)local_10._2_2_;
+#define color_word (*( undefined4 * )( __frame + 0 ))
+  protocol_sendcfg_receiver(sendcfg_req_buf,2,7,0x1f);
+  if (g_light_fx_tick_c % k_light_blink_interval != 0) goto LAB_00423138;
+  light_manager_send_color_cmd_0x2b(sendcfg_req_buf,g_light_active_color,0);
+  robot_color = sysparam_get_robotcolor();
+  color_word_hi_saved = color_word._2_2_;
+  color_word._2_2_ = color_word._2_2_ & 0xff;
+  color_word_masked = color_word._2_2_;
+  color_word = (uint)color_word._2_2_;
   if (lurk_state == '\x02') {
-    if (iVar3 == 2) {
+    if (robot_color == 2) {
 LAB_00423110:
-      local_10 = CONCAT13(0xff,(uint3)uVar2);
+      color_word = CONCAT13(0xff,(uint3)color_word_masked);
     }
     else {
 LAB_00423128:
-      local_10._2_2_ = CONCAT11(0xff,(char)uVar1);
-      local_10 = (uint)local_10._2_2_;
+      color_word._2_2_ = CONCAT11(0xff,(char)color_word_hi_saved);
+      color_word = (uint)color_word._2_2_;
     }
   }
   else if (lurk_state == '\0') {
-    if (iVar3 == 2) goto LAB_00423128;
+    if (robot_color == 2) goto LAB_00423128;
     goto LAB_00423110;
   }
-  FUN_004229d0(auStack_28,local_10);
+  light_manager_send_color_cmd_6(sendcfg_req_buf,color_word);
 LAB_00423138:
-  DAT_0049165c = DAT_0049165c + 1;
-  if (DAT_0049165c == -1) {
-    DAT_0049165c = 1;
+  g_light_fx_tick_c = g_light_fx_tick_c + 1;
+  if (g_light_fx_tick_c == -1) {
+    g_light_fx_tick_c = 1;
   }
   return;
 }

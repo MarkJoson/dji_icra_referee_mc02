@@ -1,9 +1,9 @@
 /* 0042d808 GameState_SetBaseInvertedShield */
 
-void GameState_SetBaseInvertedShield(undefined2 param_1)
+void GameState_SetBaseInvertedShield(undefined2 shield_state)
 
 {
-  DAT_00491e0a = param_1;
+  g_game_state_base_inverted_shield = shield_state;
   return;
 }
 

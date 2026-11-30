@@ -1,25 +1,26 @@
 /* 00434f84 atcab_is_locked */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_is_locked(char param_1,int param_2)
+int atcab_is_locked(char zone,int is_locked_out)
 
 {
-  int iVar1;
-  undefined1 auStack_18 [2];
+  int status;
+  undefined1 lock_buf [2];
   unsigned char __pad16[16]; unsigned char __frame[17];
-#define local_16 (*( char * )( __frame + 0 ))
-#define local_15 (*( char * )( __frame + 1 ))
+#define lock_byte0 (*( char * )( __frame + 0 ))
+#define lock_byte1 (*( char * )( __frame + 1 ))
 
-  iVar1 = 0xe2;
-  if ((param_2 != 0) && (iVar1 = FUN_00434d24(0,0,2,5,auStack_18,4), iVar1 == 0)) {
-    if (param_1 == '\0') {
-      local_16 = local_15;
+  status = 0xe2;
+  if ((is_locked_out != 0) && (status = atcab_read_data(0,0,2,5,lock_buf,4), status == 0)) {
+    if (zone == '\0') {
+      lock_byte0 = lock_byte1;
     }
-    else if (param_1 != '\x01') {
+    else if (zone != '\x01') {
       return 0xe2;
     }
-    *(bool *)param_2 = local_16 != 'U';
+    *(bool *)is_locked_out = lock_byte0 != 'U';
   }
-  return iVar1;
+  return status;
 }
 
 

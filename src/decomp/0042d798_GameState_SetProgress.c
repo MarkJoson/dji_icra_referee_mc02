@@ -1,9 +1,9 @@
 /* 0042d798 GameState_SetProgress */
 
-void GameState_SetProgress(undefined1 param_1)
+void GameState_SetProgress(undefined1 progress)
 
 {
-  DAT_00491dd6 = param_1;
+  g_game_state_progress = progress;
   return;
 }
 

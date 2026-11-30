@@ -1,15 +1,15 @@
 /* 00428020 com_uart1_read */
 
-ssize_t com_uart1_read(void *param_1,size_t param_2)
+ssize_t com_uart1_read(void *rx_buf,size_t len)
 
 {
-  ssize_t sVar1;
+  ssize_t read_ret;
   
-  if (DAT_00489880 < 1) {
+  if (g_com_uart1_fd < 1) {
     return -1;
   }
-  sVar1 = read(DAT_00489880,param_1,param_2);
-  return sVar1;
+  read_ret = read(g_com_uart1_fd,rx_buf,len);
+  return read_ret;
 }
 
 

@@ -1,152 +1,160 @@
-/* 0041a664 FUN_0041a664 */
-
+/* 0041a664 ui_page_game_setup_cb (was FUN_0041a664) */
 /* WARNING: Removing unreachable block (ram,0x0041a9a8) */
 
-void FUN_0041a664(int param_1)
+#define k_ui_game_setup_max_lines 10
+#define k_gamestate_max_hp_count 9
+#define k_power_max_count 7
+#define k_shooter_speed17_count 5
+#define k_shooter_speed42_count 5
+#define k_shooter_heat17_count 6
+#define k_shooter_heat42_count 4
+#define k_ui_event_short_enter 4
+void ui_page_game_setup_cb(int page) __asm__("FUN_0041a664");
+void ui_page_game_setup_cb(int page) /* page: game setup page */
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  uint uVar3;
-  int iVar4;
-  undefined4 uVar5;
+  int tmp_i; /* event/table offset/count scratch */
+  undefined4 work_val; /* max hp/scale float */
+  uint frac; /* fractional digit */
+  int item_idx; /* item index */
+  undefined4 value_f; /* table value float */
   char *param0;
-  undefined4 *local_30 [2];
+  undefined4 *cfg_page_buf [2]; /* protocol/dynamic page buffer */
   
   CommonUiRefresh();
-  iVar1 = UiPageGetEvent(param_1,4);
-  if (iVar1 == 0) {
+  tmp_i = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (tmp_i == 0) {
     return;
   }
   oled_clear(0);
-  if (*(byte *)(param_1 + 4) < 2) {
-    uVar2 = GameState_GetMaxHP();
-    GameState_SetCurHP(uVar2);
-    UiTips(param_1,TIPS_RESET_HP_SUCCESS,1000,1);
+  if (*(byte *)(page + 4) < 2) {
+    work_val = GameState_GetMaxHP();
+    GameState_SetCurHP(work_val);
+    UiTips(page,TIPS_RESET_HP_SUCCESS,1000,1);
     goto LAB_0041ab08;
   }
-  UiPageDynamicInit(local_30,10,0);
-  if (local_30[0] == (undefined4 *)0x0) {
+  UiPageDynamicInit(cfg_page_buf,k_ui_game_setup_max_lines,0);
+  if (cfg_page_buf[0] == (undefined4 *)0x0) {
     return;
   }
-  *local_30[0] = *(undefined4 *)(param_1 + (*(byte *)(param_1 + 4) + 3) * 4 + 4);
-  switch(*(char *)(param_1 + 4) + -2) {
+  *cfg_page_buf[0] = *(undefined4 *)(page + (*(byte *)(page + 4) + 3) * 4 + 4);
+  switch(*(char *)(page + 4) + -2) {
   case '\0':
-    local_30[0][0x65] = FUN_0041aed4;
-    iVar4 = 0;
-    iVar1 = 0;
+    cfg_page_buf[0][0x65] = ui_page_max_hp_cb;
+    item_idx = 0;
+    tmp_i = 0;
     do {
-      if (*(int_u *)((int)&DAT_00446a48 + iVar1) < 1) {
-        sprintf((char *)local_30[0][iVar4 + 5],"%s:  Unlimit",LINE_NAME_MAX_HP_PREFIX);
+      if (*(int_u *)((int)&k_gamestate_max_hp_table + tmp_i) < 1) {
+        sprintf((char *)cfg_page_buf[0][item_idx + 5],"%s:  Unlimit",LINE_NAME_MAX_HP_PREFIX);
       }
       else {
-        sprintf((char *)local_30[0][iVar4 + 5],"%s:  %d",LINE_NAME_MAX_HP_PREFIX,
-                *(int_u *)((int)&DAT_00446a48 + iVar1));
+        sprintf((char *)cfg_page_buf[0][item_idx + 5],"%s:  %d",LINE_NAME_MAX_HP_PREFIX,
+                *(int_u *)((int)&k_gamestate_max_hp_table + tmp_i));
       }
-      iVar4 = iVar4 + 1;
-      iVar1 = iVar4 * 4;
-    } while (iVar4 != 9);
-    iVar1 = 9;
+      item_idx = item_idx + 1;
+      tmp_i = item_idx * 4;
+    } while (item_idx != k_gamestate_max_hp_count);
+    tmp_i = k_gamestate_max_hp_count;
     break;
   case '\x01':
-    local_30[0][0x65] = FUN_0041ae0c;
-    iVar4 = 0;
-    iVar1 = 0;
+    cfg_page_buf[0][0x65] = ui_page_max_power_cb;
+    item_idx = 0;
+    tmp_i = 0;
     do {
-      if (*(short_u *)((int)&DAT_00446a38 + iVar1) < 1) {
-        sprintf((char *)local_30[0][iVar4 + 5],"%s:  Unlimit",LINE_NAME_MAX_POWER_PREFIX);
+      if (*(short_u *)((int)&k_power_max_threshold_table + tmp_i) < 1) {
+        sprintf((char *)cfg_page_buf[0][item_idx + 5],"%s:  Unlimit",LINE_NAME_MAX_POWER_PREFIX);
       }
       else {
-        sprintf((char *)local_30[0][iVar4 + 5],"%s:  %d",LINE_NAME_MAX_POWER_PREFIX,
-                (int)*(short_u *)((int)&DAT_00446a38 + iVar1));
+        sprintf((char *)cfg_page_buf[0][item_idx + 5],"%s:  %d",LINE_NAME_MAX_POWER_PREFIX,
+                (int)*(short_u *)((int)&k_power_max_threshold_table + tmp_i));
       }
-      iVar4 = iVar4 + 1;
-      iVar1 = iVar4 * 2;
-    } while (iVar4 != 7);
-    iVar1 = 7;
+      item_idx = item_idx + 1;
+      tmp_i = item_idx * 2;
+    } while (item_idx != k_power_max_count);
+    tmp_i = k_power_max_count;
     break;
   case '\x02':
-    local_30[0][0x65] = FUN_0041ad6c;
-    iVar4 = 0;
-    iVar1 = 0;
+    cfg_page_buf[0][0x65] = ui_page_max_speed_17mm_cb;
+    item_idx = 0;
+    tmp_i = 0;
     do {
-      if (*(short_u *)((int)&DAT_00446a2c + iVar1) < 1) {
-        sprintf((char *)local_30[0][iVar4 + 5],"%s: Unlimit",LINE_NAME_MAX_SPEED0_PREFIX);
+      if (*(short_u *)((int)&k_shooter_max_speed_17mm_table + tmp_i) < 1) {
+        sprintf((char *)cfg_page_buf[0][item_idx + 5],"%s: Unlimit",LINE_NAME_MAX_SPEED0_PREFIX);
       }
       else {
-        sprintf((char *)local_30[0][iVar4 + 5],"%s: %d",LINE_NAME_MAX_SPEED0_PREFIX,
-                (int)*(short_u *)((int)&DAT_00446a2c + iVar1));
+        sprintf((char *)cfg_page_buf[0][item_idx + 5],"%s: %d",LINE_NAME_MAX_SPEED0_PREFIX,
+                (int)*(short_u *)((int)&k_shooter_max_speed_17mm_table + tmp_i));
       }
-      iVar4 = iVar4 + 1;
-      iVar1 = iVar4 * 2;
-    } while (iVar4 != 5);
-    iVar1 = 5;
+      item_idx = item_idx + 1;
+      tmp_i = item_idx * 2;
+    } while (item_idx != k_shooter_speed17_count);
+    tmp_i = k_shooter_speed17_count;
     break;
   case '\x03':
-    local_30[0][0x65] = FUN_0041acd8;
-    uVar2 = DAT_004472d0;
-    iVar4 = 0;
-    iVar1 = 0;
+    cfg_page_buf[0][0x65] = ui_page_max_speed_42mm_cb;
+    work_val = k_common_scale_ten_f;
+    item_idx = 0;
+    tmp_i = 0;
     do {
-      uVar5 = *(undefined4 *)((int)&DAT_00446a18 + iVar1);
-      iVar1 = __lesf2(uVar5,0);
-      if (iVar1 < 1) {
-        sprintf((char *)local_30[0][iVar4 + 5],"%s: Unlimit",LINE_NAME_MAX_SPEED1_PREFIX);
+      value_f = *(undefined4 *)((int)&k_shooter_max_speed_42mm_table + tmp_i);
+      tmp_i = __lesf2(value_f,0);
+      if (tmp_i < 1) {
+        sprintf((char *)cfg_page_buf[0][item_idx + 5],"%s: Unlimit",LINE_NAME_MAX_SPEED1_PREFIX);
       }
       else {
-        param0 = (char *)local_30[0][iVar4 + 5];
-        iVar1 = __fixunssfsi(uVar5);
-        uVar5 = __mulsf3(uVar5,uVar2);
-        uVar3 = __fixunssfsi(uVar5);
-        sprintf(param0,"%s: %d.%d",LINE_NAME_MAX_SPEED1_PREFIX,iVar1,uVar3 % 10);
+        param0 = (char *)cfg_page_buf[0][item_idx + 5];
+        tmp_i = __fixunssfsi(value_f);
+        value_f = __mulsf3(value_f,work_val);
+        frac = __fixunssfsi(value_f);
+        sprintf(param0,"%s: %d.%d",LINE_NAME_MAX_SPEED1_PREFIX,tmp_i,frac % 10);
       }
-      iVar4 = iVar4 + 1;
-      iVar1 = iVar4 * 4;
-    } while (iVar4 != 5);
-    iVar1 = 5;
+      item_idx = item_idx + 1;
+      tmp_i = item_idx * 4;
+    } while (item_idx != k_shooter_speed42_count);
+    tmp_i = k_shooter_speed42_count;
     break;
   case '\x04':
-    local_30[0][0x65] = FUN_0041ac0c;
-    iVar4 = 0;
-    iVar1 = 0;
+    cfg_page_buf[0][0x65] = ui_page_max_heat_17mm_cb;
+    item_idx = 0;
+    tmp_i = 0;
     do {
-      if (*(short_u *)((int)&DAT_00446a0c + iVar1) < 1) {
-        sprintf((char *)local_30[0][iVar4 + 5],"%s: Unlimit",LINE_NAME_MAX_HEAT0_PREFIX);
+      if (*(short_u *)((int)&k_shooter_max_heat_17mm_table + tmp_i) < 1) {
+        sprintf((char *)cfg_page_buf[0][item_idx + 5],"%s: Unlimit",LINE_NAME_MAX_HEAT0_PREFIX);
       }
       else {
-        sprintf((char *)local_30[0][iVar4 + 5],"%s: %d",LINE_NAME_MAX_HEAT0_PREFIX,
-                (int)*(short_u *)((int)&DAT_00446a0c + iVar1));
+        sprintf((char *)cfg_page_buf[0][item_idx + 5],"%s: %d",LINE_NAME_MAX_HEAT0_PREFIX,
+                (int)*(short_u *)((int)&k_shooter_max_heat_17mm_table + tmp_i));
       }
-      iVar4 = iVar4 + 1;
-      iVar1 = iVar4 * 2;
-    } while (iVar4 != 6);
-    iVar1 = 6;
+      item_idx = item_idx + 1;
+      tmp_i = item_idx * 2;
+    } while (item_idx != k_shooter_heat17_count);
+    tmp_i = k_shooter_heat17_count;
     break;
   case '\x05':
-    local_30[0][0x65] = FUN_0041ab40;
-    iVar1 = 0;
-    iVar4 = 0;
+    cfg_page_buf[0][0x65] = ui_page_max_heat_42mm_cb;
+    tmp_i = 0;
+    item_idx = 0;
     do {
-      if (*(short_u *)((int)&DAT_00446a04 + iVar4) < 1) {
-        sprintf((char *)local_30[0][iVar1 + 5],"%s: Unlimit",LINE_NAME_MAX_HEAT1_PREFIX);
+      if (*(short_u *)((int)&k_shooter_max_heat_42mm_table + item_idx) < 1) {
+        sprintf((char *)cfg_page_buf[0][tmp_i + 5],"%s: Unlimit",LINE_NAME_MAX_HEAT1_PREFIX);
       }
       else {
-        sprintf((char *)local_30[0][iVar1 + 5],"%s: %d",LINE_NAME_MAX_HEAT1_PREFIX,
-                (int)*(short_u *)((int)&DAT_00446a04 + iVar4));
+        sprintf((char *)cfg_page_buf[0][tmp_i + 5],"%s: %d",LINE_NAME_MAX_HEAT1_PREFIX,
+                (int)*(short_u *)((int)&k_shooter_max_heat_42mm_table + item_idx));
       }
-      iVar1 = iVar1 + 1;
-      iVar4 = iVar1 * 2;
-    } while (iVar1 != 4);
+      tmp_i = tmp_i + 1;
+      item_idx = tmp_i * 2;
+    } while (tmp_i != k_shooter_heat42_count);
     break;
   default:
     goto switchD_0041a764_default;
   }
-  *(char *)((int)local_30[0] + 5) = (char)iVar1;
-  *(undefined1 *)(local_30[0] + 1) = 1;
+  *(char *)((int)cfg_page_buf[0] + 5) = (char)tmp_i;
+  *(undefined1 *)(cfg_page_buf[0] + 1) = 1;
 switchD_0041a764_default:
-  CommonUiRefresh(local_30[0]);
+  CommonUiRefresh(cfg_page_buf[0]);
 LAB_0041ab08:
-  UiPageCleanEvent(param_1,4);
+  UiPageCleanEvent(page,k_ui_event_short_enter);
   return;
 }
 

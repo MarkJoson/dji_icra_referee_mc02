@@ -1,82 +1,85 @@
 /* 004297f0 dsocket_thread */
+#define k_fdset_word_count 0x20
+#define k_dsocket_rx_chunk 0x200
 
 void dsocket_thread(void)
 
 {
-  undefined4 *puVar1;
-  uint uVar2;
-  ssize_t sVar3;
-  uint uVar4;
-  int iVar5;
-  uint *puVar6;
-  undefined1 auStack_2a8 [512];
+  undefined4 *p_fd_slot;
+  uint fd_work;
+  ssize_t read_len;
+  uint fd;
+  int work_i;
+  uint *p_client_fd;
+  undefined1 rx_buf [512];
   unsigned char __pad16[16]; unsigned char __frame[47];
-#define local_a8 (*( fd_set * )( __frame + 0 ))
-  puVar1 = &DAT_00491744;
+/* fd_set rebuilt each loop over the listen socket and client fds. */
+#define select_fdset (*( fd_set * )( __frame + 0 ))
+  p_fd_slot = &g_dsocket_client_fds;
   do {
-    *puVar1 = 0xffffffff;
-    puVar1 = puVar1 + 1;
-  } while (puVar1 != &DAT_0049176c);
-  DAT_0049176c = serv_listen("/tmp/rm_domain_socket",10);
-  if ((int)DAT_0049176c < 0) {
-    iVar5 = 0;
+    *p_fd_slot = 0xffffffff;
+    p_fd_slot = p_fd_slot + 1;
+  } while (p_fd_slot != &g_dsocket_listen_fd);
+  g_dsocket_listen_fd = serv_listen("/tmp/rm_domain_socket",10);
+  if ((int)g_dsocket_listen_fd < 0) {
+    work_i = 0;
   }
   else {
-    uVar2 = 0;
+    fd_work = 0;
 LAB_00429934:
-    for (; uVar2 < 0x20; uVar2 = uVar2 + 1) {
-      local_a8.fds_bits[uVar2] = 0;
+    for (; fd_work < k_fdset_word_count; fd_work = fd_work + 1) {
+      select_fdset.fds_bits[fd_work] = 0;
     }
-    local_a8.fds_bits[DAT_0049176c >> 5] =
-         local_a8.fds_bits[DAT_0049176c >> 5] | 1 << (DAT_0049176c & 0x1f);
-    puVar6 = (uint *)&DAT_00491744;
-    uVar2 = DAT_0049176c;
+    select_fdset.fds_bits[g_dsocket_listen_fd >> 5] =
+         select_fdset.fds_bits[g_dsocket_listen_fd >> 5] | 1 << (g_dsocket_listen_fd & 0x1f);
+    p_client_fd = (uint *)&g_dsocket_client_fds;
+    fd_work = g_dsocket_listen_fd;
     do {
-      uVar4 = *puVar6;
-      if ((uVar4 != 0xffffffff) &&
-         (local_a8.fds_bits[uVar4 >> 5] = local_a8.fds_bits[uVar4 >> 5] | 1 << (uVar4 & 0x1f),
-         (int)uVar2 < (int)uVar4)) {
-        uVar2 = uVar4;
+      fd = *p_client_fd;
+      if ((fd != 0xffffffff) &&
+         (select_fdset.fds_bits[fd >> 5] = select_fdset.fds_bits[fd >> 5] | 1 << (fd & 0x1f),
+         (int)fd_work < (int)fd)) {
+        fd_work = fd;
       }
-      puVar6 = puVar6 + 1;
-    } while (puVar6 != &DAT_0049176c);
-    iVar5 = select(uVar2 + 1,&local_a8,(fd_set *)0x0,(fd_set *)0x0,(timeval *)0x0);
-    if (iVar5 != -1) {
-      iVar5 = DAT_00491744;
-      if (((local_a8.fds_bits[DAT_0049176c >> 5] >> (DAT_0049176c & 0x1f) & 1U) != 0) &&
-         (iVar5 = serv_accept(DAT_0049176c,auStack_2a8), iVar5 == -1)) {
+      p_client_fd = p_client_fd + 1;
+    } while (p_client_fd != &g_dsocket_listen_fd);
+    work_i = select(fd_work + 1,&select_fdset,(fd_set *)0x0,(fd_set *)0x0,(timeval *)0x0);
+    if (work_i != -1) {
+      work_i = g_dsocket_client_fds;
+      if (((select_fdset.fds_bits[g_dsocket_listen_fd >> 5] >> (g_dsocket_listen_fd & 0x1f) & 1U) != 0) &&
+         (work_i = serv_accept(g_dsocket_listen_fd,rx_buf), work_i == -1)) {
         perror("accept fail, error:%s");
-        iVar5 = DAT_00491744;
+        work_i = g_dsocket_client_fds;
       }
-      DAT_00491744 = iVar5;
-      puVar6 = (uint *)&DAT_00491744;
-      iVar5 = 0;
+      g_dsocket_client_fds = work_i;
+      p_client_fd = (uint *)&g_dsocket_client_fds;
+      work_i = 0;
       do {
-        uVar2 = *puVar6;
-        if ((0 < (int)uVar2) && ((local_a8.fds_bits[uVar2 >> 5] >> (uVar2 & 0x1f) & 1U) != 0)) {
-          while (sVar3 = read(*puVar6,auStack_2a8,0x200), 0 < sVar3) {
-            if (DAT_00491740 != (code *)0x0) {
-              (*DAT_00491740)(auStack_2a8,sVar3);
+        fd_work = *p_client_fd;
+        if ((0 < (int)fd_work) && ((select_fdset.fds_bits[fd_work >> 5] >> (fd_work & 0x1f) & 1U) != 0)) {
+          while (read_len = read(*p_client_fd,rx_buf,k_dsocket_rx_chunk), 0 < read_len) {
+            if (p_dsocket_rcv_handler != (code *)0x0) {
+              (*p_dsocket_rcv_handler)(rx_buf,read_len);
             }
           }
-          if (sVar3 != 0) {
+          if (read_len != 0) {
             perror("receive data failed");
-            close((&DAT_00491744)[iVar5]);
-            uVar2 = 0;
+            close((&g_dsocket_client_fds)[work_i]);
+            fd_work = 0;
             goto LAB_00429934;
           }
         }
-        iVar5 = iVar5 + 1;
-        puVar6 = puVar6 + 1;
-      } while (iVar5 != 10);
-      uVar2 = 0;
+        work_i = work_i + 1;
+        p_client_fd = p_client_fd + 1;
+      } while (work_i != 10);
+      fd_work = 0;
       goto LAB_00429934;
     }
     perror("select error:%s.");
-    iVar5 = -1;
+    work_i = -1;
   }
                     /* WARNING: Subroutine does not return */
-  exit(iVar5);
+  exit(work_i);
 }
 
 

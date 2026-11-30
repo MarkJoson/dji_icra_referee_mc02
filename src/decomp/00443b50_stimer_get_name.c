@@ -1,12 +1,14 @@
 /* 00443b50 stimer_get_name */
 
-undefined4 stimer_get_name(int param_1)
+#define k_stimer_name_off 8 /* timer name pointer offset */
+
+undefined4 stimer_get_name(int timer)
 
 {
-  if (param_1 == 0) {
+  if (timer == 0) {
     return 0;
   }
-  return *(undefined4 *)(param_1 + 8);
+  return *(undefined4 *)(timer + k_stimer_name_off);
 }
 
 

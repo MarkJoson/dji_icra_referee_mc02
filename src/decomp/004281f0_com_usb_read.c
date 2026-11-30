@@ -1,15 +1,15 @@
 /* 004281f0 com_usb_read */
 
-ssize_t com_usb_read(void *param_1,size_t param_2)
+ssize_t com_usb_read(void *rx_buf,size_t len)
 
 {
-  ssize_t sVar1;
+  ssize_t read_ret;
   
-  if (DAT_00489884 < 1) {
+  if (g_com_usb_fd < 1) {
     return -1;
   }
-  sVar1 = read(DAT_00489884,param_1,param_2);
-  return sVar1;
+  read_ret = read(g_com_usb_fd,rx_buf,len);
+  return read_ret;
 }
 
 

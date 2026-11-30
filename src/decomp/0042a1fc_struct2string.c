@@ -1,12 +1,12 @@
 /* 0042a1fc struct2string */
 
-void struct2string(void *param_1,void *param_2,size_t param_3)
+void struct2string(void *dst,void *src,size_t len)
 
 {
-  void *pvVar1;
+  void *copy_ptr;
   
-  pvVar1 = memcpy(param_1,param_2,param_3);
-  *(undefined1 *)((int)pvVar1 + param_3) = 0;
+  copy_ptr = memcpy(dst,src,len);
+  *(undefined1 *)((int)copy_ptr + len) = 0;
   return;
 }
 

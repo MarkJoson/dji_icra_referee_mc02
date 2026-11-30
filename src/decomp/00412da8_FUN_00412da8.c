@@ -1,11 +1,13 @@
-/* 00412da8 FUN_00412da8 */
+/* 00412da8 ntp_server_set_handle (was FUN_00412da8) */
+/* event_id: unused; payload: 0x37 NTP server address */
 
-void FUN_00412da8(undefined4 param_1,int param_2)
+void ntp_server_set_handle(undefined4 event_id,int payload) __asm__("FUN_00412da8");
+void ntp_server_set_handle(undefined4 event_id,int payload)
 
 {
-  ntp_set_server_main(*(undefined4 *)(param_2 + 0xf));
-  sysparam_set_ntp_ip(*(undefined4 *)(param_2 + 0xf));
-  DAT_0048a8bd = 1;
+  ntp_set_server_main(*(undefined4 *)(payload + 0xf));
+  sysparam_set_ntp_ip(*(undefined4 *)(payload + 0xf));
+  g_game_ntp_configured = 1;
   return;
 }
 

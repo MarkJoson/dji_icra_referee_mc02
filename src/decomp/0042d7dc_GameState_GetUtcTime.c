@@ -3,7 +3,7 @@
 undefined4 GameState_GetUtcTime(void)
 
 {
-  return DAT_00491dd8;
+  return g_game_state_utc_time;
 }
 
 

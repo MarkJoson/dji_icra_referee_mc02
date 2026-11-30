@@ -1,16 +1,17 @@
 /* 0043966c lib_ir_read */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-ssize_t lib_ir_read(void *param_1)
+ssize_t lib_ir_read(void *buf)
 
 {
-  ssize_t sVar1;
+  ssize_t read_len;
   
-  if (param_1 == (void *)0x0) {
+  if (buf == (void *)0x0) {
     puts("pointer is null");
     return -1;
   }
-  sVar1 = read(DAT_00492d70,param_1,8);
-  return sVar1;
+  read_len = read(g_lib_ir_fd,buf,8);
+  return read_len;
 }
 
 

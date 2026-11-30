@@ -1,17 +1,18 @@
 /* 0043519c atcab_write_zone */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
 undefined4
-atcab_write_zone(undefined1 param_1,undefined2 param_2,undefined1 param_3,undefined1 param_4,
-                int param_5,char param_6)
+atcab_write_zone(undefined1 zone,undefined2 slot,undefined1 block,undefined1 offset,
+                int data,char data_size)
 
 {
-  undefined4 uVar1;
+  undefined4 status;
   
-  if ((param_5 == 0) || ((param_6 != '\x04' && (param_6 != ' ')))) {
+  if ((data == 0) || ((data_size != '\x04' && (data_size != ' ')))) {
     return 0xe2;
   }
-  uVar1 = FUN_00435138(param_1,param_2,param_3,param_4);
-  return uVar1;
+  status = atcab_write_data(zone,slot,block,offset);
+  return status;
 }
 
 

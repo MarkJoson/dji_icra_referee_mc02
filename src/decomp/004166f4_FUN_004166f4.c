@@ -1,66 +1,69 @@
-/* 004166f4 FUN_004166f4 */
-
-void FUN_004166f4(int param_1)
+/* 004166f4 ui_page_inquire_ext_mon_cb (was FUN_004166f4) */
+#define k_ui_event_short_enter 4
+#define k_ui_event_refresh_req 0x10
+#define k_ui_ext_mon_entry_stride 0x15
+void ui_page_inquire_ext_mon_cb(int page) __asm__("FUN_004166f4");
+void ui_page_inquire_ext_mon_cb(int page) /* page: page object listing extended module info */
 
 {
-  int iVar1;
-  undefined1 *puVar2;
-  uint uVar3;
+  int tmp_i; /* event flag/entry index */
+  undefined1 *display_mode; /* display mode pointer */
+  uint sn_value; /* module serial number word */
   char *param6;
   char *param0;
-  undefined1 auStack_38 [24];
+  undefined1 cfg_buf [24]; /* protocol send config buffer */
   
-  iVar1 = UiPageGetEvent(param_1,0x10);
-  if (iVar1 != 0) {
-    memset(&DAT_0048b1c0,0,0xa8);
-    memset(&DAT_0048b100,0,0xc0);
-    protocol_sendcfg_receiver(auStack_38,0xff,7,0x1f);
-    protocol_sendcfg_attr(auStack_38,1,0,0,0);
-    protocol_sendcfg_version(auStack_38,1);
-    protocol_send(auStack_38,0x39a0,0,0);
-    UiPageCleanEvent(param_1,0x10);
+  tmp_i = UiPageGetEvent(page,k_ui_event_refresh_req);
+  if (tmp_i != 0) {
+    memset(&g_ui_ext_mon_info_table,0,0xa8);
+    memset(&g_ui_ext_mon_info_text,0,0xc0);
+    protocol_sendcfg_receiver(cfg_buf,0xff,7,0x1f);
+    protocol_sendcfg_attr(cfg_buf,1,0,0,0);
+    protocol_sendcfg_version(cfg_buf,1);
+    protocol_send(cfg_buf,0x39a0,0,0);
+    UiPageCleanEvent(page,k_ui_event_refresh_req);
   }
-  iVar1 = UiPageGetEvent(param_1,4);
-  if (iVar1 != 0) {
-    if (*(char *)(param_1 + 4) == '\x01') {
-      puVar2 = LINE_NAME_SET_DISPLAY_VERSION;
-      if (*(undefined1 **)(param_1 + 0x14) == LINE_NAME_SET_DISPLAY_VERSION) {
-        puVar2 = LINE_NAME_SET_DISPLAY_NAME;
+  tmp_i = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (tmp_i != 0) {
+    if (*(char *)(page + 4) == '\x01') {
+      display_mode = LINE_NAME_SET_DISPLAY_VERSION;
+      if (*(undefined1 **)(page + 0x14) == LINE_NAME_SET_DISPLAY_VERSION) {
+        display_mode = LINE_NAME_SET_DISPLAY_NAME;
       }
-      *(undefined1 **)(param_1 + 0x14) = puVar2;
+      *(undefined1 **)(page + 0x14) = display_mode;
     }
-    UiPageCleanEvent(param_1,4);
-    UiPageSetEvent(param_1,0x10);
+    UiPageCleanEvent(page,k_ui_event_short_enter);
+    UiPageSetEvent(page,k_ui_event_refresh_req);
   }
-  if (DAT_0048b0fd != '\0') {
-    DAT_0048b0fd = '\0';
-    *(undefined1 *)(param_1 + 5) = 1;
-    param0 = &DAT_0048b100;
-    param6 = (char *)0x48b465;
-    iVar1 = 0;
+  if (g_ui_ext_mon_info_dirty != '\0') {
+    g_ui_ext_mon_info_dirty = '\0';
+    *(undefined1 *)(page + 5) = 1;
+    param0 = &g_ui_ext_mon_info_text;
+    param6 = (char *)0x48b1c5;
+    tmp_i = 0;
     do {
       if (param6[-5] != '\0') {
-        if (*(undefined1 **)(param_1 + 0x14) == LINE_NAME_SET_DISPLAY_VERSION) {
+        if (*(undefined1 **)(page + 0x14) == LINE_NAME_SET_DISPLAY_VERSION) {
           snprintf(param0,0x18,"%02X-%X-%X:%s",(uint)(byte)param6[0xe],
-                   (uint)((byte)(&DAT_0048b1d4)[iVar1 * 0x15] >> 5),
-                   (byte)(&DAT_0048b1d4)[iVar1 * 0x15] & 0x1f,param6);
+                   (uint)((byte)(&g_ui_ext_mon_entry_version)[tmp_i * k_ui_ext_mon_entry_stride] >> 5),
+                   (byte)(&g_ui_ext_mon_entry_version)[tmp_i * k_ui_ext_mon_entry_stride] & 0x1f,param6);
         }
         else {
-          uVar3 = *(uint *)((int)&DAT_0048b1c1 + iVar1 * 0x15);
+          sn_value = *(uint *)((int)&g_ui_ext_mon_entry_sn + tmp_i * k_ui_ext_mon_entry_stride);
           snprintf(param0,0x18,"%02X-%X-%X:V%d:%d:%d:%d",(uint)(byte)param6[0xe],
-                   (uint)((byte)(&DAT_0048b1d4)[iVar1 * 0x15] >> 5),
-                   (byte)(&DAT_0048b1d4)[iVar1 * 0x15] & 0x1f,uVar3 & 0xff,(uVar3 & 0xff00) >> 8,
-                   (uVar3 >> 8 & 0xff00) >> 8,uVar3 >> 0x18);
+                   (uint)((byte)(&g_ui_ext_mon_entry_version)[tmp_i * k_ui_ext_mon_entry_stride] >> 5),
+                   (byte)(&g_ui_ext_mon_entry_version)[tmp_i * k_ui_ext_mon_entry_stride] & 0x1f,sn_value & 0xff,(sn_value & 0xff00) >> 8,
+                   (sn_value >> 8 & 0xff00) >> 8,sn_value >> 0x18);
         }
-        *(char *)(param_1 + 5) = *(char *)(param_1 + 5) + '\x01';
+        *(char *)(page + 5) = *(char *)(page + 5) + '\x01';
       }
-      iVar1 = iVar1 + 1;
+      tmp_i = tmp_i + 1;
       param0 = param0 + 0x18;
-      param6 = param6 + 0x15;
-    } while (iVar1 != 8);
-    UiPageSetEvent(param_1,1);
+      param6 = param6 + k_ui_ext_mon_entry_stride;
+    } while (tmp_i != 8);
+    UiPageSetEvent(page,1);
   }
-  CommonUiRefresh(param_1);
+  CommonUiRefresh(page);
   return;
 }
 

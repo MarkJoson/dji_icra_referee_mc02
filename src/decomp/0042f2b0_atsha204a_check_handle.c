@@ -1,21 +1,21 @@
 /* 0042f2b0 atsha204a_check_handle */
 
-void atsha204a_check_handle(undefined4 param_1,int param_2)
+void atsha204a_check_handle(undefined4 cmd_ctx,int req_payload)
 
 {
-  int iVar1;
-  undefined1 auStack_28 [24];
+  int watchdog_status;
+  undefined1 sendcfg_buf [24];
   unsigned char __pad16[16]; unsigned char __frame[16];
-#define local_10 (*( undefined1 (*)[8] )( __frame + 0 ))
-  local_10[0] = 1;
-  iVar1 = atsha204a_watchdog();
-  if (iVar1 == 0) {
-    local_10[0] = 0;
+#define result_buf (*( undefined1 (*)[8] )( __frame + 0 ))
+  result_buf[0] = 1;
+  watchdog_status = atsha204a_watchdog();
+  if (watchdog_status == 0) {
+    result_buf[0] = 0;
   }
   protocol_sendcfg_receiver
-            (auStack_28,*(undefined1 *)(param_2 + 8),*(byte *)(param_2 + 9) >> 5,
-             *(byte *)(param_2 + 9) & 0x1f);
-  protocol_send_v0(auStack_28,0x140f,local_10,1);
+            (sendcfg_buf,*(undefined1 *)(req_payload + 8),*(byte *)(req_payload + 9) >> 5,
+             *(byte *)(req_payload + 9) & 0x1f);
+  protocol_send_v0(sendcfg_buf,0x140f,result_buf,1);
   return;
 }
 

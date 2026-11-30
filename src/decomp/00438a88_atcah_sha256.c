@@ -1,9 +1,10 @@
 /* 00438a88 atcah_sha256 */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-void atcah_sha256(undefined4 param_1,undefined4 param_2)
+void atcah_sha256(undefined4 length,undefined4 data)
 
 {
-  atcac_sw_sha2_256(param_2,param_1);
+  atcac_sw_sha2_256(data,length);
   return;
 }
 

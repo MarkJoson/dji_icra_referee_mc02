@@ -1,25 +1,27 @@
-/* 00418468 FUN_00418468 */
-
-void FUN_00418468(int param_1)
+/* 00418468 ui_page_rfid_digit_edit_cb (was FUN_00418468) */
+#define k_ui_event_refresh_req 0x10
+#define k_ui_event_short_enter 4
+void ui_page_rfid_digit_edit_cb(int page) __asm__("FUN_00418468");
+void ui_page_rfid_digit_edit_cb(int page) /* page: rfid digit edit page */
 
 {
-  int iVar1;
+  int tmp_i; /* event flag/digit index */
   
-  iVar1 = UiPageGetEvent(param_1,0x10);
-  if (iVar1 != 0) {
-    for (iVar1 = 0; iVar1 < (int)(uint)*(byte *)(param_1 + 5); iVar1 = iVar1 + 1) {
-      snprintf(*(char **)(param_1 + iVar1 * 4 + 0x14),0x20,"%d",iVar1);
+  tmp_i = UiPageGetEvent(page,k_ui_event_refresh_req);
+  if (tmp_i != 0) {
+    for (tmp_i = 0; tmp_i < (int)(uint)*(byte *)(page + 5); tmp_i = tmp_i + 1) {
+      snprintf(*(char **)(page + tmp_i * 4 + 0x14),0x20,"%d",tmp_i);
     }
-    UiPageCleanEvent(param_1,0x10);
+    UiPageCleanEvent(page,k_ui_event_refresh_req);
   }
-  iVar1 = UiPageGetEvent(param_1,4);
-  if (iVar1 == 0) {
-    CommonUiRefresh(param_1);
+  tmp_i = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (tmp_i == 0) {
+    CommonUiRefresh(page);
     return;
   }
-  **(char **)(param_1 + 0x10) = *(char *)(param_1 + 4) + -1;
-  UiPageCleanEvent(param_1,4);
-  CommonDynamicShortPressEsc(param_1);
+  **(char **)(page + 0x10) = *(char *)(page + 4) + -1;
+  UiPageCleanEvent(page,k_ui_event_short_enter);
+  CommonDynamicShortPressEsc(page);
   return;
 }
 

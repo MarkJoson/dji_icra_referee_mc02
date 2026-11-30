@@ -1,27 +1,28 @@
 /* 004389e0 atcah_decrypt */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-undefined4 atcah_decrypt(int_u *param_1)
+undefined4 atcah_decrypt(int_u *decrypt_params)
 
 {
-  int iVar1;
-  byte *pbVar2;
-  byte *pbVar3;
+  int tempkey;
+  byte *data_ptr;
+  byte *tempkey_byte_ptr;
   
-  if ((*param_1 == 0) || (iVar1 = param_1[1], iVar1 == 0)) {
+  if ((*decrypt_params == 0) || (tempkey = decrypt_params[1], tempkey == 0)) {
     return 0xe2;
   }
-  if ((*(uint *)(iVar1 + 0x20) & 0xd800000) != 0x4800000) {
-    *(ushort *)(iVar1 + 0x20) = *(ushort *)(iVar1 + 0x20) & 0xff7f;
+  if ((*(uint *)(tempkey + 0x20) & 0xd800000) != 0x4800000) {
+    *(ushort *)(tempkey + 0x20) = *(ushort *)(tempkey + 0x20) & 0xff7f;
     return 0xf4;
   }
-  iVar1 = 0;
+  tempkey = 0;
   do {
-    pbVar2 = (byte *)(*param_1 + iVar1);
-    pbVar3 = (byte *)(param_1[1] + iVar1);
-    iVar1 = iVar1 + 1;
-    *pbVar2 = *pbVar2 ^ *pbVar3;
-  } while (iVar1 != 0x20);
-  *(ushort *)(param_1[1] + 0x20) = *(ushort *)(param_1[1] + 0x20) & 0xff7f;
+    data_ptr = (byte *)(*decrypt_params + tempkey);
+    tempkey_byte_ptr = (byte *)(decrypt_params[1] + tempkey);
+    tempkey = tempkey + 1;
+    *data_ptr = *data_ptr ^ *tempkey_byte_ptr;
+  } while (tempkey != 0x20);
+  *(ushort *)(decrypt_params[1] + 0x20) = *(ushort *)(decrypt_params[1] + 0x20) & 0xff7f;
   return 0;
 }
 

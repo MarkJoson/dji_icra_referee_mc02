@@ -1,76 +1,77 @@
 /* 00437ef0 atcah_hmac */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-undefined4 atcah_hmac(byte *param_1)
+undefined4 atcah_hmac(byte *hmac_params)
 
 {
-  byte bVar1;
-  int iVar2;
-  byte *pbVar3;
-  int iVar4;
-  byte *pbVar5;
+  byte mode;
+  int tempkey;
+  byte *block_ptr;
+  int key_ptr;
+  byte *source_ptr;
   unsigned char __pad16[16]; unsigned char __frame[344];
-#define local_b0 (*( byte (*)[32] )( __frame + 0 ))
-#define local_30 (*( undefined1 * )( __frame + 128 ))
-#define local_2f (*( byte * )( __frame + 129 ))
-#define local_2e (*( undefined1 * )( __frame + 130 ))
-#define local_2d (*( undefined1 * )( __frame + 131 ))
-#define local_14 (*( undefined4 * )( __frame + 156 ))
-#define local_10 (*( undefined4 * )( __frame + 160 ))
-#define local_c (*( byte * )( __frame + 164 ))
-  undefined1 auStack_90 [32];
-  undefined1 auStack_70 [32];
-  undefined1 auStack_50 [32];
+#define hmac_block (*( byte (*)[32] )( __frame + 0 ))
+#define hmac_cmd_opcode (*( undefined1 * )( __frame + 128 ))
+#define hmac_cmd_mode (*( byte * )( __frame + 129 ))
+#define hmac_cmd_key_lo (*( undefined1 * )( __frame + 130 ))
+#define hmac_cmd_key_hi (*( undefined1 * )( __frame + 131 ))
+#define num_in_word (*( undefined4 * )( __frame + 156 ))
+#define other_data_word (*( undefined4 * )( __frame + 160 ))
+#define hmac_mode (*( byte * )( __frame + 164 ))
+  undefined1 pad_block [32];
+  undefined1 inner_digest [32];
+  undefined1 tempkey_digest [32];
 
-  undefined1 auStack_2c [20];
-  undefined1 *local_18;
+  undefined1 include_buf [20];
+  undefined1 *include_data_ptr;
 
-  if (((*(int_u *)(param_1 + 0x10) != 0) && (iVar4 = *(int_u *)(param_1 + 4), iVar4 != 0)) &&
-     (iVar2 = *(int_u *)(param_1 + 0x14), iVar2 != 0)) {
-    bVar1 = *param_1;
-    if ((bVar1 & 0x8b) != 0) {
+  if (((*(int_u *)(hmac_params + 0x10) != 0) && (key_ptr = *(int_u *)(hmac_params + 4), key_ptr != 0)) &&
+     (tempkey = *(int_u *)(hmac_params + 0x14), tempkey != 0)) {
+    mode = *hmac_params;
+    if ((mode & 0x8b) != 0) {
       return 0xe2;
     }
-    if (((bVar1 & 0x30) != 0) && (*(int_u *)(param_1 + 8) == 0)) {
+    if (((mode & 0x30) != 0) && (*(int_u *)(hmac_params + 8) == 0)) {
       return 0xe2;
     }
-    if (*(int_u *)(param_1 + 0xc) != 0) {
-      if (((*(uint *)(iVar2 + 0x20) & 0x1800000) != 0x800000) ||
-         (((*(uint *)(iVar2 + 0x20) >> 0x1b ^ (uint)(bVar1 >> 2)) & 1) != 0)) {
-        *(ushort *)(iVar2 + 0x20) = *(ushort *)(iVar2 + 0x20) & 0xff7f;
+    if (*(int_u *)(hmac_params + 0xc) != 0) {
+      if (((*(uint *)(tempkey + 0x20) & 0x1800000) != 0x800000) ||
+         (((*(uint *)(tempkey + 0x20) >> 0x1b ^ (uint)(mode >> 2)) & 1) != 0)) {
+        *(ushort *)(tempkey + 0x20) = *(ushort *)(tempkey + 0x20) & 0xff7f;
         return 0xf4;
       }
-      iVar2 = 0;
+      tempkey = 0;
       do {
-        pbVar3 = local_b0 + iVar2;
-        pbVar5 = (byte *)(iVar4 + iVar2);
-        iVar2 = iVar2 + 1;
-        *pbVar3 = *pbVar5 ^ 0x36;
-      } while (iVar2 != 0x20);
-      memset(auStack_90,0x36,0x20);
-      memset(auStack_70,0,0x20);
-      memcpy(auStack_50,*(void **)(param_1 + 0x14),0x20);
-      local_2e = (undefined1)*(undefined2 *)(param_1 + 2);
-      local_2d = (undefined1)((ushort)*(undefined2 *)(param_1 + 2) >> 8);
-      local_14 = *(undefined4 *)(param_1 + 8);
-      local_30 = 0x11;
-      local_2f = *param_1;
-      local_10 = *(undefined4 *)(param_1 + 0xc);
-      local_18 = auStack_2c;
-      local_c = local_2f;
-      atcah_include_data(&local_18);
-      atcac_sw_sha2_256(local_b0,0x98,*(undefined4 *)(param_1 + 0x10));
-      iVar4 = 0;
+        block_ptr = hmac_block + tempkey;
+        source_ptr = (byte *)(key_ptr + tempkey);
+        tempkey = tempkey + 1;
+        *block_ptr = *source_ptr ^ 0x36;
+      } while (tempkey != 0x20);
+      memset(pad_block,0x36,0x20);
+      memset(inner_digest,0,0x20);
+      memcpy(tempkey_digest,*(void **)(hmac_params + 0x14),0x20);
+      hmac_cmd_key_lo = (undefined1)*(undefined2 *)(hmac_params + 2);
+      hmac_cmd_key_hi = (undefined1)((ushort)*(undefined2 *)(hmac_params + 2) >> 8);
+      num_in_word = *(undefined4 *)(hmac_params + 8);
+      hmac_cmd_opcode = 0x11;
+      hmac_cmd_mode = *hmac_params;
+      other_data_word = *(undefined4 *)(hmac_params + 0xc);
+      include_data_ptr = include_buf;
+      hmac_mode = hmac_cmd_mode;
+      atcah_include_data(&include_data_ptr);
+      atcac_sw_sha2_256(hmac_block,0x98,*(undefined4 *)(hmac_params + 0x10));
+      key_ptr = 0;
       do {
-        pbVar3 = local_b0 + iVar4;
-        pbVar5 = (byte *)(*(int_u *)(param_1 + 4) + iVar4);
-        iVar4 = iVar4 + 1;
-        *pbVar3 = *pbVar5 ^ 0x5c;
-      } while (iVar4 != 0x20);
-      memset(auStack_90,0x5c,0x20);
-      memcpy(auStack_70,*(void **)(param_1 + 0x10),0x20);
-      atcac_sw_sha2_256(local_b0,0x60,*(undefined4 *)(param_1 + 0x10));
-      *(ushort *)(*(int_u *)(param_1 + 0x14) + 0x20) =
-           *(ushort *)(*(int_u *)(param_1 + 0x14) + 0x20) & 0xff7f;
+        block_ptr = hmac_block + key_ptr;
+        source_ptr = (byte *)(*(int_u *)(hmac_params + 4) + key_ptr);
+        key_ptr = key_ptr + 1;
+        *block_ptr = *source_ptr ^ 0x5c;
+      } while (key_ptr != 0x20);
+      memset(pad_block,0x5c,0x20);
+      memcpy(inner_digest,*(void **)(hmac_params + 0x10),0x20);
+      atcac_sw_sha2_256(hmac_block,0x60,*(undefined4 *)(hmac_params + 0x10));
+      *(ushort *)(*(int_u *)(hmac_params + 0x14) + 0x20) =
+           *(ushort *)(*(int_u *)(hmac_params + 0x14) + 0x20) & 0xff7f;
       return 0;
     }
   }

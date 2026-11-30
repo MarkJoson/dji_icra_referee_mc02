@@ -1,109 +1,109 @@
 /* 0041b6c8 UI_Init */
 
-void UI_Init(int param_1)
+void UI_Init(int game_area) /* game_area: 0 full menu / 1 game area */
 
 { extern void dbgv(const char*,unsigned); unsigned ra_exp;
 
-  undefined4 uVar1;
-  int iVar2;
-  undefined **ppuVar3;
-  char *pcVar4;
-  undefined1 *puVar5;
+  undefined4 lang_idx; /* language index */
+  int tmp_i; /* robot type/line count scratch */
+  undefined **p_page; /* page to register */
+  char *parent_name; /* parent page name */
+  undefined1 *line_name; /* line name */
   
   { __asm__ volatile("lw %0,236($30)":"=r"(ra_exp)); }
-  DAT_0048b0fc = param_1 != 0;
-  uVar1 = sysparam_get_fun_en(2);
-  language_update(uVar1);
-  if (param_1 == 0) {
-    UiPageRegister(&PTR_s_MainPage_00488574,"MainPage",0,0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_RealTimeDataPage_004883bc,"MainPage",0,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_FunctionPage_00488204,"MainPage",0,0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_FunctionPage_00488204,"RealTimeDataPage","Line 1",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_FunctionPage_00488204,"RealTimeDataPage","Line 2",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_FunctionPage_00488204,"RealTimeDataPage","Line 3",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_RobotIDSetupPage_004468a4_4_004870d4,"FunctionPage",
+  g_ui_game_area_active = game_area != 0;
+  lang_idx = sysparam_get_fun_en(2);
+  language_update(lang_idx);
+  if (game_area == 0) {
+    UiPageRegister(&p_ui_page_main,"MainPage",0,0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_real_time_data,"MainPage",0,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_function,"MainPage",0,0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_function,"RealTimeDataPage","Line 1",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_function,"RealTimeDataPage","Line 2",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_function,"RealTimeDataPage","Line 3",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_robot_id_setup,"FunctionPage",
                    LINE_NAME_ROBOT_ID_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_RobotTypeSetupPage_004869f4,"FunctionPage",LINE_NAME_ROBOT_TYPE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_ModuleSetupPage_00486bac,"FunctionPage",LINE_NAME_MODULE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_GameSetupPage_00487e94,"FunctionPage",LINE_NAME_GAME_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_WIFISetupPage_00485dec,"FunctionPage",LINE_NAME_WIFI_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_LanguageSetupPage_004877b4,"FunctionPage",LINE_NAME_LANGUAGE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    iVar2 = sysparam_get_robottype();
-    if (iVar2 == 8) {
-      DAT_00487b29 = 8;
+    UiPageRegister(&p_ui_page_robot_type_setup,"FunctionPage",LINE_NAME_ROBOT_TYPE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_module_setup,"FunctionPage",LINE_NAME_MODULE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_game_setup,"FunctionPage",LINE_NAME_GAME_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_wifi_setup,"FunctionPage",LINE_NAME_WIFI_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_language_setup,"FunctionPage",LINE_NAME_LANGUAGE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    tmp_i = sysparam_get_robottype();
+    if (tmp_i == 8) {
+      g_ui_page_debug_option_line_count = 8;
     }
-    iVar2 = sysparam_get_robottype();
-    if (iVar2 == 0x80) {
-      DAT_00487b29 = 9;
+    tmp_i = sysparam_get_robottype();
+    if (tmp_i == 0x80) {
+      g_ui_page_debug_option_line_count = 9;
     }
-    UiPageRegister(&PTR_s_DebugOptionPage_00487b24,"FunctionPage",LINE_NAME_DEBUG_OPTIONS,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_ReadVersionPage_0048804c,"FunctionPage",LINE_NAME_READ_VERSION,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_DeveloperOptionPage_0048570c,"FunctionPage",LINE_NAME_DEVELOPER_OPTION,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_RedRobotIDSetupPage_004875fc,"RobotIDSetupPage",LINE_NAME_ROBOT_RED,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_BlueRobotIDSetupPage_00487444,"RobotIDSetupPage",LINE_NAME_ROBOT_BLUE,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_NeutralRobotIDSetupPage_0048728c,"RobotIDSetupPage",
+    UiPageRegister(&p_ui_page_debug_option,"FunctionPage",LINE_NAME_DEBUG_OPTIONS,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_read_version,"FunctionPage",LINE_NAME_READ_VERSION,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_developer_option,"FunctionPage",LINE_NAME_DEVELOPER_OPTION,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_red_robot_id_setup,"RobotIDSetupPage",LINE_NAME_ROBOT_RED,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_blue_robot_id_setup,"RobotIDSetupPage",LINE_NAME_ROBOT_BLUE,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_neutral_robot_id_setup,"RobotIDSetupPage",
                    LINE_NAME_ROBOT_NEUTRAL,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_ExtModuleSetupPage_0048796c,"DebugOptionPage",LINE_NAME_EXT_MODULE_SETUP,1
+    UiPageRegister(&p_ui_page_ext_module_setup,"DebugOptionPage",LINE_NAME_EXT_MODULE_SETUP,1
                   ); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_InquireExtMonPage_004858c4,"DebugOptionPage",LINE_NAME_EXT_MON_INQUIRE,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_DeveloperRFIDWritePage_00485554,"DeveloperOptionPage",
+    UiPageRegister(&p_ui_page_inquire_ext_mon,"DebugOptionPage",LINE_NAME_EXT_MON_INQUIRE,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_developer_rfid_write,"DeveloperOptionPage",
                    LINE_NAME_RFID_WRITE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_DeveloperVTMCode_0048539c,"DeveloperOptionPage",LINE_NAME_VTM_COUNTRY_CODE
+    UiPageRegister(&p_ui_page_developer_vtm_code,"DeveloperOptionPage",LINE_NAME_VTM_COUNTRY_CODE
                    ,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_DeveloperSepecialModeCode_004851e4,"DeveloperOptionPage",
+    UiPageRegister(&p_ui_page_developer_special_mode_code,"DeveloperOptionPage",
                    LINE_NAME_SPECIAL_MODE,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_DeveloperCoredump_0048502c,"DeveloperOptionPage",LINE_NAME_COREDUMP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_CapMeasurePage_00486d64,"ModuleSetupPage",LINE_NAME_COREDUMP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_ArmorIDSetupPage_0048683c,"ExtModuleSetupPage",LINE_NAME_ARMOR_ID_SETUP,1)
+    UiPageRegister(&p_ui_page_developer_coredump,"DeveloperOptionPage",LINE_NAME_COREDUMP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_cap_measure,"ModuleSetupPage",LINE_NAME_COREDUMP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_armor_id_setup,"ExtModuleSetupPage",LINE_NAME_ARMOR_ID_SETUP,1)
     ;
-    UiPageRegister(&PTR_s_ShooterSetupPage_00485fa4,"ExtModuleSetupPage",LINE_NAME_SHOOTER_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_RFIDSetupPage_00486684,"ExtModuleSetupPage",LINE_NAME_RFID_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_CapMeasureInfoPage_00486f1c,"CapMeasurePage",
+    UiPageRegister(&p_ui_page_shooter_setup,"ExtModuleSetupPage",LINE_NAME_SHOOTER_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_rfid_setup,"ExtModuleSetupPage",LINE_NAME_RFID_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_cap_measure_info,"CapMeasurePage",
                    LINE_NAME_CAPACITANCE_MEASURE_INFO,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_RFIDWriteRedSetupPage_004864cc,"RFIDSetupPage",
+    UiPageRegister(&p_ui_page_rfid_write_red_setup,"RFIDSetupPage",
                    LINE_NAME_RFID_WRITE_RED_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_RFIDWriteBlueSetupPage_00486314,"RFIDSetupPage",
+    UiPageRegister(&p_ui_page_rfid_write_blue_setup,"RFIDSetupPage",
                    LINE_NAME_RFID_WRITE_BLUE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    ppuVar3 = &PTR_s_RFIDWriteICRASetupPage_0048615c;
-    pcVar4 = "RFIDSetupPage";
-    puVar5 = LINE_NAME_RFID_WRITE_ICRA_SETUP;
+    p_page = &p_ui_page_rfid_write_icra_setup;
+    parent_name = "RFIDSetupPage";
+    line_name = LINE_NAME_RFID_WRITE_ICRA_SETUP;
   }
   else {
-    if (param_1 != 1) {
-      DAT_00488209 = 8;
+    if (game_area != 1) {
+      g_ui_page_function_line_count = 8;
       return;
     }
-    UiPageRegister(&PTR_s_MainPage_00488574,"MainPage",0,0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_RealTimeDataPage_004883bc,"MainPage",0,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_FunctionPage_00485a7c,"MainPage",0,0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_FunctionPage_00485a7c,"RealTimeDataPage","Line 1",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_FunctionPage_00485a7c,"RealTimeDataPage","Line 2",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_FunctionPage_00485a7c,"RealTimeDataPage","Line 3",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_RobotIDSetupPage_004468a4_4_004870d4,"FunctionPage",
+    UiPageRegister(&p_ui_page_main,"MainPage",0,0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_real_time_data,"MainPage",0,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_function_game,"MainPage",0,0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_function_game,"RealTimeDataPage","Line 1",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_function_game,"RealTimeDataPage","Line 2",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_function_game,"RealTimeDataPage","Line 3",0); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_robot_id_setup,"FunctionPage",
                    LINE_NAME_ROBOT_ID_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_RobotTypeSetupPage_004869f4,"FunctionPage",LINE_NAME_ROBOT_TYPE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_ModuleSetupPage_00486bac,"FunctionPage",LINE_NAME_MODULE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_WIFISetupPage_00485c34,"FunctionPage",LINE_NAME_WIFI_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    iVar2 = sysparam_get_robottype();
-    if (iVar2 == 8) {
-      DAT_00487b29 = 3;
+    UiPageRegister(&p_ui_page_robot_type_setup,"FunctionPage",LINE_NAME_ROBOT_TYPE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_module_setup,"FunctionPage",LINE_NAME_MODULE_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_wifi_setup_game,"FunctionPage",LINE_NAME_WIFI_SETUP,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    tmp_i = sysparam_get_robottype();
+    if (tmp_i == 8) {
+      g_ui_page_debug_option_line_count = 3;
     }
-    iVar2 = sysparam_get_robottype();
-    if (iVar2 == 0x80) {
-      DAT_00487b29 = 4;
+    tmp_i = sysparam_get_robottype();
+    if (tmp_i == 0x80) {
+      g_ui_page_debug_option_line_count = 4;
     }
-    UiPageRegister(&PTR_s_DebugOptionPage_00487cdc,"FunctionPage",LINE_NAME_DEBUG_OPTIONS,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_ReadVersionPage_0048804c,"FunctionPage",LINE_NAME_READ_VERSION,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_RedRobotIDSetupPage_004875fc,"RobotIDSetupPage",LINE_NAME_ROBOT_RED,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_BlueRobotIDSetupPage_00487444,"RobotIDSetupPage",LINE_NAME_ROBOT_BLUE,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    UiPageRegister(&PTR_s_NeutralRobotIDSetupPage_0048728c,"RobotIDSetupPage",
+    UiPageRegister(&p_ui_page_debug_option_game,"FunctionPage",LINE_NAME_DEBUG_OPTIONS,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_read_version,"FunctionPage",LINE_NAME_READ_VERSION,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_red_robot_id_setup,"RobotIDSetupPage",LINE_NAME_ROBOT_RED,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_blue_robot_id_setup,"RobotIDSetupPage",LINE_NAME_ROBOT_BLUE,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+    UiPageRegister(&p_ui_page_neutral_robot_id_setup,"RobotIDSetupPage",
                    LINE_NAME_ROBOT_NEUTRAL,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-    ppuVar3 = &PTR_s_InquireExtMonPage_004858c4;
-    pcVar4 = "DebugOptionPage";
-    puVar5 = LINE_NAME_EXT_MON_INQUIRE;
+    p_page = &p_ui_page_inquire_ext_mon;
+    parent_name = "DebugOptionPage";
+    line_name = LINE_NAME_EXT_MON_INQUIRE;
   }
-  UiPageRegister(ppuVar3,pcVar4,puVar5,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
-  DAT_00488209 = 8;
+  UiPageRegister(p_page,parent_name,line_name,1); { unsigned rr; __asm__ volatile("lw %0,236($30)":"=r"(rr)); if (rr != ra_exp) dbgv("uirchg",rr); }
+  g_ui_page_function_line_count = 8;
   return;
 }
 

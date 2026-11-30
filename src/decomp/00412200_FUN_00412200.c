@@ -1,64 +1,64 @@
-/* 00412200 FUN_00412200 */
-
-void FUN_00412200(void)
+/* 00412200 app_main_loop (was FUN_00412200) */
+void app_main_loop(void) __asm__("FUN_00412200");
+void app_main_loop(void)
 
 {
-  bool bVar1;
-  bool bVar2;
-  undefined4 uVar3;
-  int iVar4;
-  short sVar5;
-  short sVar6;
-  short sVar7;
-  undefined1 auStack_40 [24];
-  undefined1 auStack_28 [12];
+  bool progress_due;
+  bool ir_poll_toggle;
+  undefined4 ntp_ip;
+  int conn_stat;
+  short wifi_tick_countdown;
+  short usb_tick_countdown;
+  short progress_tick_countdown;
+  undefined1 sendcfg_req_buf [24]; /* sendcfg packet scratch */
+  undefined1 progress_payload [12]; /* cmd 0x2e progress byte */
   
   IR_init();
-  sVar7 = 10;
+  progress_tick_countdown = 10;
   WIFI_Init();
-  sVar6 = 10;
-  uVar3 = sysparam_get_ntp_ip();
-  ntp_init(uVar3,0);
-  sVar5 = 0x14;
-  bVar2 = false;
+  usb_tick_countdown = 10;
+  ntp_ip = sysparam_get_ntp_ip();
+  ntp_init(ntp_ip,0);
+  wifi_tick_countdown = 0x14;
+  ir_poll_toggle = false;
   coredump_init();
   do {
-    if (sVar5 == 10) {
-      sVar5 = 9;
+    if (wifi_tick_countdown == 10) {
+      wifi_tick_countdown = 9;
       wifi_update_state_pre();
     }
     else {
-      if (sVar5 == 0) {
+      if (wifi_tick_countdown == 0) {
         WIFI_UpdateConnStat();
-        iVar4 = WIFI_UpdateConnStat();
-        sVar5 = 0x13;
-        if (iVar4 != -2) goto LAB_00412298;
-        sVar5 = 0xb;
+        conn_stat = WIFI_UpdateConnStat();
+        wifi_tick_countdown = 0x13;
+        if (conn_stat != -2) goto LAB_00412298;
+        wifi_tick_countdown = 0xb;
       }
-      sVar5 = sVar5 + -1;
+      wifi_tick_countdown = wifi_tick_countdown + -1;
     }
 LAB_00412298:
-    if (sVar6 == 0) {
-      sVar6 = 10;
+    if (usb_tick_countdown == 0) {
+      usb_tick_countdown = 10;
       usb_loop_handler();
     }
     else {
-      sVar6 = sVar6 + -1;
+      usb_tick_countdown = usb_tick_countdown + -1;
     }
-    bVar1 = sVar7 == 0;
-    sVar7 = sVar7 + -1;
-    if (bVar1) {
-      sVar7 = 10;
-      auStack_28[0] = GameState_GetProgress();
-      protocol_sendcfg_receiver(auStack_40,0xff,7,0x1f);
-      protocol_send_v0(auStack_40,0x2e,auStack_28,1);
+    progress_due = progress_tick_countdown == 0;
+    progress_tick_countdown = progress_tick_countdown + -1;
+    if (progress_due) {
+      progress_tick_countdown = 10;
+      progress_payload[0] = GameState_GetProgress();
+      protocol_sendcfg_receiver(sendcfg_req_buf,0xff,7,0x1f);
+      protocol_send_v0(sendcfg_req_buf,0x2e,progress_payload,1);
     }
     sleepms(100);
-    if (bVar2) {
-      bVar2 = false;
+    if (ir_poll_toggle) {
+      ir_poll_toggle = false;
     }
     else {
-      bVar2 = true;
+      ir_poll_toggle = true;
       IR_UpdateData();
       IR_GetCode();
     }

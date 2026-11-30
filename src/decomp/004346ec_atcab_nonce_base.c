@@ -1,52 +1,53 @@
 /* 004346ec atcab_nonce_base */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_nonce_base(char param_1,void *param_2,void *param_3)
+int atcab_nonce_base(char nonce_mode,void *nonce_in,void *nonce_out)
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  size_t __n;
-  undefined1 uStack_a0;
+  int status;
+  undefined4 exec_time_ms;
+  size_t copy_len;
+  undefined1 cmd_packet;
   unsigned char __pad16[16]; unsigned char __frame[383];
-#define local_9f (*( undefined1 * )( __frame + 0 ))
-#define local_9d (*( char * )( __frame + 2 ))
-#define local_9c (*( undefined2 * )( __frame + 3 ))
-#define local_16 (*( ushort * )( __frame + 137 ))
+#define cmd_count (*( undefined1 * )( __frame + 0 ))
+#define cmd_mode (*( char * )( __frame + 2 ))
+#define cmd_param1 (*( undefined2 * )( __frame + 3 ))
+#define rsp_size (*( ushort * )( __frame + 137 ))
 
-  undefined1 uStack_9a;
-  undefined1 auStack_99 [131];
+  undefined1 rsp_packet;
+  undefined1 rsp_data [131];
 
-  local_9c = 0;
-  if (param_1 == '\x03') {
-    __n = 0x20;
+  cmd_param1 = 0;
+  if (nonce_mode == '\x03') {
+    copy_len = 0x20;
   }
   else {
-    __n = 0x14;
+    copy_len = 0x14;
   }
-  local_9d = param_1;
-  memcpy(&uStack_9a,param_2,__n);
-  iVar1 = atNonce(&uStack_a0);
-  if (iVar1 == 0) {
-    uVar2 = atGetExecTime(0xb);
-    iVar1 = atwake();
-    if ((iVar1 == 0) && (iVar1 = atsend(&uStack_a0,local_9f), iVar1 == 0)) {
-      atca_delay_ms(uVar2);
-      iVar1 = atreceive(&uStack_9a,local_16);
-      if (iVar1 == 0) {
-        if (local_16 < 4) {
-          iVar1 = (local_16 == 0) + 0xe6;
+  cmd_mode = nonce_mode;
+  memcpy(&rsp_packet,nonce_in,copy_len);
+  status = atNonce(&cmd_packet);
+  if (status == 0) {
+    exec_time_ms = atGetExecTime(0xb);
+    status = atwake();
+    if ((status == 0) && (status = atsend(&cmd_packet,cmd_count), status == 0)) {
+      atca_delay_ms(exec_time_ms);
+      status = atreceive(&rsp_packet,rsp_size);
+      if (status == 0) {
+        if (rsp_size < 4) {
+          status = (rsp_size == 0) + 0xe6;
         }
         else {
-          iVar1 = isATCAError(&uStack_9a);
-          if (((iVar1 == 0) && (param_3 != (void *)0x0)) && (0x22 < local_16)) {
-            memcpy(param_3,auStack_99,0x20);
+          status = isATCAError(&rsp_packet);
+          if (((status == 0) && (nonce_out != (void *)0x0)) && (0x22 < rsp_size)) {
+            memcpy(nonce_out,rsp_data,0x20);
           }
         }
       }
     }
   }
   atidle();
-  return iVar1;
+  return status;
 }
 
 

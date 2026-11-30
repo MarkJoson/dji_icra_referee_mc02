@@ -1,21 +1,21 @@
 /* 00443a04 stimer_delete */
 
-void stimer_delete(int_u *param_1)
+void stimer_delete(int_u *timer)
 
 {
-  int_u *piVar1;
-  int iVar2;
+  int_u *p_prev;
+  int next_node;
   
-  if (param_1 == (int_u *)0x0) {
+  if (timer == (int_u *)0x0) {
     return;
   }
-  pthread_mutex_lock((pthread_mutex_t *)&DAT_018978f4);
-  piVar1 = (int_u *)param_1[1];
-  iVar2 = *param_1;
-  *(int_u **)(iVar2 + 4) = piVar1;
-  *piVar1 = iVar2;
-  pthread_mutex_unlock((pthread_mutex_t *)&DAT_018978f4);
-  heap_free(param_1);
+  pthread_mutex_lock((pthread_mutex_t *)&g_stimer_mutex);
+  p_prev = (int_u *)timer[1];
+  next_node = *timer;
+  *(int_u **)(next_node + 4) = p_prev;
+  *p_prev = next_node;
+  pthread_mutex_unlock((pthread_mutex_t *)&g_stimer_mutex);
+  heap_free(timer);
   return;
 }
 

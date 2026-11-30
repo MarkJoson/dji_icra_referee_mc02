@@ -3,7 +3,7 @@
 uint light_manager_is_off(void)
 
 {
-  return DAT_00489868 & 0x800000;
+  return g_light_effect_mask & 0x800000;
 }
 
 

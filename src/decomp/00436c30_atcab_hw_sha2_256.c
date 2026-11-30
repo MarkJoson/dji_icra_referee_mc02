@@ -1,16 +1,17 @@
 /* 00436c30 atcab_hw_sha2_256 */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-void atcab_hw_sha2_256(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+void atcab_hw_sha2_256(undefined4 data,undefined4 length,undefined4 digest)
 
 {
-  int iVar1;
-  undefined1 auStack_b8 [168];
+  int status;
+  undefined1 ctx [168];
   
-  iVar1 = atcab_hw_sha2_256_init(auStack_b8);
-  if (iVar1 == 0) {
-    iVar1 = atcab_hw_sha2_256_update(auStack_b8,param_1,param_2);
-    if (iVar1 == 0) {
-      atcab_hw_sha2_256_finish(auStack_b8,param_3);
+  status = atcab_hw_sha2_256_init(ctx);
+  if (status == 0) {
+    status = atcab_hw_sha2_256_update(ctx,data,length);
+    if (status == 0) {
+      atcab_hw_sha2_256_finish(ctx,digest);
     }
   }
   return;

@@ -1,36 +1,36 @@
 /* 00431fa8 oled_draw_point */
 
-void oled_draw_point(char param_1,byte param_2,uint param_3,char param_4)
+void oled_draw_point(char ll_layer,byte page_y,uint x_pos,char set_pixel)
 
 {
-  uint uVar1;
-  byte *pbVar2;
-  undefined *puVar3;
-  byte bVar4;
+  uint byte_col;
+  byte *p_pixel_byte;
+  undefined *p_frame_buf;
+  byte bit_mask;
   
-  if ((-1 < (char)param_2) && (uVar1 = (param_3 & 0xff) >> 3, (param_3 & 0xff) < 0x40)) {
-    bVar4 = (byte)(1 << (param_3 & 7));
-    if (param_4 == '\0') {
-      if (param_1 == '\0') {
-        puVar3 = &DAT_00492760;
+  if ((-1 < (char)page_y) && (byte_col = (x_pos & 0xff) >> 3, (x_pos & 0xff) < 0x40)) {
+    bit_mask = (byte)(1 << (x_pos & 7));
+    if (set_pixel == '\0') {
+      if (ll_layer == '\0') {
+        p_frame_buf = &g_oled_frame_buf;
       }
       else {
-        puVar3 = &DAT_00492360;
+        p_frame_buf = &g_oled_ll_frame_buf;
       }
-      pbVar2 = puVar3 + (uint)param_2 * 8 + uVar1;
-      bVar4 = ~bVar4 & *pbVar2;
+      p_pixel_byte = p_frame_buf + (uint)page_y * 8 + byte_col;
+      bit_mask = ~bit_mask & *p_pixel_byte;
     }
     else {
-      if (param_1 == '\0') {
-        puVar3 = &DAT_00492760;
+      if (ll_layer == '\0') {
+        p_frame_buf = &g_oled_frame_buf;
       }
       else {
-        puVar3 = &DAT_00492360;
+        p_frame_buf = &g_oled_ll_frame_buf;
       }
-      pbVar2 = puVar3 + (uint)param_2 * 8 + uVar1;
-      bVar4 = bVar4 | *pbVar2;
+      p_pixel_byte = p_frame_buf + (uint)page_y * 8 + byte_col;
+      bit_mask = bit_mask | *p_pixel_byte;
     }
-    *pbVar2 = bVar4;
+    *p_pixel_byte = bit_mask;
   }
   return;
 }

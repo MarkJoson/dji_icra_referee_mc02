@@ -1,68 +1,68 @@
 /* 00432760 oled_printf_ll */
 
-void oled_printf_ll(uint param_1,uint param_2,uint param_3,char *param_4,undefined4 param_5)
+void oled_printf_ll(uint x_start,uint page_y,uint glyph_size,char *fmt,undefined4 fmt_args)
 
 {
-  size_t sVar1;
-  byte bVar2;
-  uint uVar3;
-  int iVar4;
-  byte *pbVar5;
-  uint uVar6;
-  uint uVar7;
+  size_t fmt_len;
+  byte line_len;
+  uint half_width;
+  int pad_off;
+  byte *p_line_len;
+  uint x_pos;
+  uint char_idx;
   
-  param_3 = param_3 & 0xff;
-  param_2 = param_2 & 0xff;
-  if (param_3 == 0xc) {
-    DAT_0049235c = &DAT_00492354;
+  glyph_size = glyph_size & 0xff;
+  page_y = page_y & 0xff;
+  if (glyph_size == 0xc) {
+    p_oled_line_len_tab_ptr = &g_oled_line_len_tab_12;
   }
   else {
-    if (param_3 != 0x10) {
+    if (glyph_size != 0x10) {
       return;
     }
-    DAT_0049235c = &DAT_00492350;
+    p_oled_line_len_tab_ptr = &g_oled_line_len_tab_16;
   }
-  vsprintf(&DAT_004922d0,param_4,&param_5);
-  sVar1 = strlen(&DAT_004922d0);
-  if (param_3 == 0) {
+  vsprintf(&g_oled_printf_buf,fmt,&fmt_args);
+  fmt_len = strlen(&g_oled_printf_buf);
+  if (glyph_size == 0) {
     trap(0x1c00);
   }
-  iVar4 = 0;
-  pbVar5 = DAT_0049235c + param_2 / param_3;
+  pad_off = 0;
+  p_line_len = p_oled_line_len_tab_ptr + page_y / glyph_size;
   while( true ) {
-    uVar3 = (sVar1 & 0xff) + iVar4 & 0xff;
-    iVar4 = iVar4 + 1;
-    if (*pbVar5 <= uVar3) break;
-    (&DAT_004922d0)[uVar3] = 0x20;
+    half_width = (fmt_len & 0xff) + pad_off & 0xff;
+    pad_off = pad_off + 1;
+    if (*p_line_len <= half_width) break;
+    (&g_oled_printf_buf)[half_width] = 0x20;
   }
-  (&DAT_004922d0)[uVar3] = 0;
-  uVar3 = param_3 >> 1;
-  if (uVar3 == 0) {
+  (&g_oled_printf_buf)[half_width] = 0;
+  half_width = glyph_size >> 1;
+  if (half_width == 0) {
     trap(0x1c00);
   }
-  bVar2 = (byte)sVar1;
-  if (0x80 / uVar3 < (sVar1 & 0xff)) {
-    bVar2 = (byte)(0x80 / uVar3);
+  line_len = (byte)fmt_len;
+  if (0x80 / half_width < (fmt_len & 0xff)) {
+    line_len = (byte)(0x80 / half_width);
   }
-  *pbVar5 = bVar2;
-  uVar7 = 0;
+  *p_line_len = line_len;
+  char_idx = 0;
   while( true ) {
-    uVar6 = param_1 & 0xff;
-    if (0x5e < (byte)((&DAT_004922d0)[uVar7] - 0x20)) break;
-    if ((int)(0x80 - uVar3) < (int)uVar6) {
-      param_2 = param_2 + param_3 & 0xff;
-      uVar6 = 0;
+    x_pos = x_start & 0xff;
+    if (0x5e < (byte)((&g_oled_printf_buf)[char_idx] - 0x20)) break;
+    if ((int)(0x80 - half_width) < (int)x_pos) {
+      page_y = page_y + glyph_size & 0xff;
+      x_pos = 0;
     }
-    if ((int)(0x40 - param_3) < (int)param_2) {
-      param_2 = 0;
-      uVar6 = 0;
+    if ((int)(0x40 - glyph_size) < (int)page_y) {
+      page_y = 0;
+      x_pos = 0;
       oled_clear_ll(0);
     }
-    param_1 = uVar6 + uVar3;
-    oled_show_char(1,uVar6,param_2,(&DAT_004922d0)[uVar7],param_3,0);
-    uVar7 = uVar7 + 1 & 0xff;
+    x_start = x_pos + half_width;
+    oled_show_char(1,x_pos,page_y,(&g_oled_printf_buf)[char_idx],glyph_size,0);
+    char_idx = char_idx + 1 & 0xff;
   }
-  write(DAT_0048a2c0,&DAT_00492360,0x400);
+  write(g_oled_fd,&g_oled_ll_frame_buf,0x400);
   return;
 }
 

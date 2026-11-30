@@ -1,9 +1,9 @@
 /* 00441560 err_msg */
 
-void err_msg(undefined4 param_1)
+void err_msg(undefined4 fmt)
 
 {
-  FUN_00441360(0,0,param_1);
+  err_doit(0,0,fmt);
   return;
 }
 

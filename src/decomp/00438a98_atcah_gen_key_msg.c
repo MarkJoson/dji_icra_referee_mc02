@@ -1,64 +1,65 @@
 /* 00438a98 atcah_gen_key_msg */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-undefined4 atcah_gen_key_msg(byte *param_1)
+undefined4 atcah_gen_key_msg(byte *gen_key_params)
 
 {
-  undefined1 *puVar1;
-  undefined1 *puVar2;
-  void *__src;
-  size_t __n;
-  void *__src_00;
-  undefined1 auStack_a0 [32];
+  undefined1 *other_data;
+  undefined1 *num_in;
+  void *tempkey;
+  size_t data_len;
+  void *priv_data;
+  undefined1 hash_block [32];
   unsigned char __pad16[16]; unsigned char __frame[80];
-#define local_80 (*( undefined1 * )( __frame + 0 ))
-#define local_7f (*( undefined1 * )( __frame + 1 ))
-#define local_7e (*( undefined1 * )( __frame + 2 ))
-#define local_7d (*( undefined1 * )( __frame + 3 ))
-#define local_7c (*( undefined1 * )( __frame + 4 ))
-#define local_7b (*( undefined1 * )( __frame + 5 ))
-#define local_7a (*( undefined1 * )( __frame + 6 ))
+#define cmd_opcode (*( undefined1 * )( __frame + 0 ))
+#define cmd_other0 (*( undefined1 * )( __frame + 1 ))
+#define cmd_other1 (*( undefined1 * )( __frame + 2 ))
+#define cmd_other2 (*( undefined1 * )( __frame + 3 ))
+#define num_in_b8 (*( undefined1 * )( __frame + 4 ))
+#define num_in_b0 (*( undefined1 * )( __frame + 5 ))
+#define num_in_b1 (*( undefined1 * )( __frame + 6 ))
 
-  undefined1 auStack_20 [4];
+  undefined1 priv_key_tail [4];
   
-  if (param_1 != (byte *)0x0) {
-    __src_00 = *(void **)(param_1 + 4);
-    if (__src_00 == (void *)0x0) {
+  if (gen_key_params != (byte *)0x0) {
+    priv_data = *(void **)(gen_key_params + 4);
+    if (priv_data == (void *)0x0) {
       return 0xe2;
     }
-    puVar2 = *(undefined1 **)(param_1 + 0x10);
-    if (puVar2 == (undefined1 *)0x0) {
+    num_in = *(undefined1 **)(gen_key_params + 0x10);
+    if (num_in == (undefined1 *)0x0) {
       return 0xe2;
     }
-    __src = *(void **)(param_1 + 0x14);
-    if (__src == (void *)0x0) {
+    tempkey = *(void **)(gen_key_params + 0x14);
+    if (tempkey == (void *)0x0) {
       return 0xe2;
     }
-    __n = *(size_t *)(param_1 + 8);
-    if (0x57 < __n - 1) {
+    data_len = *(size_t *)(gen_key_params + 8);
+    if (0x57 < data_len - 1) {
       return 0xe2;
     }
-    memset(auStack_a0,0,0x80);
-    memcpy(auStack_a0,__src,0x20);
-    local_80 = 0x40;
-    if ((*param_1 & 0x10) == 0) {
+    memset(hash_block,0,0x80);
+    memcpy(hash_block,tempkey,0x20);
+    cmd_opcode = 0x40;
+    if ((*gen_key_params & 0x10) == 0) {
       return 0;
     }
-    puVar1 = *(undefined1 **)(param_1 + 0xc);
-    if (puVar1 != (undefined1 *)0x0) {
-      local_7f = *puVar1;
-      local_7e = puVar1[1];
-      local_7d = puVar1[2];
-      local_7c = puVar2[8];
-      local_7b = *puVar2;
-      local_7a = puVar2[1];
-      memcpy(auStack_20 + -__n,__src_00,__n);
-      atcac_sw_sha2_256(auStack_a0,0x80,__src);
-      *(ushort *)(*(int_u *)(param_1 + 0x14) + 0x20) =
-           *(ushort *)(*(int_u *)(param_1 + 0x14) + 0x20) & 0xfbff;
-      *(ushort *)(*(int_u *)(param_1 + 0x14) + 0x20) =
-           *(ushort *)(*(int_u *)(param_1 + 0x14) + 0x20) | 0x200;
-      *(ushort *)(*(int_u *)(param_1 + 0x14) + 0x20) =
-           *(ushort *)(*(int_u *)(param_1 + 0x14) + 0x20) & 0xfff | (ushort)param_1[3] << 0xc;
+    other_data = *(undefined1 **)(gen_key_params + 0xc);
+    if (other_data != (undefined1 *)0x0) {
+      cmd_other0 = *other_data;
+      cmd_other1 = other_data[1];
+      cmd_other2 = other_data[2];
+      num_in_b8 = num_in[8];
+      num_in_b0 = *num_in;
+      num_in_b1 = num_in[1];
+      memcpy(priv_key_tail + -data_len,priv_data,data_len);
+      atcac_sw_sha2_256(hash_block,0x80,tempkey);
+      *(ushort *)(*(int_u *)(gen_key_params + 0x14) + 0x20) =
+           *(ushort *)(*(int_u *)(gen_key_params + 0x14) + 0x20) & 0xfbff;
+      *(ushort *)(*(int_u *)(gen_key_params + 0x14) + 0x20) =
+           *(ushort *)(*(int_u *)(gen_key_params + 0x14) + 0x20) | 0x200;
+      *(ushort *)(*(int_u *)(gen_key_params + 0x14) + 0x20) =
+           *(ushort *)(*(int_u *)(gen_key_params + 0x14) + 0x20) & 0xfff | (ushort)gen_key_params[3] << 0xc;
       return 0;
     }
   }

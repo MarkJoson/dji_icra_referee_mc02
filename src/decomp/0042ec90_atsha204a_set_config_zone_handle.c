@@ -1,30 +1,30 @@
 /* 0042ec90 atsha204a_set_config_zone_handle */
 
-void atsha204a_set_config_zone_handle(undefined4 param_1,int param_2)
+void atsha204a_set_config_zone_handle(undefined4 cmd_ctx,int req_payload)
 
 {
-  int iVar1;
-  char cVar2;
+  int status;
+  char write_result;
   unsigned char __pad16[16]; unsigned char __frame[40];
-#define local_28 (*( char (*)[24] )( __frame + 0 ))
-#define local_10 (*( char (*)[8] )( __frame + 24 ))
+#define lock_status_resp (*( char (*)[24] )( __frame + 0 ))
+#define result_buf (*( char (*)[8] )( __frame + 24 ))
 
-  local_10[0] = '\x02';
-  memcpy(&DAT_00489fe4,(void *)(param_2 + 0xf),0x20);
+  result_buf[0] = '\x02';
+  memcpy(&g_atsha_config_zone_data,(void *)(req_payload + 0xf),0x20);
   oled_disable();
-  local_28[0] = '\0';
-  iVar1 = atcab_is_locked(0,local_28);
-  cVar2 = '\x02';
-  if ((iVar1 == 0) && (cVar2 = '\x01', local_28[0] == '\0')) {
-    iVar1 = atcab_write_config_zone(&PTR_DAT_00489fd0);
-    cVar2 = (iVar1 != 0) << 1;
+  lock_status_resp[0] = '\0';
+  status = atcab_is_locked(0,lock_status_resp);
+  write_result = '\x02';
+  if ((status == 0) && (write_result = '\x01', lock_status_resp[0] == '\0')) {
+    status = atcab_write_config_zone(&g_atsha_config_zone_buf);
+    write_result = (status != 0) << 1;
   }
-  local_10[0] = cVar2;
+  result_buf[0] = write_result;
   oled_enable();
   protocol_sendcfg_receiver
-            (local_28,*(undefined1 *)(param_2 + 8),*(byte *)(param_2 + 9) >> 5,
-             *(byte *)(param_2 + 9) & 0x1f);
-  protocol_send_v0(local_28,0x1409,local_10,1);
+            (lock_status_resp,*(undefined1 *)(req_payload + 8),*(byte *)(req_payload + 9) >> 5,
+             *(byte *)(req_payload + 9) & 0x1f);
+  protocol_send_v0(lock_status_resp,0x1409,result_buf,1);
   return;
 }
 

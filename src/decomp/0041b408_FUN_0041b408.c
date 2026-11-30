@@ -1,79 +1,86 @@
-/* 0041b408 FUN_0041b408 */
-
-void FUN_0041b408(int param_1)
+/* 0041b408 ui_page_module_setup_cb (was FUN_0041b408) */
+#define k_module_fault_mask 0x7fe
+#define k_module_errno_absent 0x52
+#define k_cmd_armor_id_set 0x1005
+#define k_cmd_imu_calib_start 0x1203
+#define k_cmd_imu_calib_cancel 0x1206
+#define k_imu_calib_attr_interval_ms 500
+#define k_ui_event_short_enter 4
+void ui_page_module_setup_cb(int page) __asm__("FUN_0041b408");
+void ui_page_module_setup_cb(int page) /* page: module setup page */
 
 {
-  char cVar1;
-  int iVar2;
-  undefined1 *puVar3;
-  undefined4 uVar4;
-  undefined4 uVar5;
-  undefined1 auStack_40 [24];
-  undefined1 auStack_28 [12];
+  char sel_index; /* selected line index */
+  int tmp_i; /* event/errno result */
+  undefined1 *tip_text; /* tip text */
+  undefined4 duration_ms; /* tip duration */
+  undefined4 wait_key; /* wait-for-key flag */
+  undefined1 cfg_buf [24]; /* protocol send config buffer */
+  undefined1 fault_buf [12]; /* fault status buffer */
   unsigned char __pad16[16]; unsigned char __frame[4631];
-#define local_1c (*( uint * )( __frame + 0 ))
-#define local_18 (*( undefined1 * )( __frame + 4 ))
-#define local_17 (*( undefined1 (*)[11] )( __frame + 5 ))
+#define fault_mask (*( uint * )( __frame + 0 )) /* module fault mask */
+#define payload_byte (*( undefined1 * )( __frame + 4 )) /* single-byte payload */
+#define payload (*( undefined1 (*)[11] )( __frame + 5 )) /* payload byte array */
 
-  local_18 = 0;
+  payload_byte = 0;
   CommonUiRefresh();
-  iVar2 = UiPageGetEvent(param_1,4);
-  if (iVar2 == 0) {
+  tmp_i = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (tmp_i == 0) {
     return;
   }
-  cVar1 = *(char *)(param_1 + 4);
-  if (cVar1 == '\x02') {
-    local_17[0] = 0xff;
-    protocol_sendcfg_receiver(auStack_40,3,7,0x1f);
-    protocol_sendcfg_attr(auStack_40,2,500,1,0);
-    protocol_sendcfg_version(auStack_40,1);
-    protocol_send(auStack_40,0x1206,local_17,1);
-    puVar3 = TIPS_SETTING_SPEED_MON_ID_SUCCESS;
-    uVar4 = 7000;
-    uVar5 = 0;
+  sel_index = *(char *)(page + 4);
+  if (sel_index == '\x02') {
+    payload[0] = 0xff;
+    protocol_sendcfg_receiver(cfg_buf,3,7,0x1f);
+    protocol_sendcfg_attr(cfg_buf,2,k_imu_calib_attr_interval_ms,1,0);
+    protocol_sendcfg_version(cfg_buf,1);
+    protocol_send(cfg_buf,k_cmd_imu_calib_cancel,payload,1);
+    tip_text = TIPS_SETTING_SPEED_MON_ID_SUCCESS;
+    duration_ms = 7000;
+    wait_key = 0;
   }
   else {
-    if (cVar1 != '\x03') {
-      if (cVar1 != '\x01') goto LAB_0041b6ac;
-      module_state_errno_fault_get(auStack_28);
-      if (((((((local_1c & 0x7fe) != 0) && (iVar2 = module_state_errno_get(1), iVar2 != 0x52)) &&
-            (iVar2 = module_state_errno_get(2), iVar2 != 0x52)) &&
-           ((iVar2 = module_state_errno_get(3), iVar2 != 0x52 &&
-            (iVar2 = module_state_errno_get(4), iVar2 != 0x52)))) &&
-          ((iVar2 = module_state_errno_get(5), iVar2 != 0x52 &&
-           ((iVar2 = module_state_errno_get(6), iVar2 != 0x52 &&
-            (iVar2 = module_state_errno_get(7), iVar2 != 0x52)))))) &&
-         ((iVar2 = module_state_errno_get(8), iVar2 != 0x52 &&
-          (iVar2 = module_state_errno_get(9), iVar2 != 0x52)))) {
-        iVar2 = module_state_errno_get(10);
-        uVar4 = 2000;
-        if (iVar2 != 0x52) {
-          puVar3 = TIPS_SETTING_ARMOR_CONFLICT;
+    if (sel_index != '\x03') {
+      if (sel_index != '\x01') goto LAB_0041b6ac;
+      module_state_errno_fault_get(fault_buf);
+      if (((((((fault_mask & k_module_fault_mask) != 0) && (tmp_i = module_state_errno_get(1), tmp_i != k_module_errno_absent)) &&
+            (tmp_i = module_state_errno_get(2), tmp_i != k_module_errno_absent)) &&
+           ((tmp_i = module_state_errno_get(3), tmp_i != k_module_errno_absent &&
+            (tmp_i = module_state_errno_get(4), tmp_i != k_module_errno_absent)))) &&
+          ((tmp_i = module_state_errno_get(5), tmp_i != k_module_errno_absent &&
+           ((tmp_i = module_state_errno_get(6), tmp_i != k_module_errno_absent &&
+            (tmp_i = module_state_errno_get(7), tmp_i != k_module_errno_absent)))))) &&
+         ((tmp_i = module_state_errno_get(8), tmp_i != k_module_errno_absent &&
+          (tmp_i = module_state_errno_get(9), tmp_i != k_module_errno_absent)))) {
+        tmp_i = module_state_errno_get(10);
+        duration_ms = 2000;
+        if (tmp_i != k_module_errno_absent) {
+          tip_text = TIPS_SETTING_ARMOR_CONFLICT;
           goto LAB_0041b69c;
         }
       }
-      local_17[0] = 0xff;
-      protocol_sendcfg_receiver(auStack_40,2,7,0x1f);
-      protocol_sendcfg_attr(auStack_40,1,0,0,0);
-      protocol_sendcfg_version(auStack_40,1);
-      protocol_send(auStack_40,0x1005,local_17,1);
-      UiTipsPic(param_1,TIPS_SETTING_ARMOR_ID_SUCCESS,&DAT_00446a8c,5000,1);
+      payload[0] = 0xff;
+      protocol_sendcfg_receiver(cfg_buf,2,7,0x1f);
+      protocol_sendcfg_attr(cfg_buf,1,0,0,0);
+      protocol_sendcfg_version(cfg_buf,1);
+      protocol_send(cfg_buf,k_cmd_armor_id_set,payload,1);
+      UiTipsPic(page,TIPS_SETTING_ARMOR_ID_SUCCESS,&k_ui_tips_armor_id_success_pic,5000,1);
       armon_set_autoid_state(5);
       goto LAB_0041b6ac;
     }
-    event_subscribe(ui_list_subs,0x1203,0x12,0,FUN_004163f0);
-    protocol_sendcfg_receiver(auStack_40,3,7,0x1f);
-    protocol_sendcfg_attr(auStack_40,2,500,1,0);
-    protocol_sendcfg_version(auStack_40,1);
-    protocol_send(auStack_40,0x1203,&local_18,1);
-    puVar3 = TIPS_COMPASS_CALIBRATING;
-    uVar4 = 5000;
+    event_subscribe(ui_list_subs,k_cmd_imu_calib_start,0x12,0,imu_calib_ack_handle);
+    protocol_sendcfg_receiver(cfg_buf,3,7,0x1f);
+    protocol_sendcfg_attr(cfg_buf,2,k_imu_calib_attr_interval_ms,1,0);
+    protocol_sendcfg_version(cfg_buf,1);
+    protocol_send(cfg_buf,k_cmd_imu_calib_start,&payload_byte,1);
+    tip_text = TIPS_COMPASS_CALIBRATING;
+    duration_ms = 5000;
 LAB_0041b69c:
-    uVar5 = 1;
+    wait_key = 1;
   }
-  UiTips(param_1,puVar3,uVar4,uVar5);
+  UiTips(page,tip_text,duration_ms,wait_key);
 LAB_0041b6ac:
-  UiPageCleanEvent(param_1,4);
+  UiPageCleanEvent(page,k_ui_event_short_enter);
   return;
 }
 

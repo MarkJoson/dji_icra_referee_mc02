@@ -1,40 +1,42 @@
-/* 00419be4 FUN_00419be4 */
-
-void FUN_00419be4(int param_1)
+/* 00419be4 ui_page_read_version_list_cb (was FUN_00419be4) */
+#define k_ui_version_table_count 0x10
+#define k_fw_version_damaged 0xffffffff
+void ui_page_read_version_list_cb(int page) __asm__("FUN_00419be4");
+void ui_page_read_version_list_cb(int page) /* page: read version list page */
 
 {
-  int iVar1;
+  int table_off; /* version table byte offset */
   char *param0;
-  uint uVar2;
+  uint ver_word; /* module version word */
   int param2;
-  uint uVar3;
+  uint line_count; /* version line count */
   
   param2 = 0;
-  uVar3 = 0;
-  iVar1 = 0;
+  line_count = 0;
+  table_off = 0;
   do {
-    uVar2 = *(uint *)((int)&DAT_0048af60 + iVar1);
-    if (uVar2 != 0) {
-      param0 = *(char **)(param_1 + (uVar3 + 4) * 4 + 4);
-      if (uVar2 == 0xffffffff) {
+    ver_word = *(uint *)((int)&g_ui_read_version_table + table_off);
+    if (ver_word != 0) {
+      param0 = *(char **)(page + (line_count + 4) * 4 + 4);
+      if (ver_word == k_fw_version_damaged) {
         sprintf(param0,"Module%d: Firmware Damaged",param2);
       }
       else {
-        sprintf(param0,"Module%d: %d.%d.%d.%d",param2,uVar2 >> 0x18,uVar2 >> 0x10 & 0xff,
-                uVar2 >> 8 & 0xff,uVar2 & 0xff);
+        sprintf(param0,"Module%d: %d.%d.%d.%d",param2,ver_word >> 0x18,ver_word >> k_ui_version_table_count & 0xff,
+                ver_word >> 8 & 0xff,ver_word & 0xff);
       }
-      uVar3 = uVar3 + 1 & 0xffff;
+      line_count = line_count + 1 & 0xffff;
     }
     param2 = param2 + 1;
-    iVar1 = param2 * 4;
-  } while (param2 != 0x10);
-  *(char *)(param_1 + 5) = (char)uVar3;
-  CommonUiRefresh(param_1);
-  if (uVar3 == 0) {
-    UiTips(param_1,TIPS_MODULE_NOT_FOUND,5000,1);
+    table_off = param2 * 4;
+  } while (param2 != k_ui_version_table_count);
+  *(char *)(page + 5) = (char)line_count;
+  CommonUiRefresh(page);
+  if (line_count == 0) {
+    UiTips(page,TIPS_MODULE_NOT_FOUND,5000,1);
                     /* WARNING: Could not recover jumptable at 0x00419cfc. Too many branches */
                     /* WARNING: Treating indirect jump as call */
-    (**(code **)(param_1 + 0x1a4))(param_1);
+    (**(code **)(page + 0x1a4))(page);
     return;
   }
   return;

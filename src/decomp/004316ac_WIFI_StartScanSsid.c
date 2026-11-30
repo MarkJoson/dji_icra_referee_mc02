@@ -3,64 +3,64 @@
 void WIFI_StartScanSsid(void)
 
 {
-  uint uVar1;
-  uint uVar2;
-  char *pcVar3;
-  int iVar4;
-  uint uVar5;
-  uint uVar6;
-  uint uVar7;
+  uint scan_len;
+  uint entry_len;
+  char *p_ssid_cursor;
+  int entry_offset;
+  uint ssid_count;
+  uint scan_idx;
+  uint next_entry_len;
   unsigned char __pad16[16]; unsigned char __frame[536];
-#define local_240 (*( char (*)[528] )( __frame + 0 ))
-  char acStack_30 [24];
+#define scan_raw_buf (*( char (*)[528] )( __frame + 0 ))
+  char test_ssid_buf [24];
   
-  pthread_mutex_lock((pthread_mutex_t *)&DAT_0048a2a4);
-  DAT_0048a058 = 1;
-  pcVar3 = &DAT_0048a060;
+  pthread_mutex_lock((pthread_mutex_t *)&g_wifi_mutex);
+  g_wifi_scan_status = 1;
+  p_ssid_cursor = &g_wifi_scan_ssid_buf;
   do {
-    pcVar3 = strcpy(pcVar3,"...");
-    pcVar3 = pcVar3 + 0x20;
-  } while (pcVar3 != s_uNkNoWn1297nxiFwp2Lk_0048a260);
-  if (DAT_004922b0 == 0) {
-    uVar1 = wifi_scan_ssid(local_240,0x210);
+    p_ssid_cursor = strcpy(p_ssid_cursor,"...");
+    p_ssid_cursor = p_ssid_cursor + 0x20;
+  } while (p_ssid_cursor != g_wifi_setup_ssid_buf);
+  if (g_wifi_scan_test_mode == 0) {
+    scan_len = wifi_scan_ssid(scan_raw_buf,0x210);
   }
   else {
-    memcpy(acStack_30,"Test1\r\nTest2\r\nTest3\r\n",0x16);
-    strncpy(local_240,acStack_30,0x210);
-    uVar1 = strlen(acStack_30);
+    memcpy(test_ssid_buf,"Test1\r\nTest2\r\nTest3\r\n",0x16);
+    strncpy(scan_raw_buf,test_ssid_buf,0x210);
+    scan_len = strlen(test_ssid_buf);
   }
-  if ((int)uVar1 < 1) {
-    strcpy(&DAT_0048a060,"something wrong.");
+  if ((int)scan_len < 1) {
+    strcpy(&g_wifi_scan_ssid_buf,"something wrong.");
   }
   else {
-    uVar5 = 0;
-    pcVar3 = local_240;
-    uVar2 = 0;
-    for (uVar6 = 0; uVar6 < (uVar1 & 0xffff); uVar6 = uVar6 + 1 & 0xff) {
-      iVar4 = uVar5 * 0x20;
-      if (*pcVar3 == '\n') {
-        uVar5 = uVar5 + 1 & 0xff;
-        (&DAT_0048a060)[iVar4 + uVar2] = 0;
-        if (0xf < uVar5) goto LAB_00431830;
-        uVar7 = 0;
+    ssid_count = 0;
+    p_ssid_cursor = scan_raw_buf;
+    entry_len = 0;
+    for (scan_idx = 0; scan_idx < (scan_len & 0xffff); scan_idx = scan_idx + 1 & 0xff) {
+      entry_offset = ssid_count * 0x20;
+      if (*p_ssid_cursor == '\n') {
+        ssid_count = ssid_count + 1 & 0xff;
+        (&g_wifi_scan_ssid_buf)[entry_offset + entry_len] = 0;
+        if (0xf < ssid_count) goto LAB_00431830;
+        next_entry_len = 0;
       }
       else {
-        uVar7 = uVar2 + 1 & 0xff;
-        (&DAT_0048a060)[iVar4 + uVar2] = *pcVar3;
-        if (0x1f < uVar7) {
-          uVar7 = 0x1f;
+        next_entry_len = entry_len + 1 & 0xff;
+        (&g_wifi_scan_ssid_buf)[entry_offset + entry_len] = *p_ssid_cursor;
+        if (0x1f < next_entry_len) {
+          next_entry_len = 0x1f;
         }
       }
-      pcVar3 = pcVar3 + 1;
-      uVar2 = uVar7;
+      p_ssid_cursor = p_ssid_cursor + 1;
+      entry_len = next_entry_len;
     }
-    if (uVar2 < 0x20) {
-      (&DAT_0048a060)[uVar5 * 0x20 + uVar2] = 0;
+    if (entry_len < 0x20) {
+      (&g_wifi_scan_ssid_buf)[ssid_count * 0x20 + entry_len] = 0;
     }
   }
 LAB_00431830:
-  DAT_0048a058 = 2;
-  pthread_mutex_unlock((pthread_mutex_t *)&DAT_0048a2a4);
+  g_wifi_scan_status = 2;
+  pthread_mutex_unlock((pthread_mutex_t *)&g_wifi_mutex);
   return;
 }
 

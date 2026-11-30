@@ -3,8 +3,8 @@
 void case_autotest_attr_id_type_loop(void)
 
 {
-  PTR_DAT_00489941._0_1_ = sysparam_get_robotid();
-  DAT_00489940 = sysparam_get_robottype();
+  g_autotest_attr_robot_id._0_1_ = sysparam_get_robotid();
+  g_autotest_attr_robot_type = sysparam_get_robottype();
   return;
 }
 

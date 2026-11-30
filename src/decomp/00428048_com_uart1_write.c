@@ -1,36 +1,36 @@
 /* 00428048 com_uart1_write */
 
-ssize_t com_uart1_write(void *param_1,size_t param_2)
+ssize_t com_uart1_write(void *tx_buf,size_t len)
 
 {
-  ssize_t sVar1;
-  int iVar2;
-  uint uVar3;
+  ssize_t write_ret;
+  int now_ms;
+  uint peak_bytes;
   
-  if (DAT_00489880 < 1) {
-    sVar1 = -1;
+  if (g_com_uart1_fd < 1) {
+    write_ret = -1;
   }
   else {
-    sVar1 = write(DAT_00489880,param_1,param_2);
-    if (DAT_004916b4 == 0) {
-      DAT_004916b4 = get_systemtime_ms(1);
+    write_ret = write(g_com_uart1_fd,tx_buf,len);
+    if (g_com_uart1_write_window_start_ms == 0) {
+      g_com_uart1_write_window_start_ms = get_systemtime_ms(1);
     }
     else {
-      DAT_004916bc = sVar1 + DAT_004916bc;
-      iVar2 = get_systemtime_ms(1);
-      DAT_004916b0 = iVar2 - DAT_004916b4;
-      if (1000 < DAT_004916b0) {
-        uVar3 = DAT_004916bc;
-        if (DAT_004916bc < DAT_004916b8) {
-          uVar3 = DAT_004916b8;
+      g_com_uart1_write_bytes_window = write_ret + g_com_uart1_write_bytes_window;
+      now_ms = get_systemtime_ms(1);
+      g_com_uart1_write_interval_ms = now_ms - g_com_uart1_write_window_start_ms;
+      if (1000 < g_com_uart1_write_interval_ms) {
+        peak_bytes = g_com_uart1_write_bytes_window;
+        if (g_com_uart1_write_bytes_window < g_com_uart1_write_peak_bytes) {
+          peak_bytes = g_com_uart1_write_peak_bytes;
         }
-        DAT_004916b8 = uVar3;
-        DAT_004916b4 = get_systemtime_ms(1);
-        DAT_004916bc = 0;
+        g_com_uart1_write_peak_bytes = peak_bytes;
+        g_com_uart1_write_window_start_ms = get_systemtime_ms(1);
+        g_com_uart1_write_bytes_window = 0;
       }
     }
   }
-  return sVar1;
+  return write_ret;
 }
 
 

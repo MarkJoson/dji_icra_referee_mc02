@@ -3,7 +3,7 @@
 void FUN_00417ecc(void)
 
 {
-  if ((DAT_0048a7c6 == '\x01') && (beginning_flag != '\0')) {
+  if ((g_sysparam_factory_pending == '\x01') && (beginning_flag != '\0')) {
     beginning_flag = '\0';
   }
   return;

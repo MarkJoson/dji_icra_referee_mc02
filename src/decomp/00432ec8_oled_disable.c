@@ -3,18 +3,18 @@
 int oled_disable(void)
 
 {
-  int __fd;
-  int iVar1;
+  int fd;
+  int result;
   
-  __fd = open("/dev/rm_oled",2);
-  if (__fd < 0) {
-    iVar1 = -1;
+  fd = open("/dev/rm_oled",2);
+  if (fd < 0) {
+    result = -1;
   }
   else {
-    iVar1 = ioctl(__fd,0x20006b03);
-    close(__fd);
+    result = ioctl(fd,0x20006b03);
+    close(fd);
   }
-  return iVar1;
+  return result;
 }
 
 

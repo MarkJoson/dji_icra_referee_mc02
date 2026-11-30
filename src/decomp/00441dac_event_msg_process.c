@@ -1,45 +1,46 @@
 /* 00441dac event_msg_process */
 
-void event_msg_process(undefined4 *param_1)
+void event_msg_process(undefined4 *sub_ctx)
 
 {
-  int_u *piVar1;
-  undefined4 *puVar2;
-  pthread_mutex_t *ppVar3;
-  code *pcVar4;
-  int iVar5;
-  undefined1 auStack_20 [12];
+  int_u *p_reg;
+  undefined4 *p_pkt;
+  pthread_mutex_t *p_mutex;
+  code *callback;
+  int event_id;
+  undefined1 start_ts [12];
   
+  /* Pop one packet, invoke the matching registered callback, then return the block to the pool. */
   do {
-    ppVar3 = (pthread_mutex_t *)param_1[4];
-    pthread_mutex_lock(ppVar3);
-    puVar2 = (undefined4 *)*param_1;
-    if (puVar2 == (undefined4 *)0x0) {
-      *param_1 = 0;
+    p_mutex = (pthread_mutex_t *)sub_ctx[4];
+    pthread_mutex_lock(p_mutex);
+    p_pkt = (undefined4 *)*sub_ctx;
+    if (p_pkt == (undefined4 *)0x0) {
+      *sub_ctx = 0;
     }
     else {
-      *param_1 = *puVar2;
+      *sub_ctx = *p_pkt;
     }
-    pthread_mutex_unlock(ppVar3);
-    if (puVar2 == (undefined4 *)0x0) {
+    pthread_mutex_unlock(p_mutex);
+    if (p_pkt == (undefined4 *)0x0) {
       return;
     }
-    iVar5 = *(int_u *)(puVar2[1] + 4);
-    for (piVar1 = (int_u *)param_1[3]; piVar1 != (int_u *)0x0; piVar1 = (int_u *)*piVar1) {
-      if (piVar1[1] == iVar5) {
-        pcVar4 = (code *)piVar1[2];
-        if (pcVar4 != (code *)0x0) {
-          get_systemtime(1,auStack_20);
-          (*pcVar4)(iVar5,puVar2 + 5,puVar2[4],puVar2 + 2);
-          get_timediff_us(1,auStack_20);
+    event_id = *(int_u *)(p_pkt[1] + 4);
+    for (p_reg = (int_u *)sub_ctx[3]; p_reg != (int_u *)0x0; p_reg = (int_u *)*p_reg) {
+      if (p_reg[1] == event_id) {
+        callback = (code *)p_reg[2];
+        if (callback != (code *)0x0) {
+          get_systemtime(1,start_ts);
+          (*callback)(event_id,p_pkt + 5,p_pkt[4],p_pkt + 2);
+          get_timediff_us(1,start_ts);
         }
         break;
       }
     }
-    ppVar3 = *(pthread_mutex_t **)(puVar2[1] + 0x24);
-    pthread_mutex_lock(ppVar3);
-    MemPutBlk(puVar2[1] + 0x1c,puVar2);
-    pthread_mutex_unlock(ppVar3);
+    p_mutex = *(pthread_mutex_t **)(p_pkt[1] + 0x24);
+    pthread_mutex_lock(p_mutex);
+    MemPutBlk(p_pkt[1] + 0x1c,p_pkt);
+    pthread_mutex_unlock(p_mutex);
   } while( true );
 }
 

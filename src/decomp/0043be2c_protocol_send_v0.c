@@ -1,11 +1,12 @@
 /* 0043be2c protocol_send_v0 */
+/* Renamed: param_1 -> cfg, param_2 -> cmd_id */
 
-void protocol_send_v0(undefined2 *param_1,undefined2 param_2)
+void protocol_send_v0(undefined2 *cfg,undefined2 cmd_id)
 
 {
-  *param_1 = 0;
-  protocol_send(param_1,param_2);
-  *param_1 = 1;
+  *cfg = 0;
+  protocol_send(cfg,cmd_id);
+  *cfg = 1;
   return;
 }
 

@@ -1,10 +1,11 @@
 /* 00439080 atsend */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-void atsend(undefined1 *param_1,char param_2)
+void atsend(undefined1 *packet,char count)
 
 {
-  *param_1 = 3;
-  ATSHA_ISendNBytes(param_1,param_2 + '\x01');
+  *packet = 3;
+  ATSHA_ISendNBytes(packet,count + '\x01');
   return;
 }
 

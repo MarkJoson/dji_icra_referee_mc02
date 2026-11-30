@@ -1,40 +1,45 @@
 /* 00441ed4 event_msg_get_last */
 
-undefined4 event_msg_get_last(int param_1,int param_2,void *param_3,undefined4 *param_4)
+#define k_event_err_null 0xfffffffe /* -2: null output buffer */
+#define k_event_err_not_subscribed 0xfffffffc /* -4: subscription entry not found */
+#define k_event_err_no_data 0xfffffffd /* -3: no message received yet */
+
+undefined4 event_msg_get_last(int sub_ctx,int event_id,void *out_buf,undefined4 *out_time)
 
 {
-  int_u *piVar1;
-  undefined4 uVar2;
-  int iVar3;
-  pthread_mutex_t *__mutex;
+  int_u *p_reg;
+  undefined4 rc;
+  int pkt;
+  pthread_mutex_t *p_mutex;
   
-  if (param_3 == (void *)0x0) {
-    uVar2 = 0xfffffffe;
+  /* Copy the most recent message for event_id and optionally its timestamp. */
+  if (out_buf == (void *)0x0) {
+    rc = k_event_err_null;
   }
   else {
-    for (piVar1 = *(int_u **)(param_1 + 0xc); piVar1 != (int_u *)0x0; piVar1 = (int_u *)*piVar1) {
-      if (piVar1[1] == param_2) {
-        iVar3 = piVar1[2];
-        if (iVar3 == 0) {
-          return 0xfffffffc;
+    for (p_reg = *(int_u **)(sub_ctx + 0xc); p_reg != (int_u *)0x0; p_reg = (int_u *)*p_reg) {
+      if (p_reg[1] == event_id) {
+        pkt = p_reg[2];
+        if (pkt == 0) {
+          return k_event_err_not_subscribed;
         }
-        if (*(int_u *)(iVar3 + 4) == 0) {
-          return 0xfffffffd;
+        if (*(int_u *)(pkt + 4) == 0) {
+          return k_event_err_no_data;
         }
-        __mutex = *(pthread_mutex_t **)(param_1 + 0x10);
-        pthread_mutex_lock(__mutex);
-        memcpy(param_3,(void *)(iVar3 + 0x14),*(size_t *)(*(int_u *)(iVar3 + 4) + 8));
-        if (param_4 != (undefined4 *)0x0) {
-          *param_4 = *(undefined4 *)(iVar3 + 8);
-          param_4[1] = *(undefined4 *)(iVar3 + 0xc);
+        p_mutex = *(pthread_mutex_t **)(sub_ctx + 0x10);
+        pthread_mutex_lock(p_mutex);
+        memcpy(out_buf,(void *)(pkt + 0x14),*(size_t *)(*(int_u *)(pkt + 4) + 8));
+        if (out_time != (undefined4 *)0x0) {
+          *out_time = *(undefined4 *)(pkt + 8);
+          out_time[1] = *(undefined4 *)(pkt + 0xc);
         }
-        pthread_mutex_unlock(__mutex);
+        pthread_mutex_unlock(p_mutex);
         return 0;
       }
     }
-    uVar2 = 0xfffffffc;
+    rc = k_event_err_not_subscribed;
   }
-  return uVar2;
+  return rc;
 }
 
 

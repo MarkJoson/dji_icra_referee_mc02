@@ -3,19 +3,19 @@
 void case_autotest_temp_loop(void)
 
 {
-  undefined4 uVar1;
-  undefined4 uVar2;
-  undefined4 uVar3;
+  undefined4 chassis_rounded;
+  undefined4 gimbal_rounded;
+  undefined4 shooter_rounded;
   
-  uVar1 = __addsf3(chassis_power,DAT_00446434);
-  chassis_power = uVar1;
-  uVar2 = __addsf3(gimbal_power,DAT_00446434);
-  gimbal_power = uVar2;
-  uVar3 = __addsf3(shooter_power,DAT_00446434);
-  shooter_power = uVar3;
-  obse_str = uVar1;
-  DAT_01897ca0 = __addsf3(uVar2,DAT_004472c8);
-  DAT_01897ca4 = __addsf3(uVar3,DAT_00449d98);
+  chassis_rounded = __addsf3(chassis_power,k_common_round_half_f);
+  chassis_power = chassis_rounded;
+  gimbal_rounded = __addsf3(gimbal_power,k_common_round_half_f);
+  gimbal_power = gimbal_rounded;
+  shooter_rounded = __addsf3(shooter_power,k_common_round_half_f);
+  shooter_power = shooter_rounded;
+  obse_str = chassis_rounded;
+  g_autotest_temp_gimbal_value = __addsf3(gimbal_rounded,k_ui_cap_info_unit_f);
+  g_autotest_temp_shooter_value = __addsf3(shooter_rounded,k_autotest_temp_shooter_step);
   return;
 }
 

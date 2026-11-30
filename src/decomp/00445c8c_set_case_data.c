@@ -1,153 +1,183 @@
 /* 00445c8c set_case_data */
 
-void set_case_data(undefined4 param_1,int param_2)
+#define k_autotest_err_mode_off 7 /* error: auto-test mode is off */
+#define k_autotest_err_bad_module 1 /* error: invalid module index */
+#define k_autotest_err_bad_index 2 /* error: invalid case item index */
+#define k_autotest_err_bad_length 4 /* error: payload shorter than the item range */
+#define k_autotest_module_count 0x1e /* max module entries */
+#define k_autotest_module_info_stride 4 /* module info table index stride */
+#define k_autotest_module_mask_off 0xc /* module info field: observable bitmask */
+#define k_autotest_module_case_cnt_off 0x14 /* module info field: case count */
+#define k_autotest_module_case_tab_off 4 /* module info field: case table pointer */
+#define k_autotest_case_stride 0x30 /* case entry stride */
+#define k_autotest_item_type_off 0xc /* case entry field: value type id */
+#define k_autotest_item_cb_off 0x28 /* case entry field: data formatter callback */
+#define k_autotest_type_string 10 /* string value type id */
+#define k_autotest_type_none 0xff /* type 0xff: no value */
+#define k_autotest_req_module_off 0xf /* request field: module index */
+#define k_autotest_req_item_off 0x11 /* request field: case item index */
+#define k_autotest_req_data_off 0x13 /* request field: case data */
+#define k_autotest_case_req_hdr_len 4 /* module+item ids before the case data */
+#define k_autotest_case_payload_hdr_len 5 /* status + module/item ids */
+#define k_autotest_case_data_max 0x127 /* max formatted case data bytes */
+#define k_autotest_case_payload_max 300 /* max case reply payload bytes */
+#define k_autotest_status_shift 0x18 /* status byte packed at the MSB */
+#define k_autotest_u16_mask 0xffff /* 16-bit truncation mask */
+#define k_autotest_flag_mask 0x1f /* low 5 bits of the request flags byte */
+#define k_autotest_flag_shift 5 /* flags byte: severity in the high 3 bits */
+#define k_proto_cmd_autotest_case_data 0xf0 /* protocol cmd: case data */
+
+void set_case_data(undefined4 proto_ctx,int request)
 
 {
-  bool bVar1;
-  int_u *piVar2;
-  int iVar3;
-  uint uVar4;
-  ushort uVar5;
-  uint uVar6;
-  uint uVar7;
-  int iVar8;
-  byte *pbVar9;
-  uint uVar10;
-  byte *pbVar11;
+  bool len_underflow;
+  int_u *p_case_item;
+  int work_i;
+  uint type_or_len;
+  ushort reply_len;
+  uint end_idx;
+  uint item_idx;
+  int p_case_list;
+  byte *p_in;
+  uint remaining;
+  byte *p_payload;
   unsigned char __pad16[16]; unsigned char __frame[688];
-#define local_188 (*( undefined4 * )( __frame + 0 ))
-#define local_184 (*( undefined1 * )( __frame + 4 ))
-#define local_3c (*( undefined4 * )( __frame + 332 ))
-#define local_38 (*( ushort * )( __frame + 336 ))
-#define local_36 (*( byte (*)[6] )( __frame + 338 ))
+#define reply_hdr (*( undefined4 * )( __frame + 0 ))
+#define reply_hdr_b4 (*( undefined1 * )( __frame + 4 ))
+#define cb_arg (*( undefined4 * )( __frame + 332 ))
+#define data_len (*( ushort * )( __frame + 336 ))
+#define status_buf (*( byte (*)[6] )( __frame + 338 ))
 
-  undefined1 auStack_183 [295];
-  undefined1 auStack_5c [24];
-  undefined1 *local_44;
-  ushort *local_40;
+  undefined1 data_buf [295];
+  undefined1 cfg_hdr [24];
+  undefined1 *p_data_buf;
+  ushort *p_data_len;
 
-  byte *local_30;
+  byte *p_str_src;
   
-  pbVar11 = (byte *)(param_2 + 0x13);
-  if (DAT_0189798c == 0) {
-    local_36[0] = 7;
+  p_payload = (byte *)(request + k_autotest_req_data_off);
+  if (g_autotest_mode == 0) {
+    status_buf[0] = k_autotest_err_mode_off;
   }
   else {
-    if (*(ushort *)(param_2 + 0xf) < 0x1e) {
-      iVar3 = (&DAT_01897994)[(uint)*(ushort *)(param_2 + 0xf) * 4];
-      iVar8 = *(int_u *)(iVar3 + 4);
-      uVar6 = (uint)*(ushort *)(param_2 + 0x11);
-      if ((uVar6 < *(ushort *)(iVar3 + 0x14)) &&
-         (((int)(uint)*(byte *)(*(int_u *)(iVar3 + 0xc) + (uint)(*(ushort *)(param_2 + 0x11) >> 3)) >>
-           (uVar6 & 7) & 1U) != 0)) {
-        uVar10 = ((uint)*(byte *)(param_2 + 2) | (*(byte *)(param_2 + 1) & 0xf) << 8) - 4 & 0xffff;
-        uVar7 = uVar6;
-        pbVar9 = pbVar11;
+    if (*(ushort *)(request + k_autotest_req_module_off) < k_autotest_module_count) {
+      work_i = (&g_autotest_module_info_tab)[(uint)*(ushort *)(request + k_autotest_req_module_off) * k_autotest_module_info_stride];
+      p_case_list = *(int_u *)(work_i + k_autotest_module_case_tab_off);
+      end_idx = (uint)*(ushort *)(request + k_autotest_req_item_off);
+      if ((end_idx < *(ushort *)(work_i + k_autotest_module_case_cnt_off)) &&
+         (((int)(uint)*(byte *)(*(int_u *)(work_i + k_autotest_module_mask_off) + (uint)(*(ushort *)(request + k_autotest_req_item_off) >> 3)) >>
+           (end_idx & 7) & 1U) != 0)) {
+        /* Request payload length is a 12-bit field minus the 4-byte id header. */
+        remaining = ((uint)*(byte *)(request + 2) | (*(byte *)(request + 1) & 0xf) << 8) - k_autotest_case_req_hdr_len & k_autotest_u16_mask;
+        item_idx = end_idx;
+        p_in = p_payload;
         do {
-          uVar4 = (uint)*(byte *)(iVar8 + uVar7 * 0x30 + 0xc);
-          if (((uVar6 < uVar7) &&
-              (((int)(uint)*(byte *)(*(int_u *)(iVar3 + 0xc) + (uVar7 >> 3)) >> (uVar7 & 7) & 1U) != 0
-              )) || (uVar4 == 0xff)) break;
-          if (uVar4 == 10) {
-            uVar4 = *pbVar9 + 1;
-            if (uVar10 < uVar4) goto LAB_00445e6c;
-            uVar10 = (uVar10 - 1) - (uint)*pbVar9;
+          type_or_len = (uint)*(byte *)(p_case_list + item_idx * k_autotest_case_stride + k_autotest_item_type_off);
+          if (((end_idx < item_idx) &&
+              (((int)(uint)*(byte *)(*(int_u *)(work_i + k_autotest_module_mask_off) + (item_idx >> 3)) >> (item_idx & 7) & 1U) != 0
+              )) || (type_or_len == k_autotest_type_none)) break;
+          if (type_or_len == k_autotest_type_string) {
+            type_or_len = *p_in + 1;
+            if (remaining < type_or_len) goto LAB_00445e6c;
+            remaining = (remaining - 1) - (uint)*p_in;
           }
-          else if (uVar4 < 10) {
-            uVar4 = (uint)*(byte *)((int)&PTR_DAT_00474a1c + uVar4);
-            bVar1 = uVar10 < uVar4;
-            uVar10 = uVar10 - uVar4;
-            if (bVar1) goto LAB_00445e6c;
+          else if (type_or_len < k_autotest_type_string) {
+            type_or_len = (uint)*(byte *)((int)&k_autotest_observable_type_len_table + type_or_len);
+            len_underflow = remaining < type_or_len;
+            remaining = remaining - type_or_len;
+            if (len_underflow) goto LAB_00445e6c;
           }
           else {
-            uVar4 = 0;
+            type_or_len = 0;
           }
-          uVar7 = uVar7 + 1 & 0xffff;
-          pbVar9 = pbVar9 + uVar4;
-          uVar10 = uVar10 & 0xffff;
-        } while (uVar7 < *(ushort *)(iVar3 + 0x14));
-        if (uVar10 == 0) {
-          uVar6 = uVar7 - 1 & 0xffff;
-          local_36[0] = 0;
+          item_idx = item_idx + 1 & k_autotest_u16_mask;
+          p_in = p_in + type_or_len;
+          remaining = remaining & k_autotest_u16_mask;
+        } while (item_idx < *(ushort *)(work_i + k_autotest_module_case_cnt_off));
+        if (remaining == 0) {
+          end_idx = item_idx - 1 & k_autotest_u16_mask;
+          status_buf[0] = 0;
         }
         else {
 LAB_00445e6c:
-          uVar6 = 0;
-          local_36[0] = 4;
+          end_idx = 0;
+          status_buf[0] = k_autotest_err_bad_length;
         }
       }
       else {
-        local_36[0] = 2;
-        uVar6 = 0;
+        status_buf[0] = k_autotest_err_bad_index;
+        end_idx = 0;
       }
       goto LAB_00445e74;
     }
-    local_36[0] = 1;
+    status_buf[0] = k_autotest_err_bad_module;
   }
-  uVar6 = 0;
-  iVar8 = 0;
+  end_idx = 0;
+  p_case_list = 0;
 LAB_00445e74:
-  if (local_36[0] == 0) {
-    uVar7 = (uint)*(ushort *)(param_2 + 0x11);
-    piVar2 = (int_u *)(iVar8 + uVar7 * 0x30);
-    pbVar9 = pbVar11;
-    if ((*piVar2 != 0) || (piVar2[2] == 0)) {
-      for (; uVar7 <= uVar6; uVar7 = uVar7 + 1 & 0xffff) {
-        piVar2 = (int_u *)(iVar8 + uVar7 * 0x30);
-        if (*(char *)(piVar2 + 3) == '\n') {
-          uVar10 = (uint)*pbVar9;
-          local_30 = pbVar9 + 1;
-          memcpy((void *)*piVar2,pbVar9 + 1,uVar10);
-          *(undefined1 *)(*piVar2 + uVar10) = 0;
-          pbVar9 = local_30 + uVar10;
+  if (status_buf[0] == 0) {
+    item_idx = (uint)*(ushort *)(request + k_autotest_req_item_off);
+    p_case_item = (int_u *)(p_case_list + item_idx * k_autotest_case_stride);
+    p_in = p_payload;
+    if ((*p_case_item != 0) || (p_case_item[2] == 0)) {
+      for (; item_idx <= end_idx; item_idx = item_idx + 1 & k_autotest_u16_mask) {
+        p_case_item = (int_u *)(p_case_list + item_idx * k_autotest_case_stride);
+        if (*(char *)(p_case_item + 3) == k_autotest_type_string) {
+          remaining = (uint)*p_in;
+          p_str_src = p_in + 1;
+          memcpy((void *)*p_case_item,p_in + 1,remaining);
+          *(undefined1 *)(*p_case_item + remaining) = 0;
+          p_in = p_str_src + remaining;
         }
         else {
-          iVar3 = FUN_004444b0((void *)*piVar2,pbVar9);
-          pbVar9 = pbVar9 + iVar3;
+          work_i = autotest_value_copy((void *)*p_case_item,p_in);
+          p_in = p_in + work_i;
         }
       }
     }
-    iVar8 = iVar8 + (uint)*(ushort *)(param_2 + 0x11) * 0x30;
-    if (*(int_u *)(iVar8 + 0x28) == 0) {
-      local_184 = 0;
-      local_188 = (uint)local_36[0] << 0x18;
-      memcpy((void *)((int)&local_188 + 1),(void *)(param_2 + 0xf),4);
+    p_case_list = p_case_list + (uint)*(ushort *)(request + k_autotest_req_item_off) * k_autotest_case_stride;
+    if (*(int_u *)(p_case_list + k_autotest_item_cb_off) == 0) {
+      reply_hdr_b4 = 0;
+      reply_hdr = (uint)status_buf[0] << k_autotest_status_shift;
+      memcpy((void *)((int)&reply_hdr + 1),(void *)(request + k_autotest_req_module_off),4);
       protocol_sendcfg_receiver
-                (auStack_5c,*(undefined1 *)(param_2 + 8),*(byte *)(param_2 + 9) >> 5,
-                 *(byte *)(param_2 + 9) & 0x1f);
-      pbVar11 = (byte *)&local_188;
-      uVar5 = 5;
+                (cfg_hdr,*(undefined1 *)(request + 8),*(byte *)(request + 9) >> k_autotest_flag_shift,
+                 *(byte *)(request + 9) & k_autotest_flag_mask);
+      p_payload = (byte *)&reply_hdr;
+      reply_len = k_autotest_case_payload_hdr_len;
     }
     else {
-      local_3c = 0;
-      memset(&local_188,0,300);
-      local_38 = 0;
-      local_188 = CONCAT13(local_36[0],local_188._1_3_);
-      memcpy((void *)((int)&local_188 + 1),(void *)(param_2 + 0xf),4);
-      local_3c = CONCAT22(0x127,local_3c._2_2_);
-      local_44 = auStack_183;
-      local_40 = &local_38;
-      (**(code **)(iVar8 + 0x28))(pbVar11,local_44,local_40,local_3c);
-      uVar6 = local_38 + 5;
-      if (300 < uVar6) {
-        uVar6 = 300;
+      cb_arg = 0;
+      memset(&reply_hdr,0,k_autotest_case_payload_max);
+      data_len = 0;
+      reply_hdr = CONCAT13(status_buf[0],reply_hdr._1_3_);
+      memcpy((void *)((int)&reply_hdr + 1),(void *)(request + k_autotest_req_module_off),4);
+      /* cb_arg reports the formatter output capacity (0x127 bytes). */
+      cb_arg = CONCAT22(k_autotest_case_data_max,cb_arg._2_2_);
+      p_data_buf = data_buf;
+      p_data_len = &data_len;
+      (**(code **)(p_case_list + k_autotest_item_cb_off))(p_payload,p_data_buf,p_data_len,cb_arg);
+      /* end_idx reuse: temporarily holds the clamped reply length. */
+      end_idx = data_len + k_autotest_case_payload_hdr_len;
+      if (k_autotest_case_payload_max < end_idx) {
+        end_idx = k_autotest_case_payload_max;
       }
-      local_38 = (ushort)uVar6;
+      data_len = (ushort)end_idx;
       protocol_sendcfg_receiver
-                (auStack_5c,*(undefined1 *)(param_2 + 8),*(byte *)(param_2 + 9) >> 5,
-                 *(byte *)(param_2 + 9) & 0x1f);
-      pbVar11 = (byte *)&local_188;
-      uVar5 = local_38;
+                (cfg_hdr,*(undefined1 *)(request + 8),*(byte *)(request + 9) >> k_autotest_flag_shift,
+                 *(byte *)(request + 9) & k_autotest_flag_mask);
+      p_payload = (byte *)&reply_hdr;
+      reply_len = data_len;
     }
   }
   else {
     protocol_sendcfg_receiver
-              (auStack_5c,*(undefined1 *)(param_2 + 8),*(byte *)(param_2 + 9) >> 5,
-               *(byte *)(param_2 + 9) & 0x1f);
-    pbVar11 = local_36;
-    uVar5 = 1;
+              (cfg_hdr,*(undefined1 *)(request + 8),*(byte *)(request + 9) >> k_autotest_flag_shift,
+               *(byte *)(request + 9) & k_autotest_flag_mask);
+    p_payload = status_buf;
+    reply_len = 1;
   }
-  protocol_send_v0(auStack_5c,0xf0,pbVar11,uVar5);
+  protocol_send_v0(cfg_hdr,k_proto_cmd_autotest_case_data,p_payload,reply_len);
   return;
 }
 

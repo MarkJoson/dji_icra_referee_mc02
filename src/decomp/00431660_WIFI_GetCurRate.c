@@ -3,7 +3,7 @@
 undefined2 WIFI_GetCurRate(void)
 
 {
-  return DAT_0048a05e;
+  return g_wifi_cur_rate;
 }
 
 

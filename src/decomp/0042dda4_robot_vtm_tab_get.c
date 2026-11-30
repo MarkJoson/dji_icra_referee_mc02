@@ -3,7 +3,7 @@
 undefined * robot_vtm_tab_get(void)
 
 {
-  return &DAT_00491e68;
+  return &g_robot_vtm_tab;
 }
 
 

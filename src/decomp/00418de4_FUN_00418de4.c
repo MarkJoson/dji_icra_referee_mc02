@@ -1,55 +1,58 @@
-/* 00418de4 FUN_00418de4 */
-
-void FUN_00418de4(int param_1)
+/* 00418de4 ui_page_module_error_list_cb (was FUN_00418de4) */
+#define k_ui_module_count 0x21
+#define k_ui_event_refresh 1
+#define k_ui_event_short_enter 4
+void ui_page_module_error_list_cb(int page) __asm__("FUN_00418de4");
+void ui_page_module_error_list_cb(int page) /* page: module error list page */
 
 {
-  char cVar2;
+  char errno_code; /* module errno */
   char *param2;
   int param3;
-  undefined4 uVar1;
-  int iVar3;
-  uint uVar4;
+  undefined4 status_code; /* status code string */
+  int module_id; /* module id/index */
+  uint err_count; /* error module count */
   char *param0;
-  undefined1 uStack_31;
+  undefined1 cur_module_id; /* module id under cursor */
   unsigned char __pad16[16]; unsigned char __frame[28];
-#define local_30 (*( undefined4 * )( __frame + 0 ))
-#define local_2c (*( undefined4 * )( __frame + 4 ))
-#define local_28 (*( undefined4 * )( __frame + 8 ))
-#define local_24 (*( undefined4 * )( __frame + 12 ))
+#define error_ids_word0 (*( undefined4 * )( __frame + 0 )) /* error id buffer word 0 */
+#define error_ids_word1 (*( undefined4 * )( __frame + 4 )) /* error id buffer word 1 */
+#define error_ids_word2 (*( undefined4 * )( __frame + 8 )) /* error id buffer word 2 */
+#define error_ids_word3 (*( undefined4 * )( __frame + 12 )) /* error id buffer word 3 */
 
-  local_30 = 0;
-  local_2c = 0;
-  local_28 = 0;
-  local_24 = 0;
-  iVar3 = 0;
-  uVar4 = 0;
+  error_ids_word0 = 0;
+  error_ids_word1 = 0;
+  error_ids_word2 = 0;
+  error_ids_word3 = 0;
+  module_id = 0;
+  err_count = 0;
   do {
-    cVar2 = module_state_errno_get(iVar3);
-    if ((byte)(cVar2 - 1U) < 0xfe) {
-      param0 = *(char **)(param_1 + (uVar4 + 4) * 4 + 4);
-      param2 = (char *)GetModuleNameStr(iVar3);
-      param3 = module_state_errno_get(iVar3);
+    errno_code = module_state_errno_get(module_id);
+    if ((byte)(errno_code - 1U) < 0xfe) {
+      param0 = *(char **)(page + (err_count + 4) * 4 + 4);
+      param2 = (char *)GetModuleNameStr(module_id);
+      param3 = module_state_errno_get(module_id);
       sprintf(param0,"%s: %d",param2,param3);
-      *(char *)((int)&local_30 + uVar4) = (char)iVar3;
-      uVar4 = uVar4 + 1 & 0xffff;
+      *(char *)((int)&error_ids_word0 + err_count) = (char)module_id;
+      err_count = err_count + 1 & 0xffff;
     }
-    iVar3 = iVar3 + 1;
-  } while (iVar3 != 0x21);
-  *(char *)(param_1 + 5) = (char)uVar4;
-  UiPageSetEvent(param_1,1);
-  CommonUiRefresh(param_1);
-  if (uVar4 == 0) {
-    UiTips(param_1,TIPS_NOT_EXCEPT_MODULE,5000,1);
-    (**(code **)(param_1 + 0x1a4))(param_1);
+    module_id = module_id + 1;
+  } while (module_id != k_ui_module_count);
+  *(char *)(page + 5) = (char)err_count;
+  UiPageSetEvent(page,k_ui_event_refresh);
+  CommonUiRefresh(page);
+  if (err_count == 0) {
+    UiTips(page,TIPS_NOT_EXCEPT_MODULE,5000,1);
+    (**(code **)(page + 0x1a4))(page);
   }
-  iVar3 = UiPageGetEvent(param_1,4);
-  if (iVar3 == 0) {
+  module_id = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (module_id == 0) {
     return;
   }
-  uVar1 = module_state_errno_get((&uStack_31)[*(byte *)(param_1 + 4)]);
-  uVar1 = module_status_code_str_get(uVar1);
-  UiTips(param_1,uVar1,10000,1);
-  UiPageCleanEvent(param_1,4);
+  status_code = module_state_errno_get((&cur_module_id)[*(byte *)(page + 4)]);
+  status_code = module_status_code_str_get(status_code);
+  UiTips(page,status_code,10000,1);
+  UiPageCleanEvent(page,k_ui_event_short_enter);
   return;
 }
 

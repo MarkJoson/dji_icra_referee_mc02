@@ -1,41 +1,41 @@
-/* 0042fe70 FUN_0042fe70 */
-
-void FUN_0042fe70(void)
+/* 0042fe70 ntp_monitor_thread (was FUN_0042fe70) */
+void ntp_monitor_thread(void) __asm__("FUN_0042fe70");
+void ntp_monitor_thread(void)
 
 {
-  bool bVar1;
-  int iVar2;
-  uint uVar3;
-  undefined1 auStack_218 [256];
-  char acStack_118 [256];
+  bool grace_active;
+  int popen_result;
+  uint grace_sec;
+  undefined1 ps_cmd_buf [256];
+  char start_cmd_buf [256];
   
-  FUN_0042fd50(auStack_218,DAT_00492208,DAT_00492204);
-  uVar3 = 0;
-  FUN_0042fde0(acStack_118,DAT_00492208,DAT_00492204);
-  system(acStack_118);
-  bVar1 = true;
+  ntp_build_ps_cmd(ps_cmd_buf,g_ntp_server_main,g_ntp_server_backup);
+  grace_sec = 0;
+  ntp_build_start_cmd(start_cmd_buf,g_ntp_server_main,g_ntp_server_backup);
+  system(start_cmd_buf);
+  grace_active = true;
   do {
-    if (bVar1) {
-      uVar3 = uVar3 + 1;
+    if (grace_active) {
+      grace_sec = grace_sec + 1;
     }
     else {
-      iVar2 = get_popen_result(auStack_218,acStack_118,0x100,0);
-      uVar3 = 0;
-      if (iVar2 == 0) {
+      popen_result = get_popen_result(ps_cmd_buf,start_cmd_buf,0x100,0);
+      grace_sec = 0;
+      if (popen_result == 0) {
         system("killall ntpd");
-        FUN_0042fde0(acStack_118,DAT_00492208,DAT_00492204);
-        system(acStack_118);
+        ntp_build_start_cmd(start_cmd_buf,g_ntp_server_main,g_ntp_server_backup);
+        system(start_cmd_buf);
       }
     }
-    if (DAT_0049220c != '\0') {
+    if (g_ntp_server_changed != '\0') {
       system("killall ntpd");
-      FUN_0042fde0(acStack_118,DAT_00492208,DAT_00492204);
-      system(acStack_118);
-      FUN_0042fd50(auStack_218,DAT_00492208,DAT_00492204);
-      DAT_0049220c = '\0';
+      ntp_build_start_cmd(start_cmd_buf,g_ntp_server_main,g_ntp_server_backup);
+      system(start_cmd_buf);
+      ntp_build_ps_cmd(ps_cmd_buf,g_ntp_server_main,g_ntp_server_backup);
+      g_ntp_server_changed = '\0';
     }
     sleep(1);
-    bVar1 = uVar3 < 0xb;
+    grace_active = grace_sec < 0xb;
   } while( true );
 }
 

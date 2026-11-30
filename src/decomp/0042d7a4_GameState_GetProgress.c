@@ -3,7 +3,7 @@
 undefined1 GameState_GetProgress(void)
 
 {
-  return DAT_00491dd6;
+  return g_game_state_progress;
 }
 
 

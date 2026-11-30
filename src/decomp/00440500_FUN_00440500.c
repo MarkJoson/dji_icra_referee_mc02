@@ -1,16 +1,17 @@
-/* 00440500 FUN_00440500 */
-
-void FUN_00440500(uint *param_1,uint *param_2,uint *param_3)
+/* 00440500 tea_cfb_xor_block (was FUN_00440500) */
+void tea_cfb_xor_block(uint *out_words,uint *in_words,uint *keystream) __asm__("FUN_00440500");
+void tea_cfb_xor_block(uint *out_words,uint *in_words,uint *keystream)
 
 {
-  uint uVar1;
+  uint in_word;
   
-  uVar1 = *param_2;
-  *param_1 = (uVar1 << 0x18 | uVar1 >> 0x18 | (uVar1 & 0xff0000) >> 8 | (uVar1 & 0xff00) << 8) ^
-             *param_3;
-  uVar1 = param_2[1];
-  param_1[1] = (uVar1 << 0x18 | uVar1 >> 0x18 | (uVar1 & 0xff0000) >> 8 | (uVar1 & 0xff00) << 8) ^
-               param_3[1];
+  /* Byte-swap the network-order input word and XOR the keystream in. */
+  in_word = *in_words;
+  *out_words = (in_word << 0x18 | in_word >> 0x18 | (in_word & 0xff0000) >> 8 | (in_word & 0xff00) << 8) ^
+             *keystream;
+  in_word = in_words[1];
+  out_words[1] = (in_word << 0x18 | in_word >> 0x18 | (in_word & 0xff0000) >> 8 | (in_word & 0xff00) << 8) ^
+               keystream[1];
   return;
 }
 

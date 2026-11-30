@@ -1,43 +1,44 @@
 /* 004376b8 isATCAError */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-undefined4 isATCAError(char *param_1)
+undefined4 isATCAError(char *rsp_packet)
 
 {
-  byte bVar1;
-  int iVar2;
-  undefined4 uVar3;
-  byte bVar4;
-  undefined1 auStack_10 [8];
+  byte device_status;
+  int cmp_result;
+  undefined4 atca_status;
+  byte expected_status;
+  undefined1 ok_header [8];
   
-  memcpy(auStack_10,&DAT_004736d0,4);
-  iVar2 = memcmp(param_1,auStack_10,4);
-  uVar3 = 0;
-  if ((iVar2 != 0) && (*param_1 == '\x04')) {
-    bVar1 = param_1[1];
-    if (bVar1 == 0xf) {
-      uVar3 = 0xf4;
+  memcpy(ok_header,&k_atca_ok_resp_header,4);
+  cmp_result = memcmp(rsp_packet,ok_header,4);
+  atca_status = 0;
+  if ((cmp_result != 0) && (*rsp_packet == '\x04')) {
+    device_status = rsp_packet[1];
+    if (device_status == 0xf) {
+      atca_status = 0xf4;
     }
     else {
-      if (bVar1 < 0x10) {
-        if (bVar1 == 1) {
+      if (device_status < 0x10) {
+        if (device_status == 1) {
           return 0xd1;
         }
-        uVar3 = 0xd2;
-        bVar4 = 3;
+        atca_status = 0xd2;
+        expected_status = 3;
       }
       else {
-        if (bVar1 == 0x11) {
+        if (device_status == 0x11) {
           return 0xf3;
         }
-        uVar3 = 0xd4;
-        bVar4 = 0xff;
+        atca_status = 0xd4;
+        expected_status = 0xff;
       }
-      if (bVar1 != bVar4) {
-        uVar3 = 0xe1;
+      if (device_status != expected_status) {
+        atca_status = 0xe1;
       }
     }
   }
-  return uVar3;
+  return atca_status;
 }
 
 

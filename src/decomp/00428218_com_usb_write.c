@@ -1,15 +1,15 @@
 /* 00428218 com_usb_write */
 
-ssize_t com_usb_write(void *param_1,size_t param_2)
+ssize_t com_usb_write(void *tx_buf,size_t len)
 
 {
-  ssize_t sVar1;
+  ssize_t write_ret;
   
-  if (DAT_00489884 < 1) {
+  if (g_com_usb_fd < 1) {
     return -1;
   }
-  sVar1 = write(DAT_00489884,param_1,param_2);
-  return sVar1;
+  write_ret = write(g_com_usb_fd,tx_buf,len);
+  return write_ret;
 }
 
 

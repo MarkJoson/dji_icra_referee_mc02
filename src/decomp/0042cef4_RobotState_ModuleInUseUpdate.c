@@ -1,146 +1,147 @@
 /* 0042cef4 RobotState_ModuleInUseUpdate */
 
-void RobotState_ModuleInUseUpdate(byte *param_1)
+void RobotState_ModuleInUseUpdate(byte *cfg_bytes)
 
 {
-  byte bVar1;
-  byte bVar2;
-  byte bVar3;
-  bool bVar4;
-  byte bVar5;
-  byte bVar6;
-  byte bVar7;
-  uint uVar8;
-  char cVar10;
-  uint uVar9;
-  uint uVar11;
-  uint uVar12;
-  byte bVar13;
-  uint uVar14;
-  char cVar16;
-  uint uVar15;
-  char cVar18;
-  uint uVar17;
-  char cVar20;
-  uint uVar19;
-  uint uVar21;
-  uint uVar22;
-  byte bVar23;
-  undefined8 uVar24;
+  /* wave 2: The config bytes pack module counts in nibble/bit fields; counts are clamped and summed, then expanded into the 64-bit in-use mask. */
+  byte cfg_byte1;
+  byte cfg_byte5;
+  byte cfg_byte2;
+  bool loop_cond;
+  byte bits6_or_idx;
+  byte cnt_pair_b2;
+  byte cnt_b1_nibble_min1;
+  uint shift_idx;
+  char cnt_sum_char;
+  uint cnt_sum_or_mask_lo;
+  uint mask_hi;
+  uint mask_lo;
+  byte cnt_b1_nibble;
+  uint cnt_b2_bits6;
+  char cnt_b2_bits4_min1;
+  uint cnt_b2_bits4;
+  char cnt_b2_bits2_min1;
+  uint cnt_b2_bits2;
+  char cnt_b1_bits4_min1;
+  uint cnt_b1_bits4;
+  uint cnt_b5_bits3;
+  uint cnt_b4_bits3;
+  byte has_b4_bit1;
+  undefined8 shift_result;
   
-  bVar1 = param_1[1];
-  uVar9 = (uint)(*param_1 >> 4) + (*param_1 & 0xf);
-  cVar10 = (char)uVar9;
-  bVar2 = param_1[5];
-  bVar6 = (param_1[2] & 3) + (bVar1 >> 6);
-  bVar23 = param_1[4] >> 1 & 1;
-  bVar3 = param_1[2];
-  uVar22 = param_1[4] >> 3 & 7;
-  bVar13 = param_1[1] & 0xf;
-  uVar21 = param_1[5] >> 3 & 3;
-  uVar19 = bVar1 >> 4 & 3;
-  cVar20 = (char)uVar19;
-  uVar17 = bVar3 >> 2 & 3;
-  cVar18 = (char)uVar17;
-  uVar15 = bVar3 >> 4 & 3;
-  cVar16 = (char)uVar15;
-  bVar5 = bVar3 >> 6;
-  uVar14 = (uint)bVar5;
-  bVar7 = bVar13;
-  if ((param_1[1] & 0xf) != 0) {
-    bVar7 = 1;
+  cfg_byte1 = cfg_bytes[1];
+  cnt_sum_or_mask_lo = (uint)(*cfg_bytes >> 4) + (*cfg_bytes & 0xf);
+  cnt_sum_char = (char)cnt_sum_or_mask_lo;
+  cfg_byte5 = cfg_bytes[5];
+  cnt_pair_b2 = (cfg_bytes[2] & 3) + (cfg_byte1 >> 6);
+  has_b4_bit1 = cfg_bytes[4] >> 1 & 1;
+  cfg_byte2 = cfg_bytes[2];
+  cnt_b4_bits3 = cfg_bytes[4] >> 3 & 7;
+  cnt_b1_nibble = cfg_bytes[1] & 0xf;
+  cnt_b5_bits3 = cfg_bytes[5] >> 3 & 3;
+  cnt_b1_bits4 = cfg_byte1 >> 4 & 3;
+  cnt_b1_bits4_min1 = (char)cnt_b1_bits4;
+  cnt_b2_bits2 = cfg_byte2 >> 2 & 3;
+  cnt_b2_bits2_min1 = (char)cnt_b2_bits2;
+  cnt_b2_bits4 = cfg_byte2 >> 4 & 3;
+  cnt_b2_bits4_min1 = (char)cnt_b2_bits4;
+  bits6_or_idx = cfg_byte2 >> 6;
+  cnt_b2_bits6 = (uint)bits6_or_idx;
+  cnt_b1_nibble_min1 = cnt_b1_nibble;
+  if ((cfg_bytes[1] & 0xf) != 0) {
+    cnt_b1_nibble_min1 = 1;
   }
-  if ((bVar1 >> 4 & 3) != 0) {
-    cVar20 = '\x01';
+  if ((cfg_byte1 >> 4 & 3) != 0) {
+    cnt_b1_bits4_min1 = '\x01';
   }
-  if ((bVar3 >> 2 & 3) != 0) {
-    cVar18 = '\x01';
+  if ((cfg_byte2 >> 2 & 3) != 0) {
+    cnt_b2_bits2_min1 = '\x01';
   }
-  if ((bVar3 >> 4 & 3) != 0) {
-    cVar16 = '\x01';
+  if ((cfg_byte2 >> 4 & 3) != 0) {
+    cnt_b2_bits4_min1 = '\x01';
   }
-  if (uVar14 != 0) {
-    bVar5 = 1;
+  if (cnt_b2_bits6 != 0) {
+    bits6_or_idx = 1;
   }
-  if (10 < uVar9) {
-    cVar10 = '\n';
+  if (10 < cnt_sum_or_mask_lo) {
+    cnt_sum_char = '\n';
   }
-  if (3 < bVar6) {
-    bVar6 = 3;
+  if (3 < cnt_pair_b2) {
+    cnt_pair_b2 = 3;
   }
-  DAT_00491e28 = (char)uVar22 + bVar23 + (char)(bVar2 & 3) + (char)uVar21 + bVar7 + cVar20 + cVar18
-                 + cVar16 + bVar5 + cVar10 + bVar6;
-  if (DAT_00491e10 == '\x02') {
-    DAT_00491e28 = DAT_00491e28 + '\x01';
+  g_robot_state_module_inuse_cnt = (char)cnt_b4_bits3 + has_b4_bit1 + (char)(cfg_byte5 & 3) + (char)cnt_b5_bits3 + cnt_b1_nibble_min1 + cnt_b1_bits4_min1 + cnt_b2_bits2_min1
+                 + cnt_b2_bits4_min1 + bits6_or_idx + cnt_sum_char + cnt_pair_b2;
+  if (g_robot_state_work_mode == '\x02') {
+    g_robot_state_module_inuse_cnt = g_robot_state_module_inuse_cnt + '\x01';
   }
-  uVar11 = 0;
-  uVar12 = 0;
-  for (uVar8 = 0; uVar8 < uVar9; uVar8 = uVar8 + 1 & 0xff) {
-    uVar24 = __ashldi3(0,1,uVar8 + 1);
-    uVar11 = (uint)((ulonglong)uVar24 >> 0x20) | uVar11;
-    uVar12 = (uint)uVar24 | uVar12;
+  mask_hi = 0;
+  mask_lo = 0;
+  for (shift_idx = 0; shift_idx < cnt_sum_or_mask_lo; shift_idx = shift_idx + 1 & 0xff) {
+    shift_result = __ashldi3(0,1,shift_idx + 1);
+    mask_hi = (uint)((ulonglong)shift_result >> 0x20) | mask_hi;
+    mask_lo = (uint)shift_result | mask_lo;
   }
-  for (bVar5 = 0; bVar5 < bVar13; bVar5 = bVar5 + 1) {
-    uVar24 = __ashldi3(0,1,bVar5);
-    uVar11 = (uint)((ulonglong)uVar24 >> 0x20) | uVar11;
-    uVar12 = (uint)uVar24 | uVar12;
+  for (bits6_or_idx = 0; bits6_or_idx < cnt_b1_nibble; bits6_or_idx = bits6_or_idx + 1) {
+    shift_result = __ashldi3(0,1,bits6_or_idx);
+    mask_hi = (uint)((ulonglong)shift_result >> 0x20) | mask_hi;
+    mask_lo = (uint)shift_result | mask_lo;
   }
-  for (uVar9 = 0; uVar9 < uVar19; uVar9 = uVar9 + 1 & 0xff) {
-    uVar24 = __ashldi3(0,1,uVar9 + 0x11);
-    uVar11 = (uint)((ulonglong)uVar24 >> 0x20) | uVar11;
-    uVar12 = (uint)uVar24 | uVar12;
+  for (cnt_sum_or_mask_lo = 0; cnt_sum_or_mask_lo < cnt_b1_bits4; cnt_sum_or_mask_lo = cnt_sum_or_mask_lo + 1 & 0xff) {
+    shift_result = __ashldi3(0,1,cnt_sum_or_mask_lo + 0x11);
+    mask_hi = (uint)((ulonglong)shift_result >> 0x20) | mask_hi;
+    mask_lo = (uint)shift_result | mask_lo;
   }
-  bVar5 = 0;
-  while (bVar4 = bVar5 < bVar23, bVar5 = bVar5 + 1, bVar4) {
-    uVar12 = uVar12 | 0x40000;
+  bits6_or_idx = 0;
+  while (loop_cond = bits6_or_idx < has_b4_bit1, bits6_or_idx = bits6_or_idx + 1, loop_cond) {
+    mask_lo = mask_lo | 0x40000;
   }
-  for (uVar9 = 0; uVar9 < uVar22; uVar9 = uVar9 + 1 & 0xff) {
-    uVar24 = __ashldi3(0,1,uVar9 + 0x13);
-    uVar11 = (uint)((ulonglong)uVar24 >> 0x20) | uVar11;
-    uVar12 = (uint)uVar24 | uVar12;
+  for (cnt_sum_or_mask_lo = 0; cnt_sum_or_mask_lo < cnt_b4_bits3; cnt_sum_or_mask_lo = cnt_sum_or_mask_lo + 1 & 0xff) {
+    shift_result = __ashldi3(0,1,cnt_sum_or_mask_lo + 0x13);
+    mask_hi = (uint)((ulonglong)shift_result >> 0x20) | mask_hi;
+    mask_lo = (uint)shift_result | mask_lo;
   }
-  for (uVar9 = 0; uVar9 < (bVar2 & 3); uVar9 = uVar9 + 1 & 0xff) {
-    uVar24 = __ashldi3(0,1,uVar9 + 0x1a);
-    uVar11 = (uint)((ulonglong)uVar24 >> 0x20) | uVar11;
-    uVar12 = (uint)uVar24 | uVar12;
+  for (cnt_sum_or_mask_lo = 0; cnt_sum_or_mask_lo < (cfg_byte5 & 3); cnt_sum_or_mask_lo = cnt_sum_or_mask_lo + 1 & 0xff) {
+    shift_result = __ashldi3(0,1,cnt_sum_or_mask_lo + 0x1a);
+    mask_hi = (uint)((ulonglong)shift_result >> 0x20) | mask_hi;
+    mask_lo = (uint)shift_result | mask_lo;
   }
-  for (uVar9 = 0; uVar9 < uVar21; uVar9 = uVar9 + 1 & 0xff) {
-    uVar24 = __ashldi3(0,1,uVar9 + 0x1d);
-    uVar11 = (uint)((ulonglong)uVar24 >> 0x20) | uVar11;
-    uVar12 = (uint)uVar24 | uVar12;
+  for (cnt_sum_or_mask_lo = 0; cnt_sum_or_mask_lo < cnt_b5_bits3; cnt_sum_or_mask_lo = cnt_sum_or_mask_lo + 1 & 0xff) {
+    shift_result = __ashldi3(0,1,cnt_sum_or_mask_lo + 0x1d);
+    mask_hi = (uint)((ulonglong)shift_result >> 0x20) | mask_hi;
+    mask_lo = (uint)shift_result | mask_lo;
   }
-  if ((bVar1 & 0xc0) == 0x40) {
-    uVar9 = uVar12 | 0x800;
+  if ((cfg_byte1 & 0xc0) == 0x40) {
+    cnt_sum_or_mask_lo = mask_lo | 0x800;
   }
   else {
-    uVar9 = uVar12 | 0x2800;
-    DAT_00491e34 = uVar12;
-    if ((bVar1 & 0xc0) != 0x80) goto LAB_0042d25c;
+    cnt_sum_or_mask_lo = mask_lo | 0x2800;
+    g_robot_state_module_inuse_mask_lo = mask_lo;
+    if ((cfg_byte1 & 0xc0) != 0x80) goto LAB_0042d25c;
   }
-  DAT_00491e34 = uVar9;
+  g_robot_state_module_inuse_mask_lo = cnt_sum_or_mask_lo;
 LAB_0042d25c:
-  if ((bVar3 & 3) == 1) {
-    DAT_00491e34 = DAT_00491e34 | 0x1000;
+  if ((cfg_byte2 & 3) == 1) {
+    g_robot_state_module_inuse_mask_lo = g_robot_state_module_inuse_mask_lo | 0x1000;
   }
-  uVar9 = DAT_00491e34;
-  DAT_00491e30 = uVar11;
-  for (uVar19 = 0; uVar19 < uVar17; uVar19 = uVar19 + 1 & 0xff) {
-    uVar24 = __ashldi3(0,1,uVar19 + 0xf);
-    uVar11 = (uint)((ulonglong)uVar24 >> 0x20) | uVar11;
-    uVar9 = (uint)uVar24 | uVar9;
+  cnt_sum_or_mask_lo = g_robot_state_module_inuse_mask_lo;
+  g_robot_state_module_inuse_mask_hi = mask_hi;
+  for (cnt_b1_bits4 = 0; cnt_b1_bits4 < cnt_b2_bits2; cnt_b1_bits4 = cnt_b1_bits4 + 1 & 0xff) {
+    shift_result = __ashldi3(0,1,cnt_b1_bits4 + 0xf);
+    mask_hi = (uint)((ulonglong)shift_result >> 0x20) | mask_hi;
+    cnt_sum_or_mask_lo = (uint)shift_result | cnt_sum_or_mask_lo;
   }
-  for (uVar17 = 0; uVar17 < uVar15; uVar17 = uVar17 + 1 & 0xff) {
-    uVar24 = __ashldi3(0,1,uVar17 + 0xe);
-    uVar11 = (uint)((ulonglong)uVar24 >> 0x20) | uVar11;
-    uVar9 = (uint)uVar24 | uVar9;
+  for (cnt_b2_bits2 = 0; cnt_b2_bits2 < cnt_b2_bits4; cnt_b2_bits2 = cnt_b2_bits2 + 1 & 0xff) {
+    shift_result = __ashldi3(0,1,cnt_b2_bits2 + 0xe);
+    mask_hi = (uint)((ulonglong)shift_result >> 0x20) | mask_hi;
+    cnt_sum_or_mask_lo = (uint)shift_result | cnt_sum_or_mask_lo;
   }
-  for (uVar15 = 0; uVar15 < uVar14; uVar15 = uVar15 + 1 & 0xff) {
-    uVar24 = __ashldi3(0,1,uVar15 + 0x10);
-    uVar11 = (uint)((ulonglong)uVar24 >> 0x20) | uVar11;
-    uVar9 = (uint)uVar24 | uVar9;
+  for (cnt_b2_bits4 = 0; cnt_b2_bits4 < cnt_b2_bits6; cnt_b2_bits4 = cnt_b2_bits4 + 1 & 0xff) {
+    shift_result = __ashldi3(0,1,cnt_b2_bits4 + 0x10);
+    mask_hi = (uint)((ulonglong)shift_result >> 0x20) | mask_hi;
+    cnt_sum_or_mask_lo = (uint)shift_result | cnt_sum_or_mask_lo;
   }
-  DAT_00491e30 = uVar11;
-  DAT_00491e34 = uVar9;
+  g_robot_state_module_inuse_mask_hi = mask_hi;
+  g_robot_state_module_inuse_mask_lo = cnt_sum_or_mask_lo;
   return;
 }
 

@@ -1,58 +1,63 @@
-/* 0041b208 FUN_0041b208 */
-
-void FUN_0041b208(int param_1)
+/* 0041b208 ui_page_armor_id_setup_cb (was FUN_0041b208) */
+#define k_module_fault_mask 0x7fe
+#define k_module_errno_absent 0x52
+#define k_armor_id_broadcast 0xff
+#define k_cmd_armor_id_set 0x1005
+#define k_ui_event_short_enter 4
+void ui_page_armor_id_setup_cb(int page) __asm__("FUN_0041b208");
+void ui_page_armor_id_setup_cb(int page) /* page: armor id setup page */
 
 {
-  int iVar1;
-  byte bVar2;
-  undefined1 auStack_40 [24];
-  undefined1 auStack_28 [12];
+  int tmp_i; /* event/errno result */
+  byte armor_id; /* armor id value */
+  undefined1 cfg_buf [24]; /* protocol send config buffer */
+  undefined1 fault_buf [12]; /* fault status buffer */
   unsigned char __pad16[16]; unsigned char __frame[2062];
-#define local_1c (*( uint * )( __frame + 0 ))
-#define local_18 (*( byte (*)[12] )( __frame + 4 ))
+#define fault_mask (*( uint * )( __frame + 0 )) /* module fault mask */
+#define payload (*( byte (*)[12] )( __frame + 4 )) /* armor id payload */
 
   CommonUiRefresh();
-  iVar1 = UiPageGetEvent(param_1,4);
-  if (iVar1 == 0) {
+  tmp_i = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (tmp_i == 0) {
     return;
   }
-  local_18[0] = *(byte *)(param_1 + 4);
-  module_state_errno_fault_get(auStack_28);
-  if ((((((local_1c & 0x7fe) != 0) && (iVar1 = module_state_errno_get(1), iVar1 != 0x52)) &&
-       (iVar1 = module_state_errno_get(2), iVar1 != 0x52)) &&
-      ((((iVar1 = module_state_errno_get(3), iVar1 != 0x52 &&
-         (iVar1 = module_state_errno_get(4), iVar1 != 0x52)) &&
-        ((iVar1 = module_state_errno_get(5), iVar1 != 0x52 &&
-         ((iVar1 = module_state_errno_get(6), iVar1 != 0x52 &&
-          (iVar1 = module_state_errno_get(7), iVar1 != 0x52)))))) &&
-       (iVar1 = module_state_errno_get(8), iVar1 != 0x52)))) &&
-     (((iVar1 = module_state_errno_get(9), iVar1 != 0x52 &&
-       (iVar1 = module_state_errno_get(10), iVar1 != 0x52)) && (local_18[0] == 1)))) {
-    UiTips(param_1,TIPS_SETTING_ARMOR_CONFLICT,2000,1);
+  payload[0] = *(byte *)(page + 4);
+  module_state_errno_fault_get(fault_buf);
+  if ((((((fault_mask & k_module_fault_mask) != 0) && (tmp_i = module_state_errno_get(1), tmp_i != k_module_errno_absent)) &&
+       (tmp_i = module_state_errno_get(2), tmp_i != k_module_errno_absent)) &&
+      ((((tmp_i = module_state_errno_get(3), tmp_i != k_module_errno_absent &&
+         (tmp_i = module_state_errno_get(4), tmp_i != k_module_errno_absent)) &&
+        ((tmp_i = module_state_errno_get(5), tmp_i != k_module_errno_absent &&
+         ((tmp_i = module_state_errno_get(6), tmp_i != k_module_errno_absent &&
+          (tmp_i = module_state_errno_get(7), tmp_i != k_module_errno_absent)))))) &&
+       (tmp_i = module_state_errno_get(8), tmp_i != k_module_errno_absent)))) &&
+     (((tmp_i = module_state_errno_get(9), tmp_i != k_module_errno_absent &&
+       (tmp_i = module_state_errno_get(10), tmp_i != k_module_errno_absent)) && (payload[0] == 1)))) {
+    UiTips(page,TIPS_SETTING_ARMOR_CONFLICT,2000,1);
     goto LAB_0041b3ec;
   }
-  if (local_18[0] == 1) {
-    bVar2 = 0xff;
+  if (payload[0] == 1) {
+    armor_id = k_armor_id_broadcast;
 LAB_0041b344:
-    local_18[0] = bVar2;
+    payload[0] = armor_id;
   }
   else {
-    bVar2 = local_18[0] - 2;
-    if (1 < local_18[0]) goto LAB_0041b344;
+    armor_id = payload[0] - 2;
+    if (1 < payload[0]) goto LAB_0041b344;
   }
-  protocol_sendcfg_receiver(auStack_40,2,7,0x1f);
-  protocol_sendcfg_attr(auStack_40,1,0,0,0);
-  protocol_sendcfg_version(auStack_40,1);
-  protocol_send(auStack_40,0x1005,local_18,1);
-  if (local_18[0] == 0xff) {
-    UiTipsPic(param_1,TIPS_SETTING_ARMOR_ID_SUCCESS,&DAT_00446a8c,5000,1);
+  protocol_sendcfg_receiver(cfg_buf,2,7,0x1f);
+  protocol_sendcfg_attr(cfg_buf,1,0,0,0);
+  protocol_sendcfg_version(cfg_buf,1);
+  protocol_send(cfg_buf,k_cmd_armor_id_set,payload,1);
+  if (payload[0] == k_armor_id_broadcast) {
+    UiTipsPic(page,TIPS_SETTING_ARMOR_ID_SUCCESS,&k_ui_tips_armor_id_success_pic,5000,1);
   }
   else {
-    UiTips(param_1,TIPS_SETTING_ARMOR_ID_SUCCESS,2000,1);
+    UiTips(page,TIPS_SETTING_ARMOR_ID_SUCCESS,2000,1);
   }
   armon_set_autoid_state(5);
 LAB_0041b3ec:
-  UiPageCleanEvent(param_1,4);
+  UiPageCleanEvent(page,k_ui_event_short_enter);
   return;
 }
 

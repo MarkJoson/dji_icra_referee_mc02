@@ -1,21 +1,21 @@
 /* 00431b84 WIFI_ConnToCostomerSsid */
 
-void WIFI_ConnToCostomerSsid(char *param_1)
+void WIFI_ConnToCostomerSsid(char *ssid)
 
 {
-  int param3;
-  char acStack_38 [36];
+  int robot_id;
+  char dhcp_name_buf [36];
   
   enter_custom_area();
-  pthread_mutex_lock((pthread_mutex_t *)&DAT_0048a2a4);
-  DAT_0048a050 = 5;
-  strncpy(s_uNkNoWn1297nxiFwp2Lk_0048a260,param_1,0x1f);
-  DAT_0048a27f = 0;
-  wifi_connect_ssid(s_uNkNoWn1297nxiFwp2Lk_0048a260,"12345678",0);
-  param3 = sysparam_get_robotid();
-  snprintf(acStack_38,0x20,"Robot_%d",param3);
-  wifi_set_ip_dhcp(acStack_38);
-  pthread_mutex_unlock((pthread_mutex_t *)&DAT_0048a2a4);
+  pthread_mutex_lock((pthread_mutex_t *)&g_wifi_mutex);
+  g_wifi_setup_ssid_type = 5;
+  strncpy(g_wifi_setup_ssid_buf,ssid,0x1f);
+  g_wifi_setup_ssid_last = 0;
+  wifi_connect_ssid(g_wifi_setup_ssid_buf,"12345678",0);
+  robot_id = sysparam_get_robotid();
+  snprintf(dhcp_name_buf,0x20,"Robot_%d",robot_id);
+  wifi_set_ip_dhcp(dhcp_name_buf);
+  pthread_mutex_unlock((pthread_mutex_t *)&g_wifi_mutex);
   return;
 }
 

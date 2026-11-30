@@ -1,15 +1,16 @@
-/* 00415120 FUN_00415120 */
-
-undefined4 FUN_00415120(uint *param_1,uint param_2)
+/* 00415120 ui_page_stack_push (was FUN_00415120) */
+#define k_ui_page_stack_max_depth 0x30
+undefined4 ui_page_stack_push(uint *stack,uint page) __asm__("FUN_00415120");
+undefined4 ui_page_stack_push(uint *stack,uint page) /* stack: [0]=depth, [2..]=entries; page: entry to push */
 
 {
-  uint uVar1;
+  uint depth; /* current stack depth */
   
-  if ((param_1 == (uint *)0x0) || (uVar1 = *param_1, 0x30 < uVar1)) {
+  if ((stack == (uint *)0x0) || (depth = *stack, k_ui_page_stack_max_depth < depth)) {
     return 0;
   }
-  *param_1 = uVar1 + 1;
-  param_1[uVar1 + 2] = param_2;
+  *stack = depth + 1;
+  stack[depth + 2] = page;
   return 1;
 }
 

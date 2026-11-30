@@ -1,17 +1,17 @@
 /* 00430360 power_mgr_config */
 
-void power_mgr_config(int param_1,undefined1 param_2)
+void power_mgr_config(int channel_id,undefined1 switch_state)
 
 {
   mon_power_mgr_switch_current_update();
-  if (param_1 == 1) {
-    DAT_0048a045 = param_2;
+  if (channel_id == 1) {
+    g_power_mgr_switch_target_ch1 = switch_state;
   }
-  else if (param_1 == 0) {
-    DAT_0048a044 = param_2;
+  else if (channel_id == 0) {
+    g_power_mgr_switch_target_ch0 = switch_state;
   }
-  else if (param_1 == 2) {
-    PTR_DAT_0048a046._0_1_ = param_2;
+  else if (channel_id == 2) {
+    g_power_mgr_switch_target_ch2._0_1_ = switch_state;
   }
   return;
 }

@@ -1,12 +1,13 @@
 /* 0043b900 protocol_sendcfg_attr */
+/* Renamed: param_1 -> cfg, param_2 -> attr, param_3 -> period_ms, param_4 -> band, param_5 -> flag */
 
 undefined4
-protocol_sendcfg_attr(int param_1,undefined1 param_2,undefined2 param_3,byte param_4,byte param_5)
+protocol_sendcfg_attr(int cfg,undefined1 attr,undefined2 period_ms,byte band,byte flag)
 
 {
-  *(byte *)(param_1 + 9) = *(byte *)(param_1 + 9) & 0x18 | (param_4 & 3) << 5 | param_5 & 7;
-  *(undefined1 *)(param_1 + 8) = param_2;
-  *(undefined2 *)(param_1 + 6) = param_3;
+  *(byte *)(cfg + 9) = *(byte *)(cfg + 9) & 0x18 | (band & 3) << 5 | flag & 7;
+  *(undefined1 *)(cfg + 8) = attr;
+  *(undefined2 *)(cfg + 6) = period_ms;
   return 0;
 }
 

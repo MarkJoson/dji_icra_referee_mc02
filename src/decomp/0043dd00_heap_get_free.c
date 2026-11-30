@@ -3,7 +3,7 @@
 undefined4 heap_get_free(void)
 
 {
-  return DAT_00492eb8;
+  return g_heap_free_bytes;
 }
 
 

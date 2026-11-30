@@ -1,30 +1,31 @@
 /* 004399f0 wifi_set_mac */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int wifi_set_mac(char *param_1,char param_2)
+int wifi_set_mac(char *mac_str,char persist)
 
 {
-  int iVar1;
-  undefined1 auStack_110 [128];
-  char acStack_90 [132];
+  int status;
+  undefined1 read_buf [128];
+  char cmd_buf [132];
   
-  if (param_1 != (char *)0x0) {
-    memset(acStack_90,0,0x80);
-    memset(auStack_110,0,0x80);
-    if (param_2 == '\0') {
+  if (mac_str != (char *)0x0) {
+    memset(cmd_buf,0,0x80);
+    memset(read_buf,0,0x80);
+    if (persist == '\0') {
       fix_system("ifconfig wlan0 down");
-      sprintf(acStack_90,"ifconfig wlan0 hw ether %s",param_1);
-      fix_system(acStack_90);
+      sprintf(cmd_buf,"ifconfig wlan0 hw ether %s",mac_str);
+      fix_system(cmd_buf);
       fix_system("ifconfig wlan0 up");
       return 0;
     }
-    memset(acStack_90,0,0x80);
-    sprintf(acStack_90,"fw_setenv macaddr %s",param_1);
-    fix_system(acStack_90);
-    strcpy(acStack_90,"fw_printenv|grep \'macaddr\'|awk -F \'=\' \'{print $2}\'");
-    iVar1 = get_popen_result(acStack_90,auStack_110,0x80,1);
-    if (-1 < iVar1) {
-      iVar1 = memcmp(auStack_110,param_1,0x11);
-      return -(uint)(iVar1 != 0);
+    memset(cmd_buf,0,0x80);
+    sprintf(cmd_buf,"fw_setenv macaddr %s",mac_str);
+    fix_system(cmd_buf);
+    strcpy(cmd_buf,"fw_printenv|grep \'macaddr\'|awk -F \'=\' \'{print $2}\'");
+    status = get_popen_result(cmd_buf,read_buf,0x80,1);
+    if (-1 < status) {
+      status = memcmp(read_buf,mac_str,0x11);
+      return -(uint)(status != 0);
     }
   }
   return -1;

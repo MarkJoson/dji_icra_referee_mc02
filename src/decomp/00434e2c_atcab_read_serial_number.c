@@ -1,21 +1,22 @@
 /* 00434e2c atcab_read_serial_number */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_read_serial_number(void *param_1)
+int atcab_read_serial_number(void *serial_out)
 
 {
-  int iVar1;
-  undefined1 auStack_30 [8];
-  undefined1 auStack_28 [24];
+  int status;
+  undefined1 serial_data [8];
+  undefined1 serial_data4 [24];
   
-  iVar1 = 0xe2;
-  if (param_1 != (void *)0x0) {
-    iVar1 = FUN_00434d24(0,0,0,0,auStack_30,0x20);
-    if (iVar1 == 0) {
-      memcpy(param_1,auStack_30,4);
-      memcpy((void *)((int)param_1 + 4),auStack_28,5);
+  status = 0xe2;
+  if (serial_out != (void *)0x0) {
+    status = atcab_read_data(0,0,0,0,serial_data,0x20);
+    if (status == 0) {
+      memcpy(serial_out,serial_data,4);
+      memcpy((void *)((int)serial_out + 4),serial_data4,5);
     }
   }
-  return iVar1;
+  return status;
 }
 
 

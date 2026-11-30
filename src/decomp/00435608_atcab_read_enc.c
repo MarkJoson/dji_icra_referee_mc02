@@ -1,82 +1,85 @@
 /* 00435608 atcab_read_enc */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+#define k_atca_gendig_tempkey_id 0x1502 /* GenDig key id selecting TempKey as data source */
+#define k_atca_read_zone_data 0x82 /* read-data command flag with 32-byte high bit */
 
-int atcab_read_enc(undefined2 param_1,undefined1 param_2,int param_3,int param_4,ushort param_5)
+int atcab_read_enc(undefined2 key_id,undefined1 block,int data,int enc_key,ushort enc_key_id)
 
 {
-  int iVar1;
-  byte *pbVar2;
-  byte *pbVar3;
-  int iVar4;
+  int byte_idx;
+  byte *data_byte_ptr;
+  byte *digest_byte_ptr;
+  int status;
   unsigned char __pad16[16]; unsigned char __frame[5554];
-#define local_d0 (*( byte (*)[36] )( __frame + 0 ))
-#define local_6c (*( undefined1 * )( __frame + 100 ))
-#define local_68 (*( undefined4 * )( __frame + 104 ))
-#define local_60 (*( int_u * )( __frame + 112 ))
-#define local_54 (*( undefined4 * )( __frame + 124 ))
-#define local_50 (*( undefined4 * )( __frame + 128 ))
-#define local_4c (*( undefined4 * )( __frame + 132 ))
-#define local_48 (*( undefined4 * )( __frame + 136 ))
-#define local_44 (*( undefined4 * )( __frame + 140 ))
-#define local_40 (*( undefined4 * )( __frame + 144 ))
-#define local_30 (*( undefined4 * )( __frame + 160 ))
-  undefined1 auStack_ac [32];
-  undefined1 auStack_8c [4];
-  undefined1 auStack_88 [4];
-  undefined1 auStack_84 [24];
+#define tempkey_digest (*( byte (*)[36] )( __frame + 0 ))
+#define gen_dig_params (*( undefined1 * )( __frame + 100 ))
+#define gen_dig_mode (*( undefined4 * )( __frame + 104 ))
+#define gen_dig_enc_key (*( int_u * )( __frame + 112 ))
+#define nonce_buf0 (*( undefined4 * )( __frame + 124 ))
+#define nonce_buf1 (*( undefined4 * )( __frame + 128 ))
+#define nonce_buf2 (*( undefined4 * )( __frame + 132 ))
+#define nonce_buf3 (*( undefined4 * )( __frame + 136 ))
+#define nonce_buf4 (*( undefined4 * )( __frame + 140 ))
+#define nonce_mode (*( undefined4 * )( __frame + 144 ))
+#define gen_dig_key_id (*( undefined4 * )( __frame + 160 ))
+  undefined1 num_in_buf [32];
+  undefined1 tempkey_data [4];
+  undefined1 tempkey_data4 [4];
+  undefined1 tempkey_data8 [24];
 
-  uint3 uStack_6b;
+  uint3 unused_stack_6b;
 
-  undefined1 *local_64;
+  undefined1 *gen_dig_num_in;
 
-  undefined4 *local_5c;
-  byte *local_58;
+  undefined4 *gen_dig_other_ptr;
+  byte *gen_dig_tempkey;
 
-  undefined4 *local_3c;
-  undefined1 *local_38;
-  byte *local_34;
+  undefined4 *nonce_in_ptr;
+  undefined1 *num_in_ptr;
+  byte *nonce_digest_ptr;
 
-  local_54 = 0;
-  local_50 = 0;
-  local_4c = 0;
-  local_48 = 0;
-  local_44 = 0;
-  memset(auStack_ac,0,0x20);
-  iVar4 = 0xe2;
-  local_30 = 0;
-  if ((param_3 != 0) && (param_4 != 0)) {
-    iVar4 = FUN_00434d24(0,0,0,0,auStack_8c,0x20);
-    if (iVar4 == 0) {
-      memmove(auStack_88,auStack_84,5);
-      iVar4 = atcab_challenge_seed_update(&local_54,auStack_ac);
-      if (iVar4 == 0) {
-        memset(local_d0,0,0x24);
-        local_34 = local_d0;
-        local_40 = 0;
-        local_3c = &local_54;
-        local_38 = auStack_ac;
-        iVar4 = atcah_nonce(&local_40);
-        if (iVar4 == 0) {
-          local_30 = CONCAT22(0x1502,param_5 << 8);
-          local_30 = CONCAT31(local_30._0_3_,(char)(param_5 >> 8));
-          iVar4 = atcab_gendig(2,param_5,&local_30,4);
-          if (iVar4 == 0) {
-            local_64 = auStack_8c;
-            local_58 = local_d0;
-            local_68 = 0;
-            _local_6c = CONCAT13(2,(uint3)param_5);
-            local_60 = param_4;
-            local_5c = &local_30;
-            iVar4 = atcah_gen_dig(&local_6c);
-            if (iVar4 == 0) {
-              iVar4 = atcab_read_zone(0x82,param_1,param_2,0,param_3,0x20);
-              if (iVar4 == 0) {
-                iVar1 = 0;
+  nonce_buf0 = 0;
+  nonce_buf1 = 0;
+  nonce_buf2 = 0;
+  nonce_buf3 = 0;
+  nonce_buf4 = 0;
+  memset(num_in_buf,0,0x20);
+  status = 0xe2;
+  gen_dig_key_id = 0;
+  if ((data != 0) && (enc_key != 0)) {
+    status = atcab_read_data(0,0,0,0,tempkey_data,0x20);
+    if (status == 0) {
+      memmove(tempkey_data4,tempkey_data8,5);
+      status = atcab_challenge_seed_update(&nonce_buf0,num_in_buf);
+      if (status == 0) {
+        memset(tempkey_digest,0,0x24);
+        nonce_digest_ptr = tempkey_digest;
+        nonce_mode = 0;
+        nonce_in_ptr = &nonce_buf0;
+        num_in_ptr = num_in_buf;
+        status = atcah_nonce(&nonce_mode);
+        if (status == 0) {
+          gen_dig_key_id = CONCAT22(k_atca_gendig_tempkey_id,enc_key_id << 8);
+          gen_dig_key_id = CONCAT31(gen_dig_key_id._0_3_,(char)(enc_key_id >> 8));
+          status = atcab_gendig(2,enc_key_id,&gen_dig_key_id,4);
+          if (status == 0) {
+            gen_dig_num_in = tempkey_data;
+            gen_dig_tempkey = tempkey_digest;
+            gen_dig_mode = 0;
+            _local_6c = CONCAT13(2,(uint3)enc_key_id);
+            gen_dig_enc_key = enc_key;
+            gen_dig_other_ptr = &gen_dig_key_id;
+            status = atcah_gen_dig(&gen_dig_params);
+            if (status == 0) {
+              status = atcab_read_zone(k_atca_read_zone_data,key_id,block,0,data,0x20);
+              if (status == 0) {
+                byte_idx = 0;
                 do {
-                  pbVar2 = (byte *)(param_3 + iVar1);
-                  pbVar3 = local_d0 + iVar1;
-                  iVar1 = iVar1 + 1;
-                  *pbVar2 = *pbVar3 ^ *pbVar2;
-                } while (iVar1 != 0x20);
+                  data_byte_ptr = (byte *)(data + byte_idx);
+                  digest_byte_ptr = tempkey_digest + byte_idx;
+                  byte_idx = byte_idx + 1;
+                  *data_byte_ptr = *digest_byte_ptr ^ *data_byte_ptr;
+                } while (byte_idx != 0x20);
               }
             }
           }
@@ -85,7 +88,7 @@ int atcab_read_enc(undefined2 param_1,undefined1 param_2,int param_3,int param_4
     }
   }
   atidle();
-  return iVar4;
+  return status;
 }
 
 

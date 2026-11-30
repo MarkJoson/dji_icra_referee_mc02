@@ -1,20 +1,21 @@
 /* 00439880 wifi_set_ip */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-void wifi_set_ip(char *param_1)
+void wifi_set_ip(char *ip_str)
 
 {
-  char *pcVar1;
-  char acStack_88 [128];
+  char *cmd;
+  char cmd_buf [128];
   
-  if (param_1 == (char *)0x0) {
-    pcVar1 = "udhcpc -b -i wlan0 -t 1 -T 1 -A 1 -R";
+  if (ip_str == (char *)0x0) {
+    cmd = "udhcpc -b -i wlan0 -t 1 -T 1 -A 1 -R";
   }
   else {
-    memset(acStack_88,0,0x80);
-    sprintf(acStack_88,"ifconfig wlan0 %s",param_1);
-    pcVar1 = acStack_88;
+    memset(cmd_buf,0,0x80);
+    sprintf(cmd_buf,"ifconfig wlan0 %s",ip_str);
+    cmd = cmd_buf;
   }
-  fix_system(pcVar1);
+  fix_system(cmd);
   return;
 }
 

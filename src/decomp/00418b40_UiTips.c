@@ -1,28 +1,32 @@
 /* 00418b40 UiTips */
 
-void UiTips(undefined4 param_1,char *param_2,undefined4 param_3,char param_4)
+#define k_ui_text_char_width 6
+#define k_ui_oled_line_width 0x80
+#define k_ui_tips_scroll_offset 0x15
+#define k_ui_event_refresh 1
+void UiTips(undefined4 page,char *text,undefined4 duration_ms,char wait_key) /* page: page object, text: tip text, duration_ms: show time, wait_key: wait for key */
 
 {
-  size_t sVar1;
-  int iVar2;
-  char *pcVar3;
-  uint uVar4;
+  size_t text_len;
+  int x_pos; /* centered x position */
+  char *p_text; /* printed text */
+  uint pixel_width; /* text pixel width */
   
-  sVar1 = strlen(param_2);
-  uVar4 = sVar1 * 6 & 0xffff;
+  text_len = strlen(text);
+  pixel_width = text_len * k_ui_text_char_width & 0xffff; /* tip text length */
   oled_clear_ll(0);
-  if (uVar4 < 0x81) {
-    iVar2 = (int)(0x80 - uVar4) >> 1;
-    pcVar3 = param_2;
+  if (pixel_width < 0x81) {
+    x_pos = (int)(k_ui_oled_line_width - pixel_width) >> 1;
+    p_text = text;
   }
   else {
-    pcVar3 = param_2 + 0x15;
-    buffer_TextPrintf(1,0,0xc,0,&DAT_00446620,param_2);
-    iVar2 = 0;
+    p_text = text + k_ui_tips_scroll_offset;
+    buffer_TextPrintf(1,0,0xc,0,&k_ui_tips_truncate_fmt,text);
+    x_pos = 0;
   }
-  buffer_TextPrintf(1,iVar2,0x18,0,"%s",pcVar3);
-  FUN_004164d8(param_3,(int)param_4);
-  UiPageSetEvent(param_1,1);
+  buffer_TextPrintf(1,x_pos,0x18,0,"%s",p_text);
+  ui_tips_pause(duration_ms,(int)wait_key);
+  UiPageSetEvent(page,k_ui_event_refresh);
   return;
 }
 

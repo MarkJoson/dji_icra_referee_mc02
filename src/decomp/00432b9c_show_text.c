@@ -1,34 +1,34 @@
 /* 00432b9c show_text */
 
-void show_text(uint param_1,uint param_2,undefined1 param_3,undefined4 param_4)
+void show_text(uint max_chars,uint x_start,undefined1 page_y,undefined4 fmt_args)
 
 {
-  uint uVar1;
-  int iVar2;
-  uint uVar3;
-  undefined4 local_resc;
+  uint fmt_len;
+  int char_idx;
+  uint limit_len;
+  undefined4 va_arg0;
   unsigned char __pad16[16]; unsigned char __frame[136];
-#define local_a0 (*( byte (*)[128] )( __frame + 0 ))
-  undefined4 *local_20;
+#define text_buf (*( byte (*)[128] )( __frame + 0 ))
+  undefined4 *p_args;
   
-  local_resc = param_4;
-  memset(local_a0,0,0x80);
-  local_20 = &local_resc;
-  uVar1 = vsnprintf((char *)local_a0,0x80,"%s",local_20);
-  uVar3 = uVar1 & 0xff;
-  if ((param_1 & 0xff) < (uVar1 & 0xff)) {
-    uVar3 = param_1 & 0xff;
+  va_arg0 = fmt_args;
+  memset(text_buf,0,0x80);
+  p_args = &va_arg0;
+  fmt_len = vsnprintf((char *)text_buf,0x80,"%s",p_args);
+  limit_len = fmt_len & 0xff;
+  if ((max_chars & 0xff) < (fmt_len & 0xff)) {
+    limit_len = max_chars & 0xff;
   }
-  iVar2 = 0;
-  while (iVar2 < (int)uVar3) {
-    uVar1 = (uint)local_a0[iVar2];
-    if (uVar1 - 0x20 < 0x5e) {
-      oled_show_char(0,(param_2 & 0xff) + iVar2 * 6 & 0xff,param_3,uVar1,0xc,0);
-      iVar2 = iVar2 + 1;
+  char_idx = 0;
+  while (char_idx < (int)limit_len) {
+    fmt_len = (uint)text_buf[char_idx];
+    if (fmt_len - 0x20 < 0x5e) {
+      oled_show_char(0,(x_start & 0xff) + char_idx * 6 & 0xff,page_y,fmt_len,0xc,0);
+      char_idx = char_idx + 1;
     }
     else {
-      buffer_ShowChinese1212(0,(param_2 & 0xff) + iVar2 * 6,param_3,0,local_a0 + iVar2);
-      iVar2 = iVar2 + 2;
+      buffer_ShowChinese1212(0,(x_start & 0xff) + char_idx * 6,page_y,0,text_buf + char_idx);
+      char_idx = char_idx + 2;
     }
   }
   return;

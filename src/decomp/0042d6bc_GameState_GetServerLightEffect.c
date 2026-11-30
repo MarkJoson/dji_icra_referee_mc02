@@ -3,7 +3,7 @@
 undefined4 GameState_GetServerLightEffect(void)
 
 {
-  return DAT_00491de0;
+  return g_game_state_server_light_effect;
 }
 
 

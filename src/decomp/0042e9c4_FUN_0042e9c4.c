@@ -1,19 +1,19 @@
-/* 0042e9c4 FUN_0042e9c4 */
-
-int FUN_0042e9c4(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+/* 0042e9c4 atsha204a_read_enc_data (was FUN_0042e9c4) */
+int atsha204a_read_enc_data(undefined4 slot_idx,undefined4 data_out,undefined4 block,undefined4 key) __asm__("FUN_0042e9c4");
+int atsha204a_read_enc_data(undefined4 slot_idx,undefined4 data_out,undefined4 block,undefined4 key)
 
 {
-  int iVar1;
+  int ret;
   
-  iVar1 = FUN_0042e990();
-  if (iVar1 == 0) {
-    iVar1 = -1;
+  ret = atsha204a_data_zone_is_locked();
+  if (ret == 0) {
+    ret = -1;
   }
   else {
-    iVar1 = atcab_read_encrypted(param_1,param_2,param_3,param_4);
-    iVar1 = -(uint)(iVar1 != 0);
+    ret = atcab_read_encrypted(slot_idx,data_out,block,key);
+    ret = -(uint)(ret != 0);
   }
-  return iVar1;
+  return ret;
 }
 
 

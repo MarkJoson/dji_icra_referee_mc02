@@ -1,16 +1,18 @@
 /* 00443d90 debug_log_init */
 
+#define k_debug_flags_mask 0x1f /* low 5 bits of the severity byte carry flags */
+
 undefined4
-debug_log_init(undefined1 param_1,undefined1 param_2,undefined1 param_3,char param_4,byte param_5,
-              undefined4 param_6,undefined4 param_7)
+debug_log_init(undefined1 init_word,undefined1 source_id,undefined1 log_code,char severity,byte flags,
+              undefined4 arg6,undefined4 arg7)
 
 {
-  DAT_0048a5a0 = param_1;
-  DAT_0048a5a3 = param_4 << 5 | param_5 & 0x1f;
-  DAT_0048a5a1 = param_2;
-  DAT_0048a5a4 = param_6;
-  DAT_0048a5a2 = param_3;
-  DAT_0048a5a8 = param_7;
+  g_debug_log_cfg_word_init = init_word;
+  g_debug_log_cfg_severity = severity << 5 | flags & k_debug_flags_mask;
+  g_debug_log_cfg_source = source_id;
+  g_debug_log_cfg_arg6 = arg6;
+  g_debug_log_cfg_code = log_code;
+  g_debug_log_cfg_arg7 = arg7;
   return 0;
 }
 

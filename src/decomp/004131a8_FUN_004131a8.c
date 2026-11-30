@@ -1,10 +1,12 @@
-/* 004131a8 FUN_004131a8 */
+/* 004131a8 server_heartbeat_update_handle (was FUN_004131a8) */
+/* event_id: unused; payload: 0xffff heartbeat event data */
 
-void FUN_004131a8(undefined4 param_1,int param_2)
+void server_heartbeat_update_handle(undefined4 event_id,int payload) __asm__("FUN_004131a8");
+void server_heartbeat_update_handle(undefined4 event_id,int payload)
 
 {
-  if (*(char *)(param_2 + 8) == -0x80) {
-    DAT_0048a8b8 = get_systemtime_ms(1);
+  if (*(char *)(payload + 8) == -0x80) {
+    g_game_server_heartbeat_time = get_systemtime_ms(1);
   }
   return;
 }

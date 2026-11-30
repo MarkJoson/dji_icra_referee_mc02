@@ -1,22 +1,23 @@
 /* 00436d74 atcab_write_config_zone */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_write_config_zone(int param_1)
+int atcab_write_config_zone(int config_data)
 
 {
-  int iVar1;
+  int status;
   
-  if (param_1 == 0) {
-    iVar1 = 0xe2;
+  if (config_data == 0) {
+    status = 0xe2;
   }
   else {
-    iVar1 = atcab_write_bytes_zone(0,0,0x10,param_1 + 0x10,0x48);
-    if ((iVar1 == 0) && (iVar1 = atcab_updateextra(0,*(undefined1 *)(param_1 + 0x54)), iVar1 == 0))
+    status = atcab_write_bytes_zone(0,0,0x10,config_data + 0x10,0x48);
+    if ((status == 0) && (status = atcab_updateextra(0,*(undefined1 *)(config_data + 0x54)), status == 0))
     {
-      iVar1 = atcab_updateextra(1,*(undefined1 *)(param_1 + 0x55));
-      return iVar1;
+      status = atcab_updateextra(1,*(undefined1 *)(config_data + 0x55));
+      return status;
     }
   }
-  return iVar1;
+  return status;
 }
 
 

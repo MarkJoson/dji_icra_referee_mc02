@@ -1,16 +1,16 @@
 /* 00430594 power_mgr_get_power */
 
-undefined4 power_mgr_get_power(int param_1)
+undefined4 power_mgr_get_power(int channel_id)
 
 {
-  if (param_1 == 1) {
-    return DAT_00492228;
+  if (channel_id == 1) {
+    return g_power_mgr_power1;
   }
-  if (param_1 == 0) {
-    return DAT_00492218;
+  if (channel_id == 0) {
+    return g_power_mgr_power0;
   }
-  if (param_1 == 2) {
-    return DAT_00492238;
+  if (channel_id == 2) {
+    return g_power_mgr_power2;
   }
   return 0;
 }

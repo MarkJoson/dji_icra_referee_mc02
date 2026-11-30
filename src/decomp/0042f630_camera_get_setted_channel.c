@@ -3,7 +3,7 @@
 undefined1 camera_get_setted_channel(void)
 
 {
-  return DAT_004921ed;
+  return g_camera_setted_channel;
 }
 
 

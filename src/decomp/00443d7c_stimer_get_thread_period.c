@@ -3,7 +3,7 @@
 undefined4 stimer_get_thread_period(void)
 
 {
-  return DAT_0048a584;
+  return g_stimer_tick_ms;
 }
 
 

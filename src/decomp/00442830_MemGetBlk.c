@@ -1,19 +1,20 @@
 /* 00442830 MemGetBlk */
 
-undefined4 * MemGetBlk(undefined4 *param_1)
+undefined4 * MemGetBlk(undefined4 *pool)
 
 {
-  undefined4 *puVar1;
-  undefined4 uVar2;
+  undefined4 *p_block;
+  undefined4 next_block;
   
-  if (*(short_u *)(param_1 + 1) == 0) {
+  /* Pop one block from the free list; returns NULL when empty. */
+  if (*(short_u *)(pool + 1) == 0) {
     return (undefined4 *)0x0;
   }
-  puVar1 = (undefined4 *)*param_1;
-  uVar2 = *puVar1;
-  *(short_u *)(param_1 + 1) = *(short_u *)(param_1 + 1) + -1;
-  *param_1 = uVar2;
-  return puVar1;
+  p_block = (undefined4 *)*pool;
+  next_block = *p_block;
+  *(short_u *)(pool + 1) = *(short_u *)(pool + 1) + -1;
+  *pool = next_block;
+  return p_block;
 }
 
 

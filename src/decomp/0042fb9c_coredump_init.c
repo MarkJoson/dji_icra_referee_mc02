@@ -3,10 +3,10 @@
 void coredump_init(void)
 
 {
-  undefined4 uVar1;
+  undefined4 enable;
   
-  uVar1 = sysparam_get_coredump_enable();
-  set_coredump_enable(uVar1,0);
+  enable = sysparam_get_coredump_enable();
+  set_coredump_enable(enable,0);
   return;
 }
 

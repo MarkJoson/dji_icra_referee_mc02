@@ -1,12 +1,14 @@
 /* 004372d0 atPrivWrite */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+#define k_atca_privwrite_opcode 0x46 /* PrivWrite command opcode */
 
-undefined4 atPrivWrite(int param_1)
+undefined4 atPrivWrite(int packet)
 
 {
-  *(undefined1 *)(param_1 + 2) = 0x46;
-  *(undefined1 *)(param_1 + 1) = 0x4b;
-  *(undefined2 *)(param_1 + 0x8a) = 4;
-  *(ushort *)(param_1 + 4) = *(ushort *)(param_1 + 4) >> 8 | *(ushort *)(param_1 + 4) << 8;
+  *(undefined1 *)(packet + 2) = k_atca_privwrite_opcode;
+  *(undefined1 *)(packet + 1) = 0x4b;
+  *(undefined2 *)(packet + 0x8a) = 4;
+  *(ushort *)(packet + 4) = *(ushort *)(packet + 4) >> 8 | *(ushort *)(packet + 4) << 8;
   atCalcCrc();
   return 0;
 }

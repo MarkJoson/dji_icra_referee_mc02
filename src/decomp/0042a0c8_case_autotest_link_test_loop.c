@@ -3,15 +3,15 @@
 void case_autotest_link_test_loop(void)
 
 {
-  void *pvVar1;
-  undefined1 auStack_58 [80];
+  void *copy_ptr;
+  undefined1 results_buf [80];
   
-  if (DAT_00491844 != 0) {
-    protocol_link_test_get_results(auStack_58);
-    pvVar1 = memcpy(&DAT_004917f4,auStack_58,0x50);
-    if ((*(int_u *)((int)pvVar1 + 0x24) == DAT_004917e4) && (*(int_u *)((int)pvVar1 + 0x3c) == 0)) {
-      protocol_link_test_relase(DAT_00491844);
-      DAT_00491844 = 0;
+  if (g_autotest_link_test_handle != 0) {
+    protocol_link_test_get_results(results_buf);
+    copy_ptr = memcpy(&g_autotest_link_test_results,results_buf,0x50);
+    if ((*(int_u *)((int)copy_ptr + 0x24) == g_autotest_link_test_expected_code) && (*(int_u *)((int)copy_ptr + 0x3c) == 0)) {
+      protocol_link_test_relase(g_autotest_link_test_handle);
+      g_autotest_link_test_handle = 0;
     }
   }
   return;

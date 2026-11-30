@@ -1,25 +1,26 @@
-/* 0042a728 FUN_0042a728 */
-
-void FUN_0042a728(undefined4 param_1,int param_2)
+/* 0042a728 server_test_config_cb (was FUN_0042a728) */
+#define k_link_test_max_payload 0x200
+void server_test_config_cb(undefined4 unused,int pkt) __asm__("FUN_0042a728");
+void server_test_config_cb(undefined4 unused,int pkt)
 
 {
-  uint uVar1;
+  uint be32;
   
-  memset(&DAT_004918dc,0,0x21c);
-  uVar1 = *(uint *)(param_2 + 0x13);
-  DAT_00489d3c = uVar1 << 0x18 | uVar1 >> 0x18 | (uVar1 & 0xff0000) >> 8 | (uVar1 & 0xff00) << 8;
-  uVar1 = *(uint *)(param_2 + 0xf);
-  DAT_00491b50 = uVar1 << 0x18 | uVar1 >> 0x18 | (uVar1 & 0xff0000) >> 8 | (uVar1 & 0xff00) << 8;
-  DAT_00491b4c = (uint)(*(ushort *)(param_2 + 0x17) >> 8) |
-                 ((int)(short)*(ushort *)(param_2 + 0x17) & 0xffU) << 8;
-  DAT_00491b0c = DAT_00491b4c;
-  DAT_00491b04 = DAT_00489d3c;
-  DAT_00491b08 = DAT_00491b50;
-  if (0x200 < DAT_00491b4c) {
-    DAT_00491b4c = 0x200;
+  memset(&g_link_test_report_pkt,0,0x21c);
+  be32 = *(uint *)(pkt + 0x13);
+  g_link_test_countdown_ms = be32 << 0x18 | be32 >> 0x18 | (be32 & 0xff0000) >> 8 | (be32 & 0xff00) << 8;
+  be32 = *(uint *)(pkt + 0xf);
+  g_link_test_report_interval_ms = be32 << 0x18 | be32 >> 0x18 | (be32 & 0xff0000) >> 8 | (be32 & 0xff00) << 8;
+  g_link_test_send_len = (uint)(*(ushort *)(pkt + 0x17) >> 8) |
+                 ((int)(short)*(ushort *)(pkt + 0x17) & 0xffU) << 8;
+  g_link_test_payload_len_cfg = g_link_test_send_len;
+  g_link_test_report_cnt = g_link_test_countdown_ms;
+  g_link_test_interval_ms = g_link_test_report_interval_ms;
+  if (k_link_test_max_payload < g_link_test_send_len) {
+    g_link_test_send_len = k_link_test_max_payload;
   }
-  DAT_00491b54 = 0;
-  DAT_00489d30 = 0xffffffff;
+  g_link_test_idle_flag = 0;
+  g_link_test_last_seq = 0xffffffff;
   return;
 }
 

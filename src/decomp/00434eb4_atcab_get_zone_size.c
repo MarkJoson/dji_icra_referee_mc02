@@ -1,26 +1,27 @@
 /* 00434eb4 atcab_get_zone_size */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-undefined4 atcab_get_zone_size(char param_1,undefined4 param_2,undefined4 *param_3)
+undefined4 atcab_get_zone_size(char zone,undefined4 slot,undefined4 *zone_size_out)
 
 {
-  undefined4 uVar1;
+  undefined4 zone_size;
   
-  if (param_3 == (undefined4 *)0x0) {
+  if (zone_size_out == (undefined4 *)0x0) {
     return 0xe2;
   }
-  if (param_1 == '\x01') {
-    uVar1 = 0x40;
+  if (zone == '\x01') {
+    zone_size = 0x40;
   }
   else {
-    uVar1 = 0x58;
-    if (param_1 != '\0') {
-      if (param_1 != '\x02') {
+    zone_size = 0x58;
+    if (zone != '\0') {
+      if (zone != '\x02') {
         return 0xe2;
       }
-      uVar1 = 0x20;
+      zone_size = 0x20;
     }
   }
-  *param_3 = uVar1;
+  *zone_size_out = zone_size;
   return 0;
 }
 

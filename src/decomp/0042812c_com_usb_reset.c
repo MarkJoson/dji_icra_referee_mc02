@@ -3,7 +3,7 @@
 void com_usb_reset(void)
 
 {
-  DAT_004916c8 = 1;
+  g_com_usb_reset_pending = 1;
   return;
 }
 

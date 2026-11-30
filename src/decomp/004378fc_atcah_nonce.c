@@ -1,58 +1,59 @@
 /* 004378fc atcah_nonce */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-undefined4 atcah_nonce(byte *param_1)
+undefined4 atcah_nonce(byte *nonce_params)
 
 {
-  byte bVar1;
-  int iVar2;
-  ushort uVar3;
-  void *__src;
-  void *__dest;
-  undefined1 auStack_50 [32];
-  undefined1 auStack_30 [20];
+  byte mode;
+  int tempkey;
+  ushort tempkey_flags;
+  void *nonce_in;
+  void *digest_out;
+  undefined1 hash_input [32];
+  undefined1 num_in [20];
   unsigned char __pad16[16]; unsigned char __frame[38];
-#define local_1c (*( undefined1 * )( __frame + 0 ))
-#define local_1b (*( byte * )( __frame + 1 ))
-#define local_1a (*( undefined1 * )( __frame + 2 ))
+#define nonce_cmd_opcode (*( undefined1 * )( __frame + 0 ))
+#define nonce_cmd_mode (*( byte * )( __frame + 1 ))
+#define nonce_cmd_param_lo (*( undefined1 * )( __frame + 2 ))
 
-  __dest = *(void **)(param_1 + 0xc);
-  if ((__dest == (void *)0x0) || (__src = *(void **)(param_1 + 4), __src == (void *)0x0)) {
+  digest_out = *(void **)(nonce_params + 0xc);
+  if ((digest_out == (void *)0x0) || (nonce_in = *(void **)(nonce_params + 4), nonce_in == (void *)0x0)) {
     return 0xe2;
   }
-  bVar1 = *param_1;
-  if (3 < bVar1) {
+  mode = *nonce_params;
+  if (3 < mode) {
     return 0xe2;
   }
-  if (bVar1 == 2) {
+  if (mode == 2) {
     return 0xe2;
   }
-  if (bVar1 < 2) {
-    if (*(void **)(param_1 + 8) == (void *)0x0) {
+  if (mode < 2) {
+    if (*(void **)(nonce_params + 8) == (void *)0x0) {
       return 0xe2;
     }
-    memcpy(auStack_50,*(void **)(param_1 + 8),0x20);
-    memcpy(auStack_30,__src,0x14);
-    local_1c = 0x16;
-    local_1a = 0;
-    local_1b = bVar1;
-    atcac_sw_sha2_256(auStack_50,0x37,__dest);
-    iVar2 = *(int_u *)(param_1 + 0xc);
-    uVar3 = *(ushort *)(iVar2 + 0x20) & 0xf7ff;
+    memcpy(hash_input,*(void **)(nonce_params + 8),0x20);
+    memcpy(num_in,nonce_in,0x14);
+    nonce_cmd_opcode = 0x16;
+    nonce_cmd_param_lo = 0;
+    nonce_cmd_mode = mode;
+    atcac_sw_sha2_256(hash_input,0x37,digest_out);
+    tempkey = *(int_u *)(nonce_params + 0xc);
+    tempkey_flags = *(ushort *)(tempkey + 0x20) & 0xf7ff;
   }
   else {
-    if (bVar1 != 3) goto LAB_004379e8;
-    memcpy(__dest,__src,0x20);
-    iVar2 = *(int_u *)(param_1 + 0xc);
-    uVar3 = *(ushort *)(iVar2 + 0x20) | 0x800;
+    if (mode != 3) goto LAB_004379e8;
+    memcpy(digest_out,nonce_in,0x20);
+    tempkey = *(int_u *)(nonce_params + 0xc);
+    tempkey_flags = *(ushort *)(tempkey + 0x20) | 0x800;
   }
-  *(ushort *)(iVar2 + 0x20) = uVar3;
+  *(ushort *)(tempkey + 0x20) = tempkey_flags;
 LAB_004379e8:
-  *(ushort *)(*(int_u *)(param_1 + 0xc) + 0x20) = *(ushort *)(*(int_u *)(param_1 + 0xc) + 0x20) & 0xfff;
-  *(ushort *)(*(int_u *)(param_1 + 0xc) + 0x20) = *(ushort *)(*(int_u *)(param_1 + 0xc) + 0x20) & 0xfbff
+  *(ushort *)(*(int_u *)(nonce_params + 0xc) + 0x20) = *(ushort *)(*(int_u *)(nonce_params + 0xc) + 0x20) & 0xfff;
+  *(ushort *)(*(int_u *)(nonce_params + 0xc) + 0x20) = *(ushort *)(*(int_u *)(nonce_params + 0xc) + 0x20) & 0xfbff
   ;
-  *(ushort *)(*(int_u *)(param_1 + 0xc) + 0x20) = *(ushort *)(*(int_u *)(param_1 + 0xc) + 0x20) & 0xfeff
+  *(ushort *)(*(int_u *)(nonce_params + 0xc) + 0x20) = *(ushort *)(*(int_u *)(nonce_params + 0xc) + 0x20) & 0xfeff
   ;
-  *(ushort *)(*(int_u *)(param_1 + 0xc) + 0x20) = *(ushort *)(*(int_u *)(param_1 + 0xc) + 0x20) | 0x80;
+  *(ushort *)(*(int_u *)(nonce_params + 0xc) + 0x20) = *(ushort *)(*(int_u *)(nonce_params + 0xc) + 0x20) | 0x80;
   return 0;
 }
 

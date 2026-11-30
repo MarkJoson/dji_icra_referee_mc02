@@ -3,8 +3,8 @@
 void UiPageResumeMain(void)
 
 {
-  DAT_0048aec4 = DAT_0048aec0;
-  *(uint *)(DAT_0048aec0 + 8) = *(uint *)(DAT_0048aec0 + 8) | 1;
+  p_ui_page_current = p_ui_page_root;
+  *(uint *)(p_ui_page_root + 8) = *(uint *)(p_ui_page_root + 8) | 1;
   return;
 }
 

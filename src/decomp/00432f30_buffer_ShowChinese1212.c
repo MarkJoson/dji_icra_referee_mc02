@@ -1,42 +1,42 @@
 /* 00432f30 buffer_ShowChinese1212 */
 
-void buffer_ShowChinese1212(undefined1 param_1,char param_2,byte param_3,char param_4,byte *param_5)
+void buffer_ShowChinese1212(undefined1 layer,char page_y,byte x_start,char invert,byte *glyph_ptr)
 
 {
-  uint uVar1;
-  char cVar2;
-  uint uVar3;
-  int iVar4;
-  char cVar5;
-  int iVar6;
-  int iVar7;
+  uint glyph_offset;
+  char pixel_on;
+  uint x_pos;
+  int row_idx;
+  char glyph_bits;
+  int page_y_cur;
+  int row_end_x;
   
-  iVar6 = (int)param_2;
-  uVar1 = ((*param_5 + 0x50 & 0xff) * 0x5e + (param_5[1] - 0xa1)) * 0x18;
-  if ((uVar1 < 0x40001) && (uVar1 <= CHINESE1212_LIB_SIZE - 0x18U)) {
-    iVar4 = 0;
-    uVar3 = (int)(char)param_3;
+  page_y_cur = (int)page_y;
+  glyph_offset = ((*glyph_ptr + 0x50 & 0xff) * 0x5e + (glyph_ptr[1] - 0xa1)) * 0x18;
+  if ((glyph_offset < 0x40001) && (glyph_offset <= CHINESE1212_LIB_SIZE - 0x18U)) {
+    row_idx = 0;
+    x_pos = (int)(char)x_start;
     do {
-      iVar7 = uVar3 + 8;
-      cVar5 = (&chinese1212)[iVar4 + uVar1];
+      row_end_x = x_pos + 8;
+      glyph_bits = (&chinese1212)[row_idx + glyph_offset];
       do {
-        if (-1 < iVar6) {
-          cVar2 = param_4;
-          if (cVar5 < '\0') {
-            cVar2 = param_4 == '\0';
+        if (-1 < page_y_cur) {
+          pixel_on = invert;
+          if (glyph_bits < '\0') {
+            pixel_on = invert == '\0';
           }
-          oled_draw_point(param_1,iVar6,uVar3 & 0xff,cVar2);
+          oled_draw_point(layer,page_y_cur,x_pos & 0xff,pixel_on);
         }
-        uVar3 = (int)((uVar3 + 1) * 0x1000000) >> 0x18;
-        cVar5 = cVar5 << 1;
-        if (uVar3 - param_3 == 0xc) {
-          iVar6 = (iVar6 + 1) * 0x1000000 >> 0x18;
-          uVar3 = (int)(char)param_3;
+        x_pos = (int)((x_pos + 1) * 0x1000000) >> 0x18;
+        glyph_bits = glyph_bits << 1;
+        if (x_pos - x_start == 0xc) {
+          page_y_cur = (page_y_cur + 1) * 0x1000000 >> 0x18;
+          x_pos = (int)(char)x_start;
           break;
         }
-      } while (uVar3 != iVar7 * 0x1000000 >> 0x18);
-      iVar4 = iVar4 + 1;
-    } while (iVar4 != 0x18);
+      } while (x_pos != row_end_x * 0x1000000 >> 0x18);
+      row_idx = row_idx + 1;
+    } while (row_idx != 0x18);
   }
   return;
 }

@@ -1,30 +1,30 @@
-/* 0042af94 FUN_0042af94 */
-
-void FUN_0042af94(int param_1,int param_2)
+/* 0042af94 server_test_lost_range_add (was FUN_0042af94) */
+void server_test_lost_range_add(int first_lost,int last_lost) __asm__("FUN_0042af94");
+void server_test_lost_range_add(int first_lost,int last_lost)
 
 {
-  short sVar1;
-  int iVar2;
-  int iVar3;
-  uint uVar4;
+  short seq_short;
+  int i;
+  int lost_span;
+  uint lost_cnt;
   
-  iVar3 = (param_2 - param_1) + -1;
-  if (iVar3 < 1) {
-    if (iVar3 < -1) {
-      DAT_00491b61 = DAT_00491b61 - 1;
+  lost_span = (last_lost - first_lost) + -1;
+  if (lost_span < 1) {
+    if (lost_span < -1) {
+      g_link_test_lost_cnt = g_link_test_lost_cnt - 1;
       return;
     }
   }
   else {
-    iVar2 = 0;
-    uVar4 = (uint)DAT_00491b61;
+    i = 0;
+    lost_cnt = (uint)g_link_test_lost_cnt;
     do {
-      sVar1 = (short)iVar2;
-      iVar2 = iVar2 + 1;
-      *(short_u *)(&DAT_00491b5a + ((uVar4 & 0xff) + 4) * 2) = sVar1 + (short)param_1 + 1;
-      uVar4 = (uint)DAT_00491b61 + iVar2;
-    } while (iVar2 < iVar3);
-    DAT_00491b61 = ((char)(param_2 - param_1) + DAT_00491b61) - 1;
+      seq_short = (short)i;
+      i = i + 1;
+      *(short_u *)(&g_link_test_result_hdr + ((lost_cnt & 0xff) + 4) * 2) = seq_short + (short)first_lost + 1;
+      lost_cnt = (uint)g_link_test_lost_cnt + i;
+    } while (i < lost_span);
+    g_link_test_lost_cnt = ((char)(last_lost - first_lost) + g_link_test_lost_cnt) - 1;
   }
   return;
 }

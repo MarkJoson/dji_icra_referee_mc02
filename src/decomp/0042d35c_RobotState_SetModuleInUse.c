@@ -1,12 +1,12 @@
 /* 0042d35c RobotState_SetModuleInUse */
 
 void RobotState_SetModuleInUse
-               (undefined1 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+               (undefined1 module_count,undefined4 unused,undefined4 inuse_mask_hi,undefined4 inuse_mask_lo)
 
 {
-  DAT_00491e28 = param_1;
-  DAT_00491e34 = param_4;
-  DAT_00491e30 = param_3;
+  g_robot_state_module_inuse_cnt = module_count;
+  g_robot_state_module_inuse_mask_lo = inuse_mask_lo;
+  g_robot_state_module_inuse_mask_hi = inuse_mask_hi;
   return;
 }
 

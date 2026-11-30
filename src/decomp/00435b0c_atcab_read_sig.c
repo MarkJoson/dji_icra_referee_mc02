@@ -1,29 +1,30 @@
 /* 00435b0c atcab_read_sig */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_read_sig(uint param_1,void *param_2)
+int atcab_read_sig(uint key_id,void *signature)
 
 {
-  int iVar1;
-  undefined1 auStack_38 [36];
+  int status;
+  undefined1 block_buf [36];
   
-  param_1 = param_1 & 0xff;
-  if (param_2 == (void *)0x0) {
-    iVar1 = 0xe1;
+  key_id = key_id & 0xff;
+  if (signature == (void *)0x0) {
+    status = 0xe1;
   }
   else {
-    iVar1 = 0xe1;
-    if (param_1 - 8 < 8) {
-      iVar1 = FUN_00434d24(2,param_1,0,0,auStack_38,0x20);
-      if (iVar1 == 0) {
-        memcpy(param_2,auStack_38,0x20);
-        iVar1 = FUN_00434d24(2,param_1,1,0,auStack_38,0x20);
-        if (iVar1 == 0) {
-          memcpy((void *)((int)param_2 + 0x20),auStack_38,0x20);
+    status = 0xe1;
+    if (key_id - 8 < 8) {
+      status = atcab_read_data(2,key_id,0,0,block_buf,0x20);
+      if (status == 0) {
+        memcpy(signature,block_buf,0x20);
+        status = atcab_read_data(2,key_id,1,0,block_buf,0x20);
+        if (status == 0) {
+          memcpy((void *)((int)signature + 0x20),block_buf,0x20);
         }
       }
     }
   }
-  return iVar1;
+  return status;
 }
 
 

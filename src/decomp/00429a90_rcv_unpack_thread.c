@@ -3,11 +3,11 @@
 void rcv_unpack_thread(void)
 
 {
-  int iVar1;
+  int mode;
   
   do {
-    iVar1 = get_forword_mode();
-    if (iVar1 == 0) {
+    mode = get_forword_mode();
+    if (mode == 0) {
       com_rcv();
       protocol_user_unpack(0);
     }

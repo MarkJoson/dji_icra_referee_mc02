@@ -1,9 +1,9 @@
 /* 0042d5a8 RobotState_SetArea */
 
-void RobotState_SetArea(undefined1 param_1)
+void RobotState_SetArea(undefined1 area)
 
 {
-  DAT_00491e11 = param_1;
+  g_robot_state_area = area;
   return;
 }
 

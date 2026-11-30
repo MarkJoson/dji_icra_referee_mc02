@@ -1,9 +1,9 @@
 /* 00431208 Shooter_GetFreqThreshold */
 
-int Shooter_GetFreqThreshold(uint param_1)
+int Shooter_GetFreqThreshold(uint shooter_id)
 
 {
-  return (int)*(short_u *)(&DAT_0049225a + (param_1 & 0xff) * 0x24);
+  return (int)*(short_u *)(&g_shooter_freq_threshold_tab + (shooter_id & 0xff) * 0x24);
 }
 
 

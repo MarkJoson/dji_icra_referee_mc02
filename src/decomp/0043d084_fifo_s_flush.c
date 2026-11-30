@@ -1,18 +1,19 @@
 /* 0043d084 fifo_s_flush */
+/* Renamed: param_1 -> p_fifo, iVar1 -> base */
 
-void fifo_s_flush(int_u *param_1)
+void fifo_s_flush(int_u *p_fifo)
 
 {
-  int iVar1;
+  int base;
   
-  if (param_1 != (int_u *)0x0) {
-    pthread_mutex_lock((pthread_mutex_t *)(param_1 + 6));
-    iVar1 = *param_1;
-    param_1[2] = (param_1[1] - iVar1) + 1;
-    param_1[3] = 0;
-    param_1[4] = iVar1;
-    param_1[5] = iVar1;
-    pthread_mutex_unlock((pthread_mutex_t *)(param_1 + 6));
+  if (p_fifo != (int_u *)0x0) {
+    pthread_mutex_lock((pthread_mutex_t *)(p_fifo + 6));
+    base = *p_fifo;
+    p_fifo[2] = (p_fifo[1] - base) + 1;
+    p_fifo[3] = 0;
+    p_fifo[4] = base;
+    p_fifo[5] = base;
+    pthread_mutex_unlock((pthread_mutex_t *)(p_fifo + 6));
     return;
   }
   printf("[assert]: %s, %d",

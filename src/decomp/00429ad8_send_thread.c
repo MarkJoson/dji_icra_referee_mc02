@@ -3,11 +3,11 @@
 void send_thread(void)
 
 {
-  int iVar1;
+  int mode;
   
   do {
-    iVar1 = get_forword_mode();
-    if (iVar1 == 0) {
+    mode = get_forword_mode();
+    if (mode == 0) {
       protocol_user_flush_sendlist();
     }
     sleepms(1);

@@ -1,67 +1,77 @@
 #define CBK(v) ((uint)(v) - 0x400000u < (uint)&__gold_rodata - 0x400000u)
-/* 00423d50 FUN_00423d50 */
+/* 00423d50 light_manager_thread_main (was FUN_00423d50) */
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_00423d50(void)
+/* file-local light-manager constants */
+#define k_light_mode_entry_stride 0x14 /* bytes per light mode table row */
+#define k_light_mode_table_bytes 0x244 /* copied light mode handler table bytes */
+#define k_light_mode_handler_count 0x1d /* mode handler entries scanned per row */
+#define k_light_fx_state_table_size 0x50 /* g_light_fx_state_table clear size */
+#define k_light_thread_period_ms 0x32 /* light-manager thread period (50 ms) */
+#define k_stimer_period_infinite 0xffffffff /* stimer "no timeout" period */
+#define k_hp_percent_full 100 /* HP is reported as a 0..100 percentage */
+
+void light_manager_thread_main(void) __asm__("FUN_00423d50");
+void light_manager_thread_main(void)
 
 {
-  int iVar1;
-  uint3 uVar2;
-  int iVar3;
-  undefined **ppuVar4;
-  undefined4 uVar5;
-  uint uVar6;
-  int iVar7;
-  undefined4 *puVar8;
-  uint uVar9;
-  undefined4 uVar10;
-  undefined *puVar11;
-  undefined *puVar12;
-  uint uVar13;
-  undefined *puVar14;
-  int iVar15;
-  int iVar16;
-  uint uVar17;
-  int_u *piVar18;
-  char *pcVar19;
-  uint uVar20;
-  undefined **ppuVar21;
-  char cVar22;
-  undefined8 uVar23;
+  int table_offset;
+  uint3 active_color_tmp;
+  int phase_state;
+  undefined **p_mode_tbl_end;
+  undefined4 heat_threshold;
+  uint effect_mask_acc;
+  int table_step;
+  undefined4 *p_fx_state;
+  uint server_light_bits;
+  undefined4 scratch_u32;
+  undefined *p_handler_fn;
+  undefined *p_handler_arg;
+  uint module_work;
+  undefined *p_handler_arg_end;
+  int call_rv;
+  int tbl_byte_offset;
+  uint light_bits_work;
+  int_u *p_fx_state_entry;
+  char *p_pending_flag;
+  uint mask_work;
+  undefined **p_handler_tbl;
+  char offline_count;
+  undefined8 vital_mask64;
   unsigned char __pad16[16]; unsigned char __frame[2090];
-#define local_68 (*( char (*)[16] )( __frame + 0 ))
-#define local_50 (*( uint * )( __frame + 24 ))
-#define local_4c (*( uint * )( __frame + 28 ))
-#define local_48 (*( char (*)[8] )( __frame + 32 ))
-#define local_40 (*( uint * )( __frame + 40 ))
-#define local_3c (*( uint * )( __frame + 44 ))
-#define local_30 (*( uint * )( __frame + 56 ))
-#define local_2c (*( uint * )( __frame + 60 ))
-  undefined1 auStack_58 [8];
+#define fault_inuse_buf (*( char (*)[16] )( __frame + 0 ))
+#define real_offline_lo (*( uint * )( __frame + 24 ))
+#define real_offline_hi (*( uint * )( __frame + 28 ))
+#define real_offline_buf (*( char (*)[8] )( __frame + 32 ))
+#define fault_inuse_lo (*( uint * )( __frame + 40 ))
+#define fault_inuse_hi (*( uint * )( __frame + 44 ))
+#define module_index (*( uint * )( __frame + 56 ))
+#define offline_mask_lo (*( uint * )( __frame + 60 ))
+  undefined1 fault_inuse_buf2 [8];
 
-  undefined1 auStack_38 [8];
+  undefined1 time_base [8];
 
-  DAT_004913c8 = stimer_creat("shooter_timer[0]",0xffffffff,0,0,FUN_00422220);
-  DAT_004913cc = stimer_creat("shooter_timer[1]",0xffffffff,0,0,FUN_00422238);
-  DAT_004913d0 = stimer_creat("shooter_timer[2]",0xffffffff,0,0,FUN_00422250);
-  event_subscriber_init(&DAT_004913a4,0);
-  event_subscribe(&DAT_004913a4,0x1200,0x26,2,FUN_00422ec0);
-  event_subscribe(&DAT_004913a4,0x1502,0x12,2,FUN_00422270);
-  iVar3 = 0;
-  iVar15 = 0;
+  g_light_shooter_timer_0 = stimer_creat("shooter_timer[0]",k_stimer_period_infinite,0,0,light_manager_shooter_heat_timer0_cb);
+  g_light_shooter_timer_1 = stimer_creat("shooter_timer[1]",k_stimer_period_infinite,0,0,light_manager_shooter_heat_timer1_cb);
+  g_light_shooter_timer_2 = stimer_creat("shooter_timer[2]",k_stimer_period_infinite,0,0,light_manager_shooter_heat_timer2_cb);
+  event_subscriber_init(&g_light_event_subscriber,0);
+  event_subscribe(&g_light_event_subscriber,0x1200,0x26,2,light_manager_shooter_speed_heat_cb);
+  event_subscribe(&g_light_event_subscriber,0x1502,0x12,2,light_manager_forward_cmd_0x1502_cb);
+  phase_state = 0;
+  call_rv = 0;
   do {
-    iVar7 = 0;
+    table_step = 0;
     do {
-      iVar16 = iVar7 * 2;
-      iVar1 = iVar7 + iVar3;
-      iVar7 = iVar7 + 4;
-      *(undefined4 *)((int)&DAT_004913d4 + iVar1) =
-           *(undefined4 *)((int)&DAT_004893e4 + iVar15 + iVar16);
-    } while (iVar7 != 0x14);
-    iVar3 = iVar3 + 0x14;
-    iVar15 = iVar3 * 2;
-  } while (iVar3 != 0x244);
+      tbl_byte_offset = table_step * 2;
+      table_offset = table_step + phase_state;
+      table_step = table_step + 4;
+      *(undefined4 *)((int)&g_light_fx_config_table + table_offset) =
+           *(undefined4 *)((int)&g_light_mode_handler_args + call_rv + tbl_byte_offset);
+    } while (table_step != k_light_mode_entry_stride);
+    phase_state = phase_state + k_light_mode_entry_stride;
+    call_rv = phase_state * 2;
+  } while (phase_state != k_light_mode_table_bytes);
   RobotState_ModuleOnlineDec(0);
   RobotState_ModuleOnlineDec(1);
   RobotState_ModuleOnlineDec(2);
@@ -76,364 +86,364 @@ void FUN_00423d50(void)
   RobotState_ModuleOnlineDec(0xb);
   RobotState_ModuleOnlineDec(0xc);
   RobotState_ModuleOnlineDec(0xe);
-  memset(&DAT_00491624,0,0x50);
-  _DAT_00491618 = 0;
-  DAT_0049161c = 0;
-  DAT_00491620 = 0;
-  puVar8 = &DAT_00491624;
-  ppuVar21 = &PTR_FUN_004893e0;
+  memset(&g_light_fx_state_table,0,k_light_fx_state_table_size);
+  g_light_event_pending_word0 = 0;
+  g_light_event_pending_word2 = 0;
+  g_light_event_pending_word4 = 0;
+  p_fx_state = &g_light_fx_state_table;
+  p_handler_tbl = &p_light_mode_handler_table;
   do {
-    ppuVar4 = ppuVar21 + 2;
-    *puVar8 = *ppuVar21;
-    puVar12 = ppuVar21[1];
-    puVar8[2] = 0;
-    puVar8[1] = puVar12;
-    puVar8 = puVar8 + 4;
-    ppuVar21 = ppuVar4;
-  } while (ppuVar4 != &PTR_FUN_00489408);
-  iVar3 = sysparam_get_robotcolor();
-  DAT_004913a0 = (undefined1)iVar3;
-  if (iVar3 == 2) {
-    DAT_004913c4._2_2_ = CONCAT11(100,(char)DAT_004913c4);
-    DAT_004913c4 = (uint)DAT_004913c4._2_2_;
-    DAT_004913be = 100;
-    DAT_004913bc = 0;
-    DAT_004913c0 = 100;
-    DAT_004913c2 = 0;
+    p_mode_tbl_end = p_handler_tbl + 2;
+    *p_fx_state = *p_handler_tbl;
+    p_handler_arg = p_handler_tbl[1];
+    p_fx_state[2] = 0;
+    p_fx_state[1] = p_handler_arg;
+    p_fx_state = p_fx_state + 4;
+    p_handler_tbl = p_mode_tbl_end;
+  } while (p_mode_tbl_end != &p_light_mode_handler_table_group1);
+  phase_state = sysparam_get_robotcolor();
+  g_light_robot_color = (undefined1)phase_state;
+  if (phase_state == 2) {
+    g_light_active_color._2_2_ = CONCAT11(100,(char)g_light_active_color);
+    g_light_active_color = (uint)g_light_active_color._2_2_;
+    g_light_enemy_color_b = 100;
+    g_light_enemy_color = 0;
+    g_light_team_color_b0 = 100;
+    g_light_team_color_b2 = 0;
   }
   else {
-    DAT_004913c4._1_3_ = DAT_004913c4._1_3_ & 0xffff;
-    uVar2 = DAT_004913c4._1_3_;
-    DAT_004913c4 = CONCAT13(100,DAT_004913c4._1_3_);
-    DAT_004913c4._2_2_ = (ushort)(byte)uVar2;
-    DAT_004913be = 0;
-    DAT_004913bc = DAT_004913c4._0_2_;
-    DAT_004913c0 = 0;
-    DAT_004913c2 = 100;
+    g_light_active_color._1_3_ = g_light_active_color._1_3_ & 0xffff;
+    active_color_tmp = g_light_active_color._1_3_;
+    g_light_active_color = CONCAT13(100,g_light_active_color._1_3_);
+    g_light_active_color._2_2_ = (ushort)(byte)active_color_tmp;
+    g_light_enemy_color_b = 0;
+    g_light_enemy_color = g_light_active_color._0_2_;
+    g_light_team_color_b0 = 0;
+    g_light_team_color_b2 = 100;
   }
-  DAT_004913c1 = 0;
-  iVar3 = 2;
-  get_systemtime(1,auStack_38);
+  g_light_team_color_b1 = 0;
+  phase_state = 2;
+  get_systemtime(1,time_base);
   do {
-    pcVar19 = &DAT_00491618;
-    uVar17 = 0;
-    event_msg_process(&DAT_004913a4);
+    p_pending_flag = &g_light_event_pending_0;
+    light_bits_work = 0;
+    event_msg_process(&g_light_event_subscriber);
     do {
-      if (*pcVar19 != '\0') {
-        (&DAT_00491630)[uVar17 * 0x10] = pcVar19[1];
-        uVar9 = uVar17 & 0xff;
-        *pcVar19 = '\0';
-        if (uVar9 == 2) {
-          if (DAT_0049161c._1_1_ != '\0') {
-            DAT_0049164c = 0;
+      if (*p_pending_flag != '\0') {
+        (&g_light_fx_state_param)[light_bits_work * 0x10] = p_pending_flag[1];
+        server_light_bits = light_bits_work & 0xff;
+        *p_pending_flag = '\0';
+        if (server_light_bits == 2) {
+          if (g_light_event_pending_word2._1_1_ != '\0') {
+            g_light_fx_tick_b = 0;
           }
         }
-        else if (uVar9 < 3) {
-          if (uVar9 == 1) {
-            if (DAT_0049161b != '\0') {
-              DAT_0049163c = 0;
-              FUN_00422af4(2);
-              uVar10 = 2;
+        else if (server_light_bits < 3) {
+          if (server_light_bits == 1) {
+            if (g_light_event_pending_3 != '\0') {
+              g_light_fx_tick_a = 0;
+              light_manager_send_reset_cmd_0x1162(2);
+              scratch_u32 = 2;
               goto LAB_004240b4;
             }
           }
           else {
 LAB_00424078:
-            if (DAT_00491619 != '\0') {
-              DAT_0049162c = 0;
-              FUN_00422af4(1);
-              uVar10 = 1;
+            if (g_light_event_pending_1 != '\0') {
+              g_light_fx_tick_main = 0;
+              light_manager_send_reset_cmd_0x1162(1);
+              scratch_u32 = 1;
 LAB_004240b4:
-              FUN_00423904(uVar10,DAT_004913c4);
+              light_manager_send_solid_cmd_0x1154(scratch_u32,g_light_active_color);
             }
           }
         }
-        else if (uVar9 == 3) {
-          if ((char)DAT_0049161c != '\0') {
-            DAT_0049165c = 0;
+        else if (server_light_bits == 3) {
+          if ((char)g_light_event_pending_word2 != '\0') {
+            g_light_fx_tick_c = 0;
           }
         }
         else {
-          if (uVar9 != 4) goto LAB_00424078;
-          if ((char)DAT_00491620 != '\0') {
-            DAT_0049166c = 0;
+          if (server_light_bits != 4) goto LAB_00424078;
+          if ((char)g_light_event_pending_word4 != '\0') {
+            g_light_fx_tick_d = 0;
           }
         }
       }
-      uVar17 = uVar17 + 1;
-      pcVar19 = pcVar19 + 2;
-    } while (uVar17 != 5);
-    uVar17 = GameState_GetLightEffect();
-    uVar9 = GameState_GetServerLightEffect();
-    uVar10 = GameState_GetShootHeat(0);
-    uVar5 = GameState_GetShootHeatThreshold(0);
-    iVar15 = __gtsf2(uVar10,uVar5);
-    if (iVar15 < 1) {
+      light_bits_work = light_bits_work + 1;
+      p_pending_flag = p_pending_flag + 2;
+    } while (light_bits_work != 5);
+    light_bits_work = GameState_GetLightEffect();
+    server_light_bits = GameState_GetServerLightEffect();
+    scratch_u32 = GameState_GetShootHeat(0);
+    heat_threshold = GameState_GetShootHeatThreshold(0);
+    call_rv = __gtsf2(scratch_u32,heat_threshold);
+    if (call_rv < 1) {
 LAB_00424188:
-      DAT_00491674 = DAT_00491674 & 0xfffe;
+      g_light_shooter_fx_mask = g_light_shooter_fx_mask & 0xfffe;
     }
     else {
-      uVar10 = GameState_GetShootHeatThreshold(0);
-      iVar15 = __gtsf2(uVar10,0);
-      if (iVar15 < 1) goto LAB_00424188;
-      DAT_00491674 = DAT_00491674 | 1;
+      scratch_u32 = GameState_GetShootHeatThreshold(0);
+      call_rv = __gtsf2(scratch_u32,0);
+      if (call_rv < 1) goto LAB_00424188;
+      g_light_shooter_fx_mask = g_light_shooter_fx_mask | 1;
     }
-    uVar10 = GameState_GetShootHeat(1);
-    uVar5 = GameState_GetShootHeatThreshold(1);
-    iVar15 = __gtsf2(uVar10,uVar5);
-    if (iVar15 < 1) {
+    scratch_u32 = GameState_GetShootHeat(1);
+    heat_threshold = GameState_GetShootHeatThreshold(1);
+    call_rv = __gtsf2(scratch_u32,heat_threshold);
+    if (call_rv < 1) {
 LAB_004241e8:
-      DAT_00491674 = DAT_00491674 & 0xfffb;
+      g_light_shooter_fx_mask = g_light_shooter_fx_mask & 0xfffb;
     }
     else {
-      uVar10 = GameState_GetShootHeatThreshold(1);
-      iVar15 = __gtsf2(uVar10,0);
-      if (iVar15 < 1) goto LAB_004241e8;
-      DAT_00491674 = DAT_00491674 | 4;
+      scratch_u32 = GameState_GetShootHeatThreshold(1);
+      call_rv = __gtsf2(scratch_u32,0);
+      if (call_rv < 1) goto LAB_004241e8;
+      g_light_shooter_fx_mask = g_light_shooter_fx_mask | 4;
     }
-    uVar10 = GameState_GetShootHeat(2);
-    uVar5 = GameState_GetShootHeatThreshold(2);
-    iVar15 = __gtsf2(uVar10,uVar5);
-    if (iVar15 < 1) {
+    scratch_u32 = GameState_GetShootHeat(2);
+    heat_threshold = GameState_GetShootHeatThreshold(2);
+    call_rv = __gtsf2(scratch_u32,heat_threshold);
+    if (call_rv < 1) {
 LAB_00424248:
-      DAT_00491674 = DAT_00491674 & 0xffef;
+      g_light_shooter_fx_mask = g_light_shooter_fx_mask & 0xffef;
     }
     else {
-      uVar10 = GameState_GetShootHeatThreshold(2);
-      iVar15 = __gtsf2(uVar10,0);
-      if (iVar15 < 1) goto LAB_00424248;
-      DAT_00491674 = DAT_00491674 | 0x10;
+      scratch_u32 = GameState_GetShootHeatThreshold(2);
+      call_rv = __gtsf2(scratch_u32,0);
+      if (call_rv < 1) goto LAB_00424248;
+      g_light_shooter_fx_mask = g_light_shooter_fx_mask | 0x10;
     }
-    RobotState_ModuleGetRealOffline(local_48);
-    module_state_errno_fault_inuse_get(local_68);
-    cVar22 = local_68[0];
-    module_state_errno_fault_inuse_get(auStack_58);
-    uVar13 = 1;
-    local_2c = local_50;
-    uVar20 = local_4c;
-    if ((local_4c & 0x7fe) != 0) {
+    RobotState_ModuleGetRealOffline(real_offline_buf);
+    module_state_errno_fault_inuse_get(fault_inuse_buf);
+    offline_count = fault_inuse_buf[0];
+    module_state_errno_fault_inuse_get(fault_inuse_buf2);
+    module_work = 1;
+    offline_mask_lo = real_offline_lo;
+    mask_work = real_offline_hi;
+    if ((real_offline_hi & 0x7fe) != 0) {
       do {
-        local_30 = uVar13;
-        uVar13 = module_state_errno_get(uVar13);
-        if ((0x52 < uVar13) && (iVar15 = module_state_errno_get(local_30), iVar15 != 0xff)) {
-          uVar13 = ~(1 << (local_30 & 0x1f));
-          cVar22 = cVar22 + -1;
-          local_2c = local_2c & (int)uVar13 >> 0x1f;
-          uVar20 = uVar20 & uVar13;
+        module_index = module_work;
+        module_work = module_state_errno_get(module_work);
+        if ((0x52 < module_work) && (call_rv = module_state_errno_get(module_index), call_rv != 0xff)) {
+          module_work = ~(1 << (module_index & 0x1f));
+          offline_count = offline_count + -1;
+          offline_mask_lo = offline_mask_lo & (int)module_work >> 0x1f;
+          mask_work = mask_work & module_work;
         }
-        uVar13 = local_30 + 1;
-      } while (uVar13 != 0xb);
+        module_work = module_index + 1;
+      } while (module_work != 0xb);
     }
-    local_2c = local_40 | local_2c;
-    uVar20 = local_3c | uVar20;
-    uVar23 = RobotCfgTab_GetVitalModuleMask();
-    uVar20 = uVar20 & (uint)uVar23;
-    local_2c = local_2c & (uint)((ulonglong)uVar23 >> 0x20);
-    iVar15 = RobotState_GetWorkMode();
-    uVar13 = local_2c;
-    if (iVar15 == 0) {
-      uVar6 = DAT_00489868 | 2;
-    }
-    else {
-      uVar6 = DAT_00489868 & 0xfffffffd;
-    }
-    if ((uVar9 & 8) == 0) {
-      uVar6 = uVar6 & 0xfffffffb;
+    offline_mask_lo = fault_inuse_lo | offline_mask_lo;
+    mask_work = fault_inuse_hi | mask_work;
+    vital_mask64 = RobotCfgTab_GetVitalModuleMask();
+    mask_work = mask_work & (uint)vital_mask64;
+    offline_mask_lo = offline_mask_lo & (uint)((ulonglong)vital_mask64 >> 0x20);
+    call_rv = RobotState_GetWorkMode();
+    module_work = offline_mask_lo;
+    if (call_rv == 0) {
+      effect_mask_acc = g_light_effect_mask | 2;
     }
     else {
-      uVar6 = uVar6 | 4;
+      effect_mask_acc = g_light_effect_mask & 0xfffffffd;
     }
-    if ((uVar9 & 0x400) == 0) {
-      uVar6 = uVar6 & 0xfffffff7;
-    }
-    else {
-      uVar6 = uVar6 | 8;
-    }
-    if ((DAT_00491674 & 0x15) == 0) {
-      uVar6 = uVar6 & 0xffffffef;
+    if ((server_light_bits & 8) == 0) {
+      effect_mask_acc = effect_mask_acc & 0xfffffffb;
     }
     else {
-      uVar6 = uVar6 | 0x10;
+      effect_mask_acc = effect_mask_acc | 4;
     }
-    if ((DAT_00491674 & 0x2a) == 0) {
-      DAT_00489868 = uVar6 & 0xffffffdf;
+    if ((server_light_bits & 0x400) == 0) {
+      effect_mask_acc = effect_mask_acc & 0xfffffff7;
     }
     else {
-      DAT_00489868 = uVar6 | 0x20;
+      effect_mask_acc = effect_mask_acc | 8;
     }
-    if ((local_2c == 0 && uVar20 == 0) || (iVar15 = GameState_GetProgress(), iVar15 == 5)) {
-      DAT_00489868 = DAT_00489868 & 0xffffffbf;
-      if ((uVar13 != 0 || uVar20 != 0) ||
-         ((cVar22 == '\0' && local_48[0] == '\0' || (iVar15 = GameState_GetProgress(), iVar15 == 5))
+    if ((g_light_shooter_fx_mask & 0x15) == 0) {
+      effect_mask_acc = effect_mask_acc & 0xffffffef;
+    }
+    else {
+      effect_mask_acc = effect_mask_acc | 0x10;
+    }
+    if ((g_light_shooter_fx_mask & 0x2a) == 0) {
+      g_light_effect_mask = effect_mask_acc & 0xffffffdf;
+    }
+    else {
+      g_light_effect_mask = effect_mask_acc | 0x20;
+    }
+    if ((offline_mask_lo == 0 && mask_work == 0) || (call_rv = GameState_GetProgress(), call_rv == 5)) {
+      g_light_effect_mask = g_light_effect_mask & 0xffffffbf;
+      if ((module_work != 0 || mask_work != 0) ||
+         ((offline_count == '\0' && real_offline_buf[0] == '\0' || (call_rv = GameState_GetProgress(), call_rv == 5))
          )) goto LAB_0042446c;
-      DAT_00489868 = DAT_00489868 | 0x80;
+      g_light_effect_mask = g_light_effect_mask | 0x80;
 LAB_00424480:
-      if ((cVar22 == '\0' && local_48[0] == '\0') || (iVar15 = GameState_GetProgress(), iVar15 != 5)
+      if ((offline_count == '\0' && real_offline_buf[0] == '\0') || (call_rv = GameState_GetProgress(), call_rv != 5)
          ) goto LAB_004244bc;
-      DAT_00489868 = DAT_00489868 | 0x100;
+      g_light_effect_mask = g_light_effect_mask | 0x100;
 LAB_004244f0:
-      uVar20 = DAT_00489868 & 0xfffffdff;
+      mask_work = g_light_effect_mask & 0xfffffdff;
     }
     else {
-      DAT_00489868 = DAT_00489868 | 0x40;
+      g_light_effect_mask = g_light_effect_mask | 0x40;
 LAB_0042446c:
-      DAT_00489868 = DAT_00489868 & 0xffffff7f;
-      if (uVar13 == 0 && uVar20 == 0) goto LAB_00424480;
+      g_light_effect_mask = g_light_effect_mask & 0xffffff7f;
+      if (module_work == 0 && mask_work == 0) goto LAB_00424480;
 LAB_004244bc:
-      DAT_00489868 = DAT_00489868 & 0xfffffeff;
-      if ((uVar13 == 0 && uVar20 == 0) || (iVar15 = GameState_GetProgress(), iVar15 != 5))
+      g_light_effect_mask = g_light_effect_mask & 0xfffffeff;
+      if ((module_work == 0 && mask_work == 0) || (call_rv = GameState_GetProgress(), call_rv != 5))
       goto LAB_004244f0;
-      uVar20 = DAT_00489868 | 0x200;
+      mask_work = g_light_effect_mask | 0x200;
     }
-    if ((uVar9 & 6) == 0) {
-      uVar20 = uVar20 & 0xfffffbff;
-    }
-    else {
-      uVar20 = uVar20 | 0x400;
-    }
-    if ((uVar9 & 1) == 0) {
-      uVar20 = uVar20 & 0xfffff7ff;
+    if ((server_light_bits & 6) == 0) {
+      mask_work = mask_work & 0xfffffbff;
     }
     else {
-      uVar20 = uVar20 | 0x800;
+      mask_work = mask_work | 0x400;
     }
-    if ((uVar9 & 0x80) == 0) {
-      uVar20 = uVar20 & 0xffffefff;
-    }
-    else {
-      uVar20 = uVar20 | 0x1000;
-    }
-    if ((uVar9 & 3) == 3) {
-      DAT_00489868 = uVar20 | 0x2000;
+    if ((server_light_bits & 1) == 0) {
+      mask_work = mask_work & 0xfffff7ff;
     }
     else {
-      DAT_00489868 = uVar20 & 0xffffdfff;
+      mask_work = mask_work | 0x800;
     }
-    iVar15 = RobotState_GetWorkMode();
-    if (iVar15 != 0) {
-      if ((uVar17 & 0x200000) == 0) {
-        DAT_00489868 = DAT_00489868 & 0xffffbfff;
+    if ((server_light_bits & 0x80) == 0) {
+      mask_work = mask_work & 0xffffefff;
+    }
+    else {
+      mask_work = mask_work | 0x1000;
+    }
+    if ((server_light_bits & 3) == 3) {
+      g_light_effect_mask = mask_work | 0x2000;
+    }
+    else {
+      g_light_effect_mask = mask_work & 0xffffdfff;
+    }
+    call_rv = RobotState_GetWorkMode();
+    if (call_rv != 0) {
+      if ((light_bits_work & 0x200000) == 0) {
+        g_light_effect_mask = g_light_effect_mask & 0xffffbfff;
       }
       else {
-        DAT_00489868 = DAT_00489868 | 0x4000;
-        iVar15 = GameState_GetCurHP();
-        if (0 < iVar15) {
-          DAT_00489614 = 0xffffffff;
+        g_light_effect_mask = g_light_effect_mask | 0x4000;
+        call_rv = GameState_GetCurHP();
+        if (0 < call_rv) {
+          g_light_white_effect_timer = k_stimer_period_infinite;
         }
       }
-      if ((uVar17 & 0x100000) == 0) {
-        DAT_00489868 = DAT_00489868 & 0xffff7fff;
+      if ((light_bits_work & 0x100000) == 0) {
+        g_light_effect_mask = g_light_effect_mask & 0xffff7fff;
       }
       else {
-        DAT_00489868 = DAT_00489868 | 0x8000;
+        g_light_effect_mask = g_light_effect_mask | 0x8000;
       }
     }
-    if ((uVar9 & 0x40) != 0) {
-      DAT_00489868 = DAT_00489868 | 0x10000;
+    if ((server_light_bits & 0x40) != 0) {
+      g_light_effect_mask = g_light_effect_mask | 0x10000;
     }
-    uVar20 = 100;
-    iVar15 = GameState_GetMaxHP();
-    if (0 < iVar15) {
-      iVar15 = GameState_GetCurHP();
-      iVar7 = GameState_GetMaxHP();
-      if (iVar7 == 0) {
+    mask_work = k_hp_percent_full; /* 100% */
+    call_rv = GameState_GetMaxHP();
+    if (0 < call_rv) {
+      call_rv = GameState_GetCurHP();
+      table_step = GameState_GetMaxHP();
+      if (table_step == 0) {
         trap(0x1c00);
       }
-      uVar20 = (iVar15 * 100) / iVar7 & 0xff;
+      mask_work = (call_rv * k_hp_percent_full) / table_step & 0xff;
     }
-    iVar15 = GameState_GetProgress();
-    if (((iVar15 == 6) || (99 < DAT_00491678)) || (0x13 < uVar20)) {
+    call_rv = GameState_GetProgress();
+    if (((call_rv == 6) || (99 < g_light_revive_progress)) || (0x13 < mask_work)) {
       GameState_ClearLightEffectBits(0x1000000);
     }
-    if ((uVar17 & 0x1000000) == 0) {
-      DAT_00489868 = DAT_00489868 & 0xfffdffff;
+    if ((light_bits_work & 0x1000000) == 0) {
+      g_light_effect_mask = g_light_effect_mask & 0xfffdffff;
     }
     else {
-      DAT_00489868 = DAT_00489868 | 0x20000;
+      g_light_effect_mask = g_light_effect_mask | 0x20000;
     }
-    iVar15 = GameState_GetCurHP();
-    if (iVar15 == 0) {
-      uVar20 = DAT_00489868 | 0x40000;
-    }
-    else {
-      uVar20 = DAT_00489868 & 0xfffbffff;
-    }
-    if ((uVar9 & 0x20) == 0) {
-      uVar20 = uVar20 & 0xfff7ffff;
+    call_rv = GameState_GetCurHP();
+    if (call_rv == 0) {
+      mask_work = g_light_effect_mask | 0x40000;
     }
     else {
-      uVar20 = uVar20 | 0x80000;
+      mask_work = g_light_effect_mask & 0xfffbffff;
     }
-    if ((uVar9 & 0x100) == 0) {
-      uVar20 = uVar20 & 0xffefffff;
-    }
-    else {
-      uVar20 = uVar20 | 0x100000;
-    }
-    if ((uVar17 & 0x400000) == 0) {
-      uVar20 = uVar20 & 0xffbfffff;
+    if ((server_light_bits & 0x20) == 0) {
+      mask_work = mask_work & 0xfff7ffff;
     }
     else {
-      uVar20 = uVar20 | 0x400000;
+      mask_work = mask_work | 0x80000;
     }
-    if ((uVar17 & 0x2000000) == 0) {
-      DAT_00489868 = uVar20 & 0xfbffffff;
-    }
-    else {
-      DAT_00489868 = uVar20 | 0x4000000;
-    }
-    if (((uVar9 & 0x800) == 0) ||
-       ((iVar15 = sysparam_get_robottype(), iVar15 != 0x80 &&
-        (iVar15 = sysparam_get_robottype(), iVar15 != 4)))) {
-      uVar17 = DAT_00489868 & 0xf7ffffff;
+    if ((server_light_bits & 0x100) == 0) {
+      mask_work = mask_work & 0xffefffff;
     }
     else {
-      uVar17 = DAT_00489868 | 0x8000000;
+      mask_work = mask_work | 0x100000;
+    }
+    if ((light_bits_work & 0x400000) == 0) {
+      mask_work = mask_work & 0xffbfffff;
+    }
+    else {
+      mask_work = mask_work | 0x400000;
+    }
+    if ((light_bits_work & 0x2000000) == 0) {
+      g_light_effect_mask = mask_work & 0xfbffffff;
+    }
+    else {
+      g_light_effect_mask = mask_work | 0x4000000;
+    }
+    if (((server_light_bits & 0x800) == 0) ||
+       ((call_rv = sysparam_get_robottype(), call_rv != 0x80 &&
+        (call_rv = sysparam_get_robottype(), call_rv != 4)))) {
+      light_bits_work = g_light_effect_mask & 0xf7ffffff;
+    }
+    else {
+      light_bits_work = g_light_effect_mask | 0x8000000;
     }
     if (lurk_state == '\x01') {
-      DAT_00489868 = uVar17 | 0x10000000;
+      g_light_effect_mask = light_bits_work | 0x10000000;
     }
     else {
-      DAT_00489868 = uVar17 & 0xefffffff;
+      g_light_effect_mask = light_bits_work & 0xefffffff;
     }
-    if (iVar3 == 1) {
-      piVar18 = &DAT_00491624;
-      ppuVar21 = &PTR_FUN_004893e0;
+    if (phase_state == 1) {
+      p_fx_state_entry = &g_light_fx_state_table;
+      p_handler_tbl = &p_light_mode_handler_table;
       do {
-        if (*(char *)(piVar18 + 3) != '\0') {
-          puVar11 = *ppuVar21;
-          puVar12 = ppuVar21[1];
-          iVar3 = 0;
-          uVar17 = 0;
+        if (*(char *)(p_fx_state_entry + 3) != '\0') {
+          p_handler_fn = *p_handler_tbl;
+          p_handler_arg = p_handler_tbl[1];
+          phase_state = 0;
+          light_bits_work = 0;
           do {
-            puVar14 = (undefined *)((int_u *)((int)ppuVar21 + iVar3))[1];
-            if ((puVar12 < puVar14) && ((1 << (uVar17 & 0x1f) & DAT_00489868) != 0)) {
-              puVar11 = *(undefined **)((int)ppuVar21 + iVar3);
-              puVar12 = puVar14;
+            p_handler_arg_end = (undefined *)((int_u *)((int)p_handler_tbl + phase_state))[1];
+            if ((p_handler_arg < p_handler_arg_end) && ((1 << (light_bits_work & 0x1f) & g_light_effect_mask) != 0)) {
+              p_handler_fn = *(undefined **)((int)p_handler_tbl + phase_state);
+              p_handler_arg = p_handler_arg_end;
             }
-            uVar17 = uVar17 + 1;
-            iVar3 = iVar3 + 0x28;
-          } while (uVar17 != 0x1d);
-          if (puVar12 != (undefined *)piVar18[1]) {
-            if ((undefined *)*piVar18 != puVar11) {
-              piVar18[2] = 0;
+            light_bits_work = light_bits_work + 1;
+            phase_state = phase_state + 0x28;
+          } while (light_bits_work != k_light_mode_handler_count);
+          if (p_handler_arg != (undefined *)p_fx_state_entry[1]) {
+            if ((undefined *)*p_fx_state_entry != p_handler_fn) {
+              p_fx_state_entry[2] = 0;
             }
-            *piVar18 = (int)puVar11;
-            piVar18[1] = (int)puVar12;
+            *p_fx_state_entry = (int)p_handler_fn;
+            p_fx_state_entry[1] = (int)p_handler_arg;
           }
-          if (CBK(*piVar18)) {
-            (*(code *)*piVar18)();
+          if (CBK(*p_fx_state_entry)) {
+            (*(code *)*p_fx_state_entry)();
           }
         }
-        piVar18 = piVar18 + 4;
-        ppuVar21 = ppuVar21 + 2;
-      } while ((ushort *)piVar18 != &DAT_00491674);
-      iVar3 = 2;
+        p_fx_state_entry = p_fx_state_entry + 4;
+        p_handler_tbl = p_handler_tbl + 2;
+      } while ((ushort *)p_fx_state_entry != &g_light_shooter_fx_mask);
+      phase_state = 2;
     }
     else {
-      iVar3 = 1;
+      phase_state = 1;
     }
-    sleepms_until(1,auStack_38,0x32);
+    sleepms_until(1,time_base,k_light_thread_period_ms);
   } while( true );
 }
 

@@ -1,15 +1,19 @@
 /* 004460c0 autotest_port_get_systime_ms */
 
+#define k_msec_per_sec 1000 /* milliseconds per second; also microseconds per millisecond */
+#define k_clock_monotonic 1 /* CLOCK_MONOTONIC */
+
 /* WARNING: Removing unreachable block (ram,0x0044115c) */
 
 int autotest_port_get_systime_ms(void)
 
 {
-  int iStack_10;
-  int iStack_c;
+  int sec;
+  int usec;
   
-  get_systemtime(1,&iStack_10);
-  return iStack_10 * 1000 + iStack_c / 1000;
+  /* Millisecond timestamp built from the monotonic clock. */
+  get_systemtime(k_clock_monotonic,&sec);
+  return sec * k_msec_per_sec + usec / k_msec_per_sec;
 }
 
 

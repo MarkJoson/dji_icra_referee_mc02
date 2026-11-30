@@ -3,11 +3,11 @@
 undefined4 Power_GetHurtPercent(void)
 
 {
-  undefined4 uVar1;
+  undefined4 hurt_percent;
   
-  uVar1 = DAT_01897e70;
-  DAT_01897e70 = 0;
-  return uVar1;
+  hurt_percent = g_power_mgr_hurt_percent;
+  g_power_mgr_hurt_percent = 0;
+  return hurt_percent;
 }
 
 

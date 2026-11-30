@@ -1,18 +1,18 @@
-/* 00424c80 FUN_00424c80 */
-
-void FUN_00424c80(void)
+/* 00424c80 light_manager_flash_timed_white_ch0 (was FUN_00424c80) */
+void light_manager_flash_timed_white_ch0(void) __asm__("FUN_00424c80");
+void light_manager_flash_timed_white_ch0(void)
 
 {
-  if (DAT_0049162c == 0) {
-    FUN_00422af4(1);
-    FUN_00423904(1,LIGHT_WHITE);
+  if (g_light_fx_tick_main == 0) {
+    light_manager_send_reset_cmd_0x1162(1);
+    light_manager_send_solid_cmd_0x1154(1,LIGHT_WHITE);
   }
-  else if (7 < DAT_0049162c) {
-    DAT_00489868 = DAT_00489868 & 0xfffeffff;
+  else if (7 < g_light_fx_tick_main) {
+    g_light_effect_mask = g_light_effect_mask & 0xfffeffff;
   }
-  DAT_0049162c = DAT_0049162c + 1;
-  if (DAT_0049162c == -1) {
-    DAT_0049162c = 1;
+  g_light_fx_tick_main = g_light_fx_tick_main + 1;
+  if (g_light_fx_tick_main == -1) {
+    g_light_fx_tick_main = 1;
   }
   return;
 }

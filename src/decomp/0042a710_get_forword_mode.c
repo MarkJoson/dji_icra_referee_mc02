@@ -3,7 +3,7 @@
 undefined1 get_forword_mode(void)
 
 {
-  return DAT_004918b0;
+  return g_com_forword_mode;
 }
 
 

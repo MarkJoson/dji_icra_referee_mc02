@@ -3,101 +3,103 @@
 int atsha204a_watchdog(void)
 
 {
-  char cVar1;
-  int iVar2;
-  char *pcVar3;
-  int iVar4;
+  char challenge_byte;
+  int byte_idx;
+  char *p_challenge_byte;
+  int status;
   unsigned char __pad16[16]; unsigned char __frame[384];
-#define local_f8 (*( undefined1 (*)[2] )( __frame + 0 ))
-#define local_f6 (*( undefined2 * )( __frame + 2 ))
-#define local_f0 (*( undefined4 * )( __frame + 8 ))
-#define local_e4 (*( undefined4 * )( __frame + 20 ))
-#define local_dc (*( undefined4 * )( __frame + 28 ))
-#define local_50 (*( undefined4 * )( __frame + 168 ))
-#define local_4c (*( undefined4 * )( __frame + 172 ))
-#define local_48 (*( undefined4 * )( __frame + 176 ))
-#define local_44 (*( undefined4 * )( __frame + 180 ))
-#define local_40 (*( undefined4 * )( __frame + 184 ))
-#define local_3c (*( undefined1 (*)[4] )( __frame + 188 ))
-#define local_2c (*( char (*)[16] )( __frame + 204 ))
+#define checkmac_packet (*( undefined1 (*)[2] )( __frame + 0 ))
+#define checkmac_key_id (*( undefined2 * )( __frame + 2 ))
+#define checkmac_field8 (*( undefined4 * )( __frame + 8 ))
+#define checkmac_field20 (*( undefined4 * )( __frame + 20 ))
+#define checkmac_field28 (*( undefined4 * )( __frame + 28 ))
+#define nonce_word0 (*( undefined4 * )( __frame + 168 ))
+#define nonce_word1 (*( undefined4 * )( __frame + 172 ))
+#define nonce_word2 (*( undefined4 * )( __frame + 176 ))
+#define nonce_word3 (*( undefined4 * )( __frame + 180 ))
+#define nonce_word4 (*( undefined4 * )( __frame + 184 ))
+#define nonce_tail (*( undefined1 (*)[4] )( __frame + 188 ))
+#define challenge_buf (*( char (*)[16] )( __frame + 204 ))
 
-  undefined1 *local_f4;
+  undefined1 *p_serial;
 
-  undefined1 *local_ec;
-  char *local_e8;
+  undefined1 *p_mac;
+  char *p_challenge;
 
-  undefined *local_e0;
+  undefined *p_data_key;
 
-  undefined1 *local_d8;
-  undefined1 auStack_d4 [36];
-  undefined1 auStack_b0 [32];
-  undefined1 auStack_90 [32];
-  undefined1 auStack_70 [32];
+  undefined1 *p_nonce_out;
+  undefined1 nonce_out_buf [36];
+  undefined1 tmp_buf [32];
+  undefined1 mac_buf [32];
+  undefined1 nonce_seed_buf [32];
 
-  undefined4 *local_38;
-  undefined1 *local_34;
-  undefined1 *local_30;
+  undefined4 *p_nonce_words;
+  undefined1 *p_tmp_buf;
+  undefined1 *p_nonce_out2;
 
-  undefined1 auStack_1c [12];
+  undefined1 serial_buf [12];
   
+  /* CryptoAuthLib CheckMac self-test: feed the chip serial, a random nonce and
+     a challenge through atcah_check_mac/atcab_checkmac to verify the MAC path. */
   oled_disable();
-  iVar4 = 0xf8;
-  iVar2 = FUN_0042e990();
-  if (iVar2 != 0) {
-    memset(auStack_70,0x55,0x20);
-    iVar4 = atcab_mac(0,0,auStack_70,auStack_90);
-    if (iVar4 == 0) {
-      local_2c[0] = '\b';
-      local_2c[1] = '\0';
-      local_2c[2] = '\0';
-      local_2c[3] = '\0';
-      local_2c[4] = '\0';
-      local_2c[5] = '\0';
-      local_2c[6] = '\0';
-      local_2c[7] = '\0';
-      local_2c[8] = '\0';
-      local_2c[9] = '\0';
-      local_2c[10] = '\0';
-      local_2c[0xb] = '\0';
-      local_2c[0xc] = 0;
-      iVar4 = atcab_checkmac(0,0,auStack_70,auStack_90,local_2c);
-      if (iVar4 == 0) {
-        iVar4 = atcab_read_serial_number(auStack_1c);
-        if (iVar4 == 0) {
-          memset(auStack_d4,0,0x24);
-          local_38 = &local_50;
-          local_50 = 0;
-          local_34 = auStack_b0;
-          local_30 = auStack_d4;
-          local_4c = 0;
-          local_48 = 0;
-          local_44 = 0;
-          local_40 = 0;
-          local_3c[0] = 0;
-          iVar4 = atcab_nonce_rand();
-          if ((iVar4 == 0) && (iVar4 = atcah_nonce(local_3c), iVar4 == 0)) {
-            iVar2 = 0;
+  status = 0xf8;
+  byte_idx = atsha204a_data_zone_is_locked();
+  if (byte_idx != 0) {
+    memset(nonce_seed_buf,0x55,0x20);
+    status = atcab_mac(0,0,nonce_seed_buf,mac_buf);
+    if (status == 0) {
+      challenge_buf[0] = '\b';
+      challenge_buf[1] = '\0';
+      challenge_buf[2] = '\0';
+      challenge_buf[3] = '\0';
+      challenge_buf[4] = '\0';
+      challenge_buf[5] = '\0';
+      challenge_buf[6] = '\0';
+      challenge_buf[7] = '\0';
+      challenge_buf[8] = '\0';
+      challenge_buf[9] = '\0';
+      challenge_buf[10] = '\0';
+      challenge_buf[0xb] = '\0';
+      challenge_buf[0xc] = 0;
+      status = atcab_checkmac(0,0,nonce_seed_buf,mac_buf,challenge_buf);
+      if (status == 0) {
+        status = atcab_read_serial_number(serial_buf);
+        if (status == 0) {
+          memset(nonce_out_buf,0,0x24);
+          p_nonce_words = &nonce_word0;
+          nonce_word0 = 0;
+          p_tmp_buf = tmp_buf;
+          p_nonce_out2 = nonce_out_buf;
+          nonce_word1 = 0;
+          nonce_word2 = 0;
+          nonce_word3 = 0;
+          nonce_word4 = 0;
+          nonce_tail[0] = 0;
+          status = atcab_nonce_rand();
+          if ((status == 0) && (status = atcah_nonce(nonce_tail), status == 0)) {
+            byte_idx = 0;
             do {
-              pcVar3 = local_2c + iVar2;
-              cVar1 = (char)iVar2;
-              iVar2 = iVar2 + 1;
-              *pcVar3 = cVar1 + -0x10;
-            } while (iVar2 != 0xd);
-            local_f8[0] = 1;
-            local_e8 = local_2c;
-            local_d8 = auStack_d4;
-            local_f6 = 0;
-            local_f0 = 0;
-            local_e4 = 0;
-            local_e0 = &DAT_00489db0;
-            local_dc = 0;
-            local_f4 = auStack_1c;
-            local_ec = auStack_90;
-            iVar4 = atcah_check_mac(local_f8);
-            if ((iVar4 == 0) &&
-               (iVar4 = atcab_checkmac(local_f8[0],local_f6,local_f0,local_ec,local_e8), iVar4 == 0)
+              p_challenge_byte = challenge_buf + byte_idx;
+              challenge_byte = (char)byte_idx;
+              byte_idx = byte_idx + 1;
+              *p_challenge_byte = challenge_byte + -0x10;
+            } while (byte_idx != 0xd);
+            checkmac_packet[0] = 1;
+            p_challenge = challenge_buf;
+            p_nonce_out = nonce_out_buf;
+            checkmac_key_id = 0;
+            checkmac_field8 = 0;
+            checkmac_field20 = 0;
+            p_data_key = &k_atsha_data_key_zone0;
+            checkmac_field28 = 0;
+            p_serial = serial_buf;
+            p_mac = mac_buf;
+            status = atcah_check_mac(checkmac_packet);
+            if ((status == 0) &&
+               (status = atcab_checkmac(checkmac_packet[0],checkmac_key_id,checkmac_field8,p_mac,p_challenge), status == 0)
                ) {
-              iVar4 = atcab_release();
+              status = atcab_release();
             }
           }
         }
@@ -105,7 +107,7 @@ int atsha204a_watchdog(void)
     }
   }
   oled_enable();
-  return -(uint)(iVar4 != 0);
+  return -(uint)(status != 0);
 }
 
 

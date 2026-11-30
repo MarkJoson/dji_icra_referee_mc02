@@ -1,21 +1,22 @@
 /* 00442728 read_dev_urandom */
 
-int read_dev_urandom(void *param_1,size_t param_2)
+int read_dev_urandom(void *buf,size_t len)
 
 {
-  int __fd;
-  ssize_t sVar1;
-  int iVar2;
+  int fd;
+  ssize_t nread;
+  int rc;
   
-  if ((param_1 == (void *)0x0) || (__fd = open("/dev/urandom",0), __fd < 0)) {
-    iVar2 = -1;
+  /* Fill buf from /dev/urandom; return 0 on success. */
+  if ((buf == (void *)0x0) || (fd = open("/dev/urandom",0), fd < 0)) {
+    rc = -1;
   }
   else {
-    sVar1 = read(__fd,param_1,param_2);
-    iVar2 = sVar1 >> 0x1f;
-    close(__fd);
+    nread = read(fd,buf,len);
+    rc = nread >> 0x1f;
+    close(fd);
   }
-  return iVar2;
+  return rc;
 }
 
 

@@ -3,35 +3,36 @@
 void enter_offline_mode(void)
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  short_u *psVar3;
+  /* wave 2: p_health_cfg points at the health config; cfg_value holds fetched limits. */
+  int area_or_cfg;
+  undefined4 cfg_value;
+  short_u *p_health_cfg;
   
-  iVar1 = RobotState_GetArea();
-  if (iVar1 == 1) {
+  area_or_cfg = RobotState_GetArea();
+  if (area_or_cfg == 1) {
     return;
   }
-  iVar1 = WIFI_GetSetupSsidType();
-  if (iVar1 != 0) {
+  area_or_cfg = WIFI_GetSetupSsidType();
+  if (area_or_cfg != 0) {
     WIFI_ConnToSsidType(0);
   }
-  uVar2 = sysparam_get_robottype();
-  RobotCfgTab_Load(uVar2);
-  uVar2 = RobotCfgTab_GetModuleNum();
-  RobotState_ModuleInUseUpdate(uVar2);
-  psVar3 = (short_u *)RobotCfgTab_GetHealthCalc();
-  GameState_SetCurHP((int)*psVar3);
-  iVar1 = RobotCfgTab_GetHealthCalc();
-  GameState_SetMaxHP((int)*(short_u *)(iVar1 + 2));
-  iVar1 = RobotCfgTab_GetHeatLimit(0);
-  uVar2 = __floatunsisf(*(undefined2 *)(iVar1 + 0x11));
-  GameState_SetShootHeatCD(0,uVar2);
-  iVar1 = RobotCfgTab_GetHeatLimit(1);
-  uVar2 = __floatunsisf(*(undefined2 *)(iVar1 + 0x11));
-  GameState_SetShootHeatCD(1,uVar2);
+  cfg_value = sysparam_get_robottype();
+  RobotCfgTab_Load(cfg_value);
+  cfg_value = RobotCfgTab_GetModuleNum();
+  RobotState_ModuleInUseUpdate(cfg_value);
+  p_health_cfg = (short_u *)RobotCfgTab_GetHealthCalc();
+  GameState_SetCurHP((int)*p_health_cfg);
+  area_or_cfg = RobotCfgTab_GetHealthCalc();
+  GameState_SetMaxHP((int)*(short_u *)(area_or_cfg + 2));
+  area_or_cfg = RobotCfgTab_GetHeatLimit(0);
+  cfg_value = __floatunsisf(*(undefined2 *)(area_or_cfg + 0x11));
+  GameState_SetShootHeatCD(0,cfg_value);
+  area_or_cfg = RobotCfgTab_GetHeatLimit(1);
+  cfg_value = __floatunsisf(*(undefined2 *)(area_or_cfg + 0x11));
+  GameState_SetShootHeatCD(1,cfg_value);
   GameState_SetLevel(1);
   RobotState_SetArea(0);
-  FUN_004261f0(1);
+  module_mon_apply_work_mode(1);
   return;
 }
 

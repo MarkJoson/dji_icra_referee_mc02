@@ -1,62 +1,62 @@
 /* 00431978 WIFI_ConnToSsidType */
 
-void WIFI_ConnToSsidType(uint param_1)
+void WIFI_ConnToSsidType(uint ssid_type)
 
 {
-  int param3;
-  undefined1 *puVar1;
-  int iVar2;
-  char acStack_38 [36];
+  int robot_id;
+  undefined1 *p_ssid_or_passwd;
+  int retry_count;
+  char dhcp_name_buf [36];
   
-  if (param_1 - 1 < 4) {
+  if (ssid_type - 1 < 4) {
     enter_game_area();
   }
-  pthread_mutex_lock((pthread_mutex_t *)&DAT_0048a2a4);
-  DAT_0048a05c = 0;
-  DAT_0048a050 = param_1;
-  switch(param_1 & 0xff) {
+  pthread_mutex_lock((pthread_mutex_t *)&g_wifi_mutex);
+  g_wifi_cur_rssi = 0;
+  g_wifi_setup_ssid_type = ssid_type;
+  switch(ssid_type & 0xff) {
   case 0:
-    strcpy(s_uNkNoWn1297nxiFwp2Lk_0048a260,"uNkNoWn1297nxiFwp2Lk");
-    puVar1 = "whatever";
+    strcpy(g_wifi_setup_ssid_buf,"uNkNoWn1297nxiFwp2Lk");
+    p_ssid_or_passwd = "whatever";
     goto LAB_00431a58;
   case 1:
-    puVar1 = rm_game_ssid_ext;
+    p_ssid_or_passwd = rm_game_ssid_ext;
     break;
   case 2:
-    puVar1 = rm_ready_ssid_ext;
+    p_ssid_or_passwd = rm_ready_ssid_ext;
     break;
   case 3:
-    puVar1 = rm_game_unofficial_ssid_ext;
+    p_ssid_or_passwd = rm_game_unofficial_ssid_ext;
     goto LAB_00431a48;
   case 4:
-    puVar1 = rm_ready_unofficial_ssid_ext;
+    p_ssid_or_passwd = rm_ready_unofficial_ssid_ext;
 LAB_00431a48:
-    strcpy(s_uNkNoWn1297nxiFwp2Lk_0048a260,puVar1);
-    puVar1 = "rmRM12345678";
+    strcpy(g_wifi_setup_ssid_buf,p_ssid_or_passwd);
+    p_ssid_or_passwd = "rmRM12345678";
     goto LAB_00431a58;
   default:
-    pthread_mutex_unlock((pthread_mutex_t *)&DAT_0048a2a4);
+    pthread_mutex_unlock((pthread_mutex_t *)&g_wifi_mutex);
     return;
   }
-  strcpy(s_uNkNoWn1297nxiFwp2Lk_0048a260,puVar1);
-  puVar1 = rm_game_ssid_passwd_ext;
+  strcpy(g_wifi_setup_ssid_buf,p_ssid_or_passwd);
+  p_ssid_or_passwd = rm_game_ssid_passwd_ext;
 LAB_00431a58:
-  wifi_connect_ssid(s_uNkNoWn1297nxiFwp2Lk_0048a260,puVar1,1);
-  iVar2 = 0x14;
-  param3 = sysparam_get_robotid();
-  snprintf(acStack_38,0x20,"Robot_%d",param3);
-  wifi_set_ip_dhcp(acStack_38);
-  pthread_mutex_unlock((pthread_mutex_t *)&DAT_0048a2a4);
-  while ((param_1 != DAT_0048a054 && (param_1 != 0))) {
-    iVar2 = iVar2 + -1;
+  wifi_connect_ssid(g_wifi_setup_ssid_buf,p_ssid_or_passwd,1);
+  retry_count = 0x14;
+  robot_id = sysparam_get_robotid();
+  snprintf(dhcp_name_buf,0x20,"Robot_%d",robot_id);
+  wifi_set_ip_dhcp(dhcp_name_buf);
+  pthread_mutex_unlock((pthread_mutex_t *)&g_wifi_mutex);
+  while ((ssid_type != g_wifi_cur_ssid_type && (ssid_type != 0))) {
+    retry_count = retry_count + -1;
     WIFI_UpdateConnStat();
-    DAT_0048a05c = 0;
+    g_wifi_cur_rssi = 0;
     sleepms(0x32);
-    if (iVar2 == 0) {
+    if (retry_count == 0) {
       return;
     }
   }
-  gettimeofday((timeval *)&DAT_01897cf8,(__timezone_ptr_t)0x0);
+  gettimeofday((timeval *)&g_wifi_ssid_check_sec,(__timezone_ptr_t)0x0);
   return;
 }
 

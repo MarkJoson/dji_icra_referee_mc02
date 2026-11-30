@@ -1,12 +1,13 @@
 /* 0043d254 fifo_init */
+/* Renamed: param_1 -> p_fifo, param_2 -> buf, param_3 -> item_size, param_4 -> capacity, iVar1 -> item_size_i */
 
-undefined4 fifo_init(int_u *param_1,int param_2,char param_3,int param_4)
+undefined4 fifo_init(int_u *p_fifo,int buf,char item_size,int capacity)
 
 {
-  int iVar1;
+  int item_size_i;
   
-  iVar1 = (int)param_3;
-  if (param_1 == (int_u *)0x0) {
+  item_size_i = (int)item_size;
+  if (p_fifo == (int_u *)0x0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x300);
@@ -14,7 +15,7 @@ undefined4 fifo_init(int_u *param_1,int param_2,char param_3,int param_4)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  if (param_2 == 0) {
+  if (buf == 0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x301);
@@ -22,7 +23,7 @@ undefined4 fifo_init(int_u *param_1,int param_2,char param_3,int param_4)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  if (iVar1 == 0) {
+  if (item_size_i == 0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x302);
@@ -30,15 +31,15 @@ undefined4 fifo_init(int_u *param_1,int param_2,char param_3,int param_4)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  if (param_4 != 0) {
-    *param_1 = param_2;
-    param_1[5] = param_2;
-    param_1[6] = param_2;
-    param_1[2] = param_4;
-    param_1[3] = 0;
-    param_1[4] = iVar1;
-    param_1[1] = param_2 + iVar1 * param_4 + -1;
-    pthread_mutex_init((pthread_mutex_t *)(param_1 + 7),(pthread_mutexattr_t *)0x0);
+  if (capacity != 0) {
+    *p_fifo = buf;
+    p_fifo[5] = buf;
+    p_fifo[6] = buf;
+    p_fifo[2] = capacity;
+    p_fifo[3] = 0;
+    p_fifo[4] = item_size_i;
+    p_fifo[1] = buf + item_size_i * capacity + -1;
+    pthread_mutex_init((pthread_mutex_t *)(p_fifo + 7),(pthread_mutexattr_t *)0x0);
     return 0;
   }
   printf("[assert]: %s, %d",

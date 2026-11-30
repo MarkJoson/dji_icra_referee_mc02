@@ -1,28 +1,29 @@
-/* 00440b30 FUN_00440b30 */
-
-void FUN_00440b30(int param_1,int param_2,int param_3)
+/* 00440b30 aes_add_round_key (was FUN_00440b30) */
+void aes_add_round_key(int round,int state,int round_keys) __asm__("FUN_00440b30");
+void aes_add_round_key(int round,int state,int round_keys)
 
 {
-  int iVar1;
-  int iVar2;
-  byte *pbVar3;
-  int iVar4;
-  byte *pbVar5;
+  int byte_offset;
+  int byte_col;
+  byte *p_state_byte;
+  int key_base;
+  byte *p_key_byte;
   
-  param_3 = param_3 + param_1 * 0x10;
-  iVar1 = 0;
-  iVar4 = param_3;
+  /* state ^= round_keys[round]: 4x4 byte-wise XOR at 16-byte round-key stride. */
+  round_keys = round_keys + round * 0x10;
+  byte_offset = 0;
+  key_base = round_keys;
   do {
-    iVar2 = 0;
+    byte_col = 0;
     do {
-      pbVar3 = (byte *)(param_2 + iVar1 + iVar2);
-      pbVar5 = (byte *)(iVar4 + iVar2);
-      iVar2 = iVar2 + 1;
-      *pbVar3 = *pbVar5 ^ *pbVar3;
-    } while (iVar2 != 4);
-    iVar1 = iVar1 + 4;
-    iVar4 = iVar1 + param_3;
-  } while (iVar1 != 0x10);
+      p_state_byte = (byte *)(state + byte_offset + byte_col);
+      p_key_byte = (byte *)(key_base + byte_col);
+      byte_col = byte_col + 1;
+      *p_state_byte = *p_key_byte ^ *p_state_byte;
+    } while (byte_col != 4);
+    byte_offset = byte_offset + 4;
+    key_base = byte_offset + round_keys;
+  } while (byte_offset != 0x10);
   return;
 }
 

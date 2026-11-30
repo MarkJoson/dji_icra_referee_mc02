@@ -1,25 +1,27 @@
-/* 00421ce8 FUN_00421ce8 */
+/* 00421ce8 hp_calc_shooter_hurt_cb (was FUN_00421ce8) */
+/* event_id: unused; payload: hurt percent; cur_hp/damage: HP arithmetic */
 
-void FUN_00421ce8(undefined4 param_1,int param_2)
+void hp_calc_shooter_hurt_cb(undefined4 event_id,int payload) __asm__("FUN_00421ce8");
+void hp_calc_shooter_hurt_cb(undefined4 event_id,int payload)
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  int iVar3;
-  undefined4 uVar4;
+  int cur_hp;
+  undefined4 scaled_damage;
+  int damage;
+  undefined4 hurt_fraction;
   
-  iVar1 = GameState_GetCurHP();
-  if (iVar1 < 1) {
+  cur_hp = GameState_GetCurHP();
+  if (cur_hp < 1) {
     return;
   }
-  uVar4 = *(undefined4 *)(param_2 + 4);
-  uVar2 = GameState_GetMaxHP();
-  uVar2 = __floatsisf(uVar2);
-  uVar2 = __mulsf3(uVar4,uVar2);
-  uVar2 = __divsf3(uVar2,DAT_00449868);
-  uVar2 = __addsf3(uVar2,DAT_00446434);
-  iVar3 = __fixsfsi(uVar2);
-  GameState_SetCurHP(iVar1 - iVar3 & ~(iVar1 - iVar3) >> 0x1f);
+  hurt_fraction = *(undefined4 *)(payload + 4);
+  scaled_damage = GameState_GetMaxHP();
+  scaled_damage = __floatsisf(scaled_damage);
+  scaled_damage = __mulsf3(hurt_fraction,scaled_damage);
+  scaled_damage = __divsf3(scaled_damage,k_common_percent_scale_100);
+  scaled_damage = __addsf3(scaled_damage,k_common_round_half_f);
+  damage = __fixsfsi(scaled_damage);
+  GameState_SetCurHP(cur_hp - damage & ~(cur_hp - damage) >> 0x1f);
   return;
 }
 

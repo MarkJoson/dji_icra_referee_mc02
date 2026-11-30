@@ -1,45 +1,46 @@
-/* 00434d24 FUN_00434d24 */
-
-int FUN_00434d24(byte param_1)
+/* 00434d24 atcab_read_data (was FUN_00434d24) */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+int atcab_read_data(byte zone) __asm__("FUN_00434d24");
+int atcab_read_data(byte zone)
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  void *in_stack_00000010;
-  byte in_stack_00000017;
-  undefined1 uStack_a0;
+  int status;
+  undefined4 exec_time_ms;
+  void *read_buf;
+  byte read_size;
+  undefined1 cmd_packet;
   unsigned char __pad16[16]; unsigned char __frame[383];
-#define local_9f (*( undefined1 * )( __frame + 0 ))
-#define local_9d (*( byte * )( __frame + 2 ))
-#define local_9c (*( undefined2 * )( __frame + 3 ))
-#define local_16 (*( ushort * )( __frame + 137 ))
-#define local_14 (*( undefined2 * )( __frame + 139 ))
+#define cmd_count (*( undefined1 * )( __frame + 0 ))
+#define cmd_mode (*( byte * )( __frame + 2 ))
+#define cmd_param1 (*( undefined2 * )( __frame + 3 ))
+#define rsp_size (*( ushort * )( __frame + 137 ))
+#define read_addr (*( undefined2 * )( __frame + 139 ))
 
-  undefined1 uStack_9a;
-  undefined1 auStack_99 [131];
+  undefined1 rsp_packet;
+  undefined1 rsp_data [131];
 
-  iVar1 = atcab_get_addr();
-  if (iVar1 == 0) {
-    local_9d = param_1;
-    if (in_stack_00000017 == 0x20) {
-      local_9d = param_1 | 0x80;
+  status = atcab_get_addr();
+  if (status == 0) {
+    cmd_mode = zone;
+    if (read_size == 0x20) {
+      cmd_mode = zone | 0x80;
     }
-    local_9c = local_14;
-    iVar1 = atRead(&uStack_a0);
-    if (iVar1 == 0) {
-      uVar2 = atGetExecTime(0xf);
-      iVar1 = atwake();
-      if ((iVar1 == 0) && (iVar1 = atsend(&uStack_a0,local_9f), iVar1 == 0)) {
-        atca_delay_ms(uVar2);
-        iVar1 = atreceive(&uStack_9a,local_16);
-        if (iVar1 == 0) {
-          if (local_16 < 4) {
-            iVar1 = (local_16 == 0) + 0xe6;
+    cmd_param1 = read_addr;
+    status = atRead(&cmd_packet);
+    if (status == 0) {
+      exec_time_ms = atGetExecTime(0xf);
+      status = atwake();
+      if ((status == 0) && (status = atsend(&cmd_packet,cmd_count), status == 0)) {
+        atca_delay_ms(exec_time_ms);
+        status = atreceive(&rsp_packet,rsp_size);
+        if (status == 0) {
+          if (rsp_size < 4) {
+            status = (rsp_size == 0) + 0xe6;
           }
           else {
-            iVar1 = isATCAError(&uStack_9a);
-            if (iVar1 == 0) {
-              memcpy(in_stack_00000010,auStack_99,(uint)in_stack_00000017);
+            status = isATCAError(&rsp_packet);
+            if (status == 0) {
+              memcpy(read_buf,rsp_data,(uint)read_size);
             }
           }
         }
@@ -47,7 +48,7 @@ int FUN_00434d24(byte param_1)
     }
   }
   atidle();
-  return iVar1;
+  return status;
 }
 
 

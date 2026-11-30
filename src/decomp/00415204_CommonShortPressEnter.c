@@ -1,19 +1,19 @@
 /* 00415204 CommonShortPressEnter */
 
-void CommonShortPressEnter(int param_1)
+void CommonShortPressEnter(int page) /* short press enter: target page = short-press-enter table[selected index] */
 
 {
-  int iVar1;
+  int target_page; /* target_page: subpage opened by short ENTER */
   
-  iVar1 = *(int_u *)(param_1 + (*(byte *)(param_1 + 4) + 0x44) * 4 + 4);
-  if (iVar1 == 0) {
-    *(uint *)(param_1 + 8) = *(uint *)(param_1 + 8) | 4;
+  target_page = *(int_u *)(page + (*(byte *)(page + 4) + 0x44) * 4 + 4);
+  if (target_page == 0) {
+    *(uint *)(page + 8) = *(uint *)(page + 8) | 4;
     return;
   }
-  DAT_0048aec4 = iVar1;
-  *(int_u *)(iVar1 + 0xc) = param_1;
-  *(bool *)(iVar1 + 4) = *(char *)(iVar1 + 5) != '\0';
-  *(uint *)(iVar1 + 8) = *(uint *)(iVar1 + 8) | 0x11;
+  p_ui_page_current = target_page;
+  *(int_u *)(target_page + 0xc) = page;
+  *(bool *)(target_page + 4) = *(char *)(target_page + 5) != '\0';
+  *(uint *)(target_page + 8) = *(uint *)(target_page + 8) | 0x11;
   return;
 }
 

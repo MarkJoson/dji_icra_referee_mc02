@@ -1,9 +1,9 @@
-/* 00427e90 FUN_00427e90 */
-
-void FUN_00427e90(void)
+/* 00427e90 server_if_timer_cb (was FUN_00427e90) */
+void server_if_timer_cb(void) __asm__("FUN_00427e90");
+void server_if_timer_cb(void)
 
 {
-  DAT_004916cc = DAT_00489888;
+  g_com_server_if_fd = g_com_svrsock_fd;
   return;
 }
 

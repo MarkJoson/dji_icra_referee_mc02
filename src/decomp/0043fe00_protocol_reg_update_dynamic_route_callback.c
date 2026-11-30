@@ -1,9 +1,10 @@
 /* 0043fe00 protocol_reg_update_dynamic_route_callback */
+/* Renamed: param_1 -> callback */
 
-void protocol_reg_update_dynamic_route_callback(undefined4 param_1)
+void protocol_reg_update_dynamic_route_callback(undefined4 callback)
 
 {
-  DAT_018935fc = param_1;
+  p_protocol_update_route_cb = callback;
   return;
 }
 

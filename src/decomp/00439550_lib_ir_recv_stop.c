@@ -1,20 +1,21 @@
 /* 00439550 lib_ir_recv_stop */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
 undefined4 lib_ir_recv_stop(void)
 
 {
-  undefined4 uVar1;
+  undefined4 status;
   
-  if (DAT_00492d70 == -1) {
-    printf("###open %s ERROR###\n",&DAT_00492d74);
+  if (g_lib_ir_fd == -1) {
+    printf("###open %s ERROR###\n",&k_lib_ir_dev_path);
     perror("###open###");
-    uVar1 = 0xffffffff;
+    status = 0xffffffff;
   }
   else {
-    uVar1 = 0;
-    ioctl(DAT_00492d70,0x20005301,0);
+    status = 0;
+    ioctl(g_lib_ir_fd,0x20005301,0);
   }
-  return uVar1;
+  return status;
 }
 
 

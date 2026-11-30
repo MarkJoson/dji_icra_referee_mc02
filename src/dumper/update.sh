@@ -23,6 +23,6 @@ else
     exit 1
 fi
 
+echo "success."
 echo "start dumper in background."
 ( sleep 2; RMD_COEXIST=1 /usr/bin/rmdump >>/tmp/rmdump.log 2>&1 ) &
-echo "success."

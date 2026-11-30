@@ -1,47 +1,49 @@
 /* 0043f858 protocol_port_get_send_object_from_dynamic */
+/* Renamed: param_1 -> route_key, param_2 -> send_obj_out, param_3 -> route_info_out, iVar1 -> now_ms, piVar2 -> next_link, piVar3 -> entry, piVar4 -> next_entry, local_res0 -> key16 */
+#define k_protocol_send_obj_size 0x68
 
-undefined4 protocol_port_get_send_object_from_dynamic(undefined4 param_1,int_u *param_2,void *param_3)
+undefined4 protocol_port_get_send_object_from_dynamic(undefined4 route_key,int_u *send_obj_out,void *route_info_out)
 
 {
-  int iVar1;
-  int_u *piVar2;
-  int_u *piVar3;
-  int_u *piVar4;
-  ushort local_res0;
+  int now_ms;
+  int_u *next_link;
+  int_u *entry;
+  int_u *next_entry;
+  ushort key16;
   
   pthread_mutex_lock((pthread_mutex_t *)protocol_router_mutex);
-  piVar3 = dynamic_route_table;
-  piVar4 = (int_u *)*dynamic_route_table;
+  entry = dynamic_route_table;
+  next_entry = (int_u *)*dynamic_route_table;
   do {
-    if ((int_u **)piVar3 == &dynamic_route_table) {
+    if ((int_u **)entry == &dynamic_route_table) {
       pthread_mutex_unlock((pthread_mutex_t *)protocol_router_mutex);
       return 0x20;
     }
-    iVar1 = protocol_port_get_time();
-    if ((uint)(iVar1 - piVar3[5]) < 0x7d1) {
-      local_res0._0_1_ = (char)((uint)param_1 >> 0x18);
-      if ((*(char *)(piVar3 + 2) == local_res0._0_1_) &&
-         (local_res0 = (ushort)((uint)param_1 >> 0x10),
-         (*(ushort *)(piVar3 + 2) & 0x1f) == (local_res0 & 0x1f))) {
-        if (param_2 != (int_u *)0x0) {
-          *param_2 = DAT_018935f4 + (uint)*(byte *)((int)piVar3 + 10) * 0x68;
+    now_ms = protocol_port_get_time();
+    if ((uint)(now_ms - entry[5]) < 0x7d1) {
+      key16._0_1_ = (char)((uint)route_key >> 0x18);
+      if ((*(char *)(entry + 2) == key16._0_1_) &&
+         (key16 = (ushort)((uint)route_key >> 0x10),
+         (*(ushort *)(entry + 2) & 0x1f) == (key16 & 0x1f))) {
+        if (send_obj_out != (int_u *)0x0) {
+          *send_obj_out = p_protocol_send_obj_tab + (uint)*(byte *)((int)entry + 10) * k_protocol_send_obj_size;
         }
-        if (param_3 != (void *)0x0) {
-          memcpy(param_3,(void *)((int)piVar3 + 10),7);
+        if (route_info_out != (void *)0x0) {
+          memcpy(route_info_out,(void *)((int)entry + 10),7);
         }
         pthread_mutex_unlock((pthread_mutex_t *)protocol_router_mutex);
         return 0;
       }
     }
     else {
-      piVar2 = (int_u *)piVar3[1];
-      iVar1 = *piVar3;
-      *(int_u **)(iVar1 + 4) = piVar2;
-      *piVar2 = iVar1;
-      protocol_port_free(piVar3);
+      next_link = (int_u *)entry[1];
+      now_ms = *entry;
+      *(int_u **)(now_ms + 4) = next_link;
+      *next_link = now_ms;
+      protocol_port_free(entry);
     }
-    piVar3 = piVar4;
-    piVar4 = (int_u *)*piVar4;
+    entry = next_entry;
+    next_entry = (int_u *)*next_entry;
   } while( true );
 }
 

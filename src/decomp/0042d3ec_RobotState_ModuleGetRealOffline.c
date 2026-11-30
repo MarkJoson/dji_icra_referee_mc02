@@ -1,26 +1,26 @@
 /* 0042d3ec RobotState_ModuleGetRealOffline */
 
-void RobotState_ModuleGetRealOffline(char *param_1)
+void RobotState_ModuleGetRealOffline(char *out)
 
 {
-  uint extraout_v1;
-  int iVar1;
-  uint uVar2;
-  uint uVar3;
+  uint bit_result;
+  int bit_index;
+  uint offline_mask_hi;
+  uint offline_mask_lo;
   
-  uVar2 = DAT_00491e30 & ~DAT_00491e20;
-  uVar3 = DAT_00491e34 & ~DAT_00491e24;
-  *(uint *)(param_1 + 8) = uVar2;
-  *(uint *)(param_1 + 0xc) = uVar3;
-  *param_1 = '\0';
-  iVar1 = 0;
+  offline_mask_hi = g_robot_state_module_inuse_mask_hi & ~g_robot_state_module_online_mask_hi;
+  offline_mask_lo = g_robot_state_module_inuse_mask_lo & ~g_robot_state_module_online_mask_lo;
+  *(uint *)(out + 8) = offline_mask_hi;
+  *(uint *)(out + 0xc) = offline_mask_lo;
+  *out = '\0';
+  bit_index = 0;
   do {
-    __lshrdi3(uVar2,uVar3,iVar1);
-    if ((extraout_v1 & 1) != 0) {
-      *param_1 = *param_1 + '\x01';
+    __lshrdi3(offline_mask_hi,offline_mask_lo,bit_index);
+    if ((bit_result & 1) != 0) {
+      *out = *out + '\x01';
     }
-    iVar1 = iVar1 + 1;
-  } while (iVar1 != 0x40);
+    bit_index = bit_index + 1;
+  } while (bit_index != 0x40);
   return;
 }
 

@@ -1,16 +1,16 @@
 /* 0042e2d8 armor_get_cfg_handler */
 
-void armor_get_cfg_handler(undefined4 param_1,int param_2)
+void armor_get_cfg_handler(undefined4 unused,int pkt)
 
 {
-  int iVar1;
-  uint uVar2;
+  int armor_cfg_base;
+  uint cfg_index;
   
-  uVar2 = *(byte *)(param_2 + 9) & 0x1f;
-  iVar1 = RobotCfgTab_GetArmorCfg();
-  if ((uVar2 < 10) &&
-     (iVar1 = memcmp((void *)(iVar1 + uVar2 * 0xc),(void *)(param_2 + 0xf),0xc), iVar1 != 0)) {
-    FUN_0042de30((uint)*(ushort *)(param_2 + 8) << 0x10);
+  cfg_index = *(byte *)(pkt + 9) & 0x1f;
+  armor_cfg_base = RobotCfgTab_GetArmorCfg();
+  if ((cfg_index < 10) &&
+     (armor_cfg_base = memcmp((void *)(armor_cfg_base + cfg_index * 0xc),(void *)(pkt + 0xf),0xc), armor_cfg_base != 0)) {
+    armor_send_cfg((uint)*(ushort *)(pkt + 8) << 0x10);
     return;
   }
   return;

@@ -1,13 +1,14 @@
 /* 0043b934 protocol_sendcfg_version */
+/* Renamed: param_1 -> cfg, param_2 -> version */
 
-undefined4 protocol_sendcfg_version(undefined2 *param_1,short param_2)
+undefined4 protocol_sendcfg_version(undefined2 *cfg,short version)
 
 {
-  if (param_2 == 1) {
-    *param_1 = 1;
+  if (version == 1) {
+    *cfg = 1;
   }
   else {
-    *param_1 = 0;
+    *cfg = 0;
   }
   return 0;
 }

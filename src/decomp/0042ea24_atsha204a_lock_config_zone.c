@@ -3,18 +3,18 @@
 int atsha204a_lock_config_zone(void)
 
 {
-  int iVar1;
-  int iVar2;
+  int status;
+  int lock_result;
   unsigned char __pad16[16]; unsigned char __frame[20];
-#define local_10 (*( char (*)[12] )( __frame + 0 ))
-  local_10[0] = '\0';
-  iVar1 = atcab_is_locked(0,local_10);
-  iVar2 = 2;
-  if ((iVar1 == 0) && (iVar2 = 1, local_10[0] == '\0')) {
-    iVar1 = atcab_lock_config_zone();
-    iVar2 = (uint)(iVar1 != 0) << 1;
+#define lock_status_resp (*( char (*)[12] )( __frame + 0 ))
+  lock_status_resp[0] = '\0';
+  status = atcab_is_locked(0,lock_status_resp);
+  lock_result = 2;
+  if ((status == 0) && (lock_result = 1, lock_status_resp[0] == '\0')) {
+    status = atcab_lock_config_zone();
+    lock_result = (uint)(status != 0) << 1;
   }
-  return iVar2;
+  return lock_result;
 }
 
 

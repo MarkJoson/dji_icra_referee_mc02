@@ -1,12 +1,14 @@
 /* 00413564 enterDeadState */
 
+/* work_mode: mode that decides whether the power channels are disabled */
+
 void enterDeadState(void)
 
 {
-  int iVar1;
+  int work_mode;
   
-  iVar1 = RobotState_GetWorkMode();
-  if (iVar1 == 1) {
+  work_mode = RobotState_GetWorkMode();
+  if (work_mode == 1) {
     power_mgr_config(0,1);
     power_mgr_config(1,1);
     power_mgr_config(2,1);

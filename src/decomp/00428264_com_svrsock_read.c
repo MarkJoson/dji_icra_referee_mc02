@@ -1,15 +1,15 @@
 /* 00428264 com_svrsock_read */
 
-void com_svrsock_read(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+void com_svrsock_read(undefined4 buf,undefined4 len,undefined4 peer_addr)
 
 {
-  int iVar1;
+  int ssid_type;
   
-  iVar1 = WIFI_GetCurConnSsidType();
-  if (iVar1 == 0) {
+  ssid_type = WIFI_GetCurConnSsidType();
+  if (ssid_type == 0) {
     return;
   }
-  svrsock_receive(param_1,param_2,param_3);
+  svrsock_receive(buf,len,peer_addr);
   return;
 }
 

@@ -1,100 +1,100 @@
 /* 0042da54 transform_idx_to_module_type */
 
-char transform_idx_to_module_type(byte *param_1)
+char transform_idx_to_module_type(byte *module_info)
 
 {
-  byte bVar1;
-  char cVar2;
+  byte module_type;
+  char result;
   
-  bVar1 = *param_1;
-  if (bVar1 == 0xe) {
-    cVar2 = -1;
-    if ((param_1[1] & 0x1f) == 0) {
+  module_type = *module_info;
+  if (module_type == 0xe) {
+    result = -1;
+    if ((module_info[1] & 0x1f) == 0) {
       return '\x10';
     }
   }
-  else if (bVar1 < 0xf) {
-    if (bVar1 == 4) {
-      cVar2 = -1;
-      if ((param_1[1] & 0x1f) == 0) {
+  else if (module_type < 0xf) {
+    if (module_type == 4) {
+      result = -1;
+      if ((module_info[1] & 0x1f) == 0) {
         return '\x0e';
       }
     }
-    else if (bVar1 < 5) {
-      if (bVar1 == 2) {
-        cVar2 = -1;
-        if ((param_1[1] & 0x1f) < 10) {
-          return (param_1[1] & 0x1f) + 1;
+    else if (module_type < 5) {
+      if (module_type == 2) {
+        result = -1;
+        if ((module_info[1] & 0x1f) < 10) {
+          return (module_info[1] & 0x1f) + 1;
         }
       }
       else {
-        if (bVar1 != 3) {
+        if (module_type != 3) {
           return -1;
         }
-        cVar2 = -1;
-        if ((param_1[1] & 0x1f) < 3) {
-          return (param_1[1] & 0x1f) + 0xb;
+        result = -1;
+        if ((module_info[1] & 0x1f) < 3) {
+          return (module_info[1] & 0x1f) + 0xb;
         }
       }
     }
     else {
-      if (bVar1 == 5) {
-        return -((param_1[1] & 0x1f) != 0);
+      if (module_type == 5) {
+        return -((module_info[1] & 0x1f) != 0);
       }
-      if (bVar1 != 6) {
+      if (module_type != 6) {
         return -1;
       }
-      cVar2 = -1;
-      if ((param_1[1] & 0x1f) == 0) {
+      result = -1;
+      if ((module_info[1] & 0x1f) == 0) {
         return '\x0f';
       }
     }
   }
-  else if (bVar1 == 0x20) {
-    cVar2 = -1;
-    if ((param_1[1] & 0x1f) < 7) {
-      return (param_1[1] & 0x1f) + 0x13;
+  else if (module_type == 0x20) {
+    result = -1;
+    if ((module_info[1] & 0x1f) < 7) {
+      return (module_info[1] & 0x1f) + 0x13;
     }
   }
-  else if (bVar1 < 0x21) {
-    if (bVar1 == 0xf) {
-      cVar2 = -1;
-      if ((param_1[1] & 0x1f) == 0) {
+  else if (module_type < 0x21) {
+    if (module_type == 0xf) {
+      result = -1;
+      if ((module_info[1] & 0x1f) == 0) {
         return '\x11';
       }
     }
     else {
-      if (bVar1 != 0x10) {
+      if (module_type != 0x10) {
         return -1;
       }
-      cVar2 = -1;
-      if ((param_1[1] & 0x1f) == 0) {
+      result = -1;
+      if ((module_info[1] & 0x1f) == 0) {
         return '\x12';
       }
     }
   }
-  else if (bVar1 == 0x22) {
-    cVar2 = -1;
-    if ((param_1[1] & 0x1f) < 3) {
-      cVar2 = (param_1[1] & 0x1f) + 0x1d;
+  else if (module_type == 0x22) {
+    result = -1;
+    if ((module_info[1] & 0x1f) < 3) {
+      result = (module_info[1] & 0x1f) + 0x1d;
     }
   }
-  else if (bVar1 < 0x22) {
-    cVar2 = -1;
-    if ((param_1[1] & 0x1f) < 3) {
-      return (param_1[1] & 0x1f) + 0x1a;
+  else if (module_type < 0x22) {
+    result = -1;
+    if ((module_info[1] & 0x1f) < 3) {
+      return (module_info[1] & 0x1f) + 0x1a;
     }
   }
   else {
-    if (bVar1 != 0x80) {
+    if (module_type != 0x80) {
       return -1;
     }
-    cVar2 = -1;
-    if ((param_1[1] & 0x1f) == 0) {
+    result = -1;
+    if ((module_info[1] & 0x1f) == 0) {
       return ' ';
     }
   }
-  return cVar2;
+  return result;
 }
 
 

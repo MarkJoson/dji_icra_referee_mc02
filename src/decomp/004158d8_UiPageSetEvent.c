@@ -1,9 +1,9 @@
 /* 004158d8 UiPageSetEvent */
 
-void UiPageSetEvent(int param_1,uint param_2)
+void UiPageSetEvent(int page,uint event_mask) /* page: page object, event_mask: event bits */
 
 {
-  *(uint *)(param_1 + 8) = *(uint *)(param_1 + 8) | param_2;
+  *(uint *)(page + 8) = *(uint *)(page + 8) | event_mask;
   return;
 }
 

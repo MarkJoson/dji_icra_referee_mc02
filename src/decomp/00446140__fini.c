@@ -3,7 +3,7 @@
 void _fini(void)
 
 {
-  FUN_004120e4();
+  crt_run_global_dtors();
   return;
 }
 

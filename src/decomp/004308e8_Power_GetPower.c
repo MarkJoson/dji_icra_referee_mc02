@@ -3,7 +3,7 @@
 undefined4 Power_GetPower(void)
 
 {
-  return DAT_00492218;
+  return g_power_mgr_power0;
 }
 
 

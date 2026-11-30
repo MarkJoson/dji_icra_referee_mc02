@@ -3,7 +3,7 @@
 undefined4 Power_GetPowerBuffer(void)
 
 {
-  return DAT_01897e6c;
+  return g_power_mgr_calc_buffer;
 }
 
 

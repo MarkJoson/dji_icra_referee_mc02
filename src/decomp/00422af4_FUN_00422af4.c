@@ -1,16 +1,19 @@
-/* 00422af4 FUN_00422af4 */
+/* 00422af4 light_manager_send_reset_cmd_0x1162 (was FUN_00422af4) */
+/* file-local light command constant */
+#define k_cmd_light_reset_0x1162 0x1162 /* per-channel reset command id */
 
-void FUN_00422af4(undefined1 param_1)
+void light_manager_send_reset_cmd_0x1162(undefined1 channel) __asm__("FUN_00422af4");
+void light_manager_send_reset_cmd_0x1162(undefined1 channel)
 
 {
-  undefined1 auStack_28 [24];
+  undefined1 sendcfg_req_buf [24];
   unsigned char __pad16[16]; unsigned char __frame[20];
-#define local_10 (*( undefined1 (*)[12] )( __frame + 0 ))
-  local_10[0] = param_1;
-  protocol_sendcfg_receiver(auStack_28,5,0,0);
-  protocol_sendcfg_version(auStack_28,1);
-  protocol_sendcfg_attr(auStack_28,1,0,0,0);
-  protocol_send(auStack_28,0x1162,local_10,1);
+#define channel_payload (*( undefined1 (*)[12] )( __frame + 0 ))
+  channel_payload[0] = channel;
+  protocol_sendcfg_receiver(sendcfg_req_buf,5,0,0);
+  protocol_sendcfg_version(sendcfg_req_buf,1);
+  protocol_sendcfg_attr(sendcfg_req_buf,1,0,0,0);
+  protocol_send(sendcfg_req_buf,k_cmd_light_reset_0x1162,channel_payload,1);
   return;
 }
 

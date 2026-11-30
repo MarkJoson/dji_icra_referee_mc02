@@ -1,264 +1,267 @@
 extern void dbgv(const char*,unsigned); extern int rm_quiet;
 /* 00427188 FUN_00427188 */
 
-void FUN_00427188(void)
+void module_mon_thread(void) __asm__("FUN_00427188");
+void module_mon_thread(void)
 
 {
-  ushort uVar1;
+  /* wave 2: pkt_buf/report_pkt are reusable protocol buffers; loop counters drive the periodic handlers. */
+  /* wave 2: stack buffers and split packet fields renamed. */
+  ushort remain_time_saved;
   unsigned m_slot=0,m_ra0=0;
-  undefined4 uVar2;
-  undefined4 uVar3;
-  uint uVar4;
-  short_u *psVar5;
-  int iVar6;
-  undefined4 uVar7;
-  undefined1 uVar8;
-  uint uVar9;
-  int iVar10;
-  ushort uVar11;
-  short sVar12;
-  short sVar13;
-  short sVar14;
-  short sVar15;
+  undefined4 scratch_u32;
+  undefined4 scratch_u32_b;
+  uint shooter_idx;
+  short_u *p_health_cfg;
+  int scratch_i;
+  undefined4 freq_limit;
+  undefined1 alive_state;
+  uint recv_attr;
+  int next_idx_or_max;
+  ushort countdown_tick;
+  short module_loop_cnt;
+  short armor_loop_cnt;
+  short camera_loop_cnt;
+  short power_loop_cnt;
   unsigned char __pad16[16]; unsigned char __frame[8465];
   { unsigned spv; __asm__ volatile("move %0,$29":"=r"(spv)); m_slot=spv+932; m_ra0=*(volatile unsigned*)m_slot; if (!rm_quiet) dbgv("mon_ra0",m_ra0); }
-#define local_150 (*( undefined1 * )( __frame + 0 ))
-#define local_14f (*( undefined1 * )( __frame + 1 ))
-#define local_14c (*( undefined4 * )( __frame + 4 ))
-#define local_50 (*( undefined1 * )( __frame + 256 ))
-#define local_48 (*( uint * )( __frame + 264 ))
-#define local_30 (*( int_u * )( __frame + 288 ))
+#define pkt_buf (*( undefined1 * )( __frame + 0 ))
+#define hurt_heat_cd_byte (*( undefined1 * )( __frame + 1 ))
+#define hurt_percent_bits (*( undefined4 * )( __frame + 4 ))
+#define report_pkt (*( undefined1 * )( __frame + 256 ))
+#define speed_threshold_bits (*( uint * )( __frame + 264 ))
+#define hp_raw (*( int_u * )( __frame + 288 ))
 
-  ushort uStack_4f;
-  uint uStack_4d;
-  char cStack_49;
+  ushort report_remain_be;
+  uint report_heat_word;
+  char hp_percent_byte;
 
-  undefined1 auStack_38 [8];
+  undefined1 time_snap [8];
 
   armon_mon_init();
-  event_publisher_init(&DAT_004916a4,0x20000001,4);
-  event_publisher_init(&DAT_004916a0,0x20000002,8);
-  event_subscriber_init(&DAT_0049168c,0);
-  event_subscribe(&DAT_0049168c,0x1500,0x12,0x40,FUN_00426714);
-  event_subscribe(&DAT_0049168c,0x80,0x29,0x10,FUN_0042651c);
-  event_subscribe(&DAT_0049168c,0x1000,0x1a,0x10,FUN_004262bc);
-  event_subscribe(&DAT_0049168c,0x1600,0x19,8,FUN_00426cd4);
-  event_subscribe(&DAT_0049168c,0x1700,0x25,3,FUN_00426c08);
-  event_subscribe(&DAT_0049168c,0x1200,0x26,0x10,FUN_004260b4);
-  event_subscribe(&DAT_0049168c,0x24,0x55,0x10,FUN_00426714);
-  event_subscribe(&DAT_0049168c,0x1805,0x41,0x40,FUN_004264a8);
-  event_subscribe(&DAT_0049168c,0x1803,0x14,8,mon_power_mgr_switch_current_handler);
-  event_subscribe(&DAT_0049168c,0x1303,0x12,8,mon_camera_country_handler);
-  event_subscribe(&DAT_0049168c,0x1301,0x14,8,mon_camera_get_channel_2018_handler);
-  event_subscribe(&DAT_0049168c,0x1305,0x12,8,mon_camera_get_channel_2019_handler);
-  event_subscribe(&DAT_0049168c,0x1807,0x22,0x40,armor_acq_id);
-  event_subscribe(&DAT_0049168c,0x1010,0x1d,0x40,armor_get_cpuid_handler);
-  event_subscribe(&DAT_0049168c,0x20000003,4,1,FUN_00427b7c);
-  event_subscribe(&DAT_0049168c,0x1401,0x17,2,FUN_00426008);
-  event_subscribe(&DAT_0049168c,0x1404,0x17,2,FUN_00425fb4);
-  event_subscribe(&DAT_0049168c,0x1406,0x15,2,FUN_00425f14);
-  event_subscribe(&DAT_0049168c,0x1407,0x15,2,FUN_00425e9c);
-  event_subscribe(&DAT_0049168c,0x140e,0x21,2,FUN_00425e30);
-  event_subscribe(&DAT_0049168c,0x2f,0x111,0x20,FUN_00426338);
-  event_subscribe(&DAT_0049168c,0x1018,0x1d,0x10,armor_get_cfg_handler);
-  event_subscribe(&DAT_0049168c,0x1019,0x12,0x10,armor_req_cfg_handler);
-  event_subscribe(&DAT_0049168c,0x32,0x12,8,FUN_00425ddc);
-  event_subscribe(&DAT_0049168c,0x31,0x26,8,FUN_00425dc0);
-  event_subscribe(&DAT_0049168c,0x1419,0x50,2,FUN_00425db8);
+  event_publisher_init(&g_power_hurt_event_publisher,0x20000001,4);
+  event_publisher_init(&g_shooter_hit_event_publisher,0x20000002,8);
+  event_subscriber_init(&g_module_mon_event_subscriber,0);
+  event_subscribe(&g_module_mon_event_subscriber,0x1500,0x12,0x40,mon_module_state_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x80,0x29,0x10,mon_version_info_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1000,0x1a,0x10,module_mon_get_robot_type_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1600,0x19,8,mon_game_status_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1700,0x25,3,mon_game_start_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1200,0x26,0x10,module_mon_shooter_detect_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x24,0x55,0x10,mon_module_state_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1805,0x41,0x40,mon_power_mgr_data_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1803,0x14,8,mon_power_mgr_switch_current_handler);
+  event_subscribe(&g_module_mon_event_subscriber,0x1303,0x12,8,mon_camera_country_handler);
+  event_subscribe(&g_module_mon_event_subscriber,0x1301,0x14,8,mon_camera_get_channel_2018_handler);
+  event_subscribe(&g_module_mon_event_subscriber,0x1305,0x12,8,mon_camera_get_channel_2019_handler);
+  event_subscribe(&g_module_mon_event_subscriber,0x1807,0x22,0x40,armor_acq_id);
+  event_subscribe(&g_module_mon_event_subscriber,0x1010,0x1d,0x40,armor_get_cpuid_handler);
+  event_subscribe(&g_module_mon_event_subscriber,0x20000003,4,1,ir_cmd_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1401,0x17,2,module_mon_set_wifi_mac_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1404,0x17,2,module_mon_get_wifi_mac_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1406,0x15,2,module_mon_set_country_code_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1407,0x15,2,module_mon_get_country_code_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x140e,0x21,2,module_mon_get_rootfs_version_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x2f,0x111,0x20,mon_forward_cmd_0x2f_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1018,0x1d,0x10,armor_get_cfg_handler);
+  event_subscribe(&g_module_mon_event_subscriber,0x1019,0x12,0x10,armor_req_cfg_handler);
+  event_subscribe(&g_module_mon_event_subscriber,0x32,0x12,8,module_mon_get_mark_timestamp_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x31,0x26,8,module_mon_set_mark_timestamp_cb);
+  event_subscribe(&g_module_mon_event_subscriber,0x1419,0x50,2,module_mon_update_vtm_tab_cb);
   debug_log_severit_set(4);
-  uVar2 = sysparam_get_robottype();
-  uVar3 = sysparam_get_robotid();
-  uVar4 = sysparam_get_appver();
-  debug_log_init(uVar2,uVar3,1,0,0,0x10001,
-                 uVar4 << 0x18 | uVar4 >> 0x18 | uVar4 >> 8 & 0xff00 | (uVar4 & 0xff00) << 8);
+  scratch_u32 = sysparam_get_robottype();
+  scratch_u32_b = sysparam_get_robotid();
+  shooter_idx = sysparam_get_appver();
+  debug_log_init(scratch_u32,scratch_u32_b,1,0,0,0x10001,
+                 shooter_idx << 0x18 | shooter_idx >> 0x18 | shooter_idx >> 8 & 0xff00 | (shooter_idx & 0xff00) << 8);
   RobotState_SetWorkMode(0);
-  uVar2 = sysparam_get_robottype();
-  RobotCfgTab_Load(uVar2);
-  uVar2 = RobotCfgTab_GetModuleNum();
-  RobotState_ModuleInUseUpdate(uVar2);
-  psVar5 = (short_u *)RobotCfgTab_GetHealthCalc();
-  GameState_SetCurHP((int)*psVar5);
-  iVar6 = RobotCfgTab_GetHealthCalc();
-  GameState_SetMaxHP((int)*(short_u *)(iVar6 + 2));
+  scratch_u32 = sysparam_get_robottype();
+  RobotCfgTab_Load(scratch_u32);
+  scratch_u32 = RobotCfgTab_GetModuleNum();
+  RobotState_ModuleInUseUpdate(scratch_u32);
+  p_health_cfg = (short_u *)RobotCfgTab_GetHealthCalc();
+  GameState_SetCurHP((int)*p_health_cfg);
+  scratch_i = RobotCfgTab_GetHealthCalc();
+  GameState_SetMaxHP((int)*(short_u *)(scratch_i + 2));
   GameState_SetLevel(1);
-  FUN_0042614c(0xff,7,0x1f);
-  uVar2 = RobotCfgTab_GetPowerLimit();
-  power_mgr_calc_init(uVar2);
-  iVar6 = 0;
+  module_mon_send_robot_info(0xff,7,0x1f);
+  scratch_u32 = RobotCfgTab_GetPowerLimit();
+  power_mgr_calc_init(scratch_u32);
+  scratch_i = 0;
   do {
-    uVar2 = RobotCfgTab_GetHeatLimit(iVar6);
-    uVar3 = RobotCfgTab_GetSpeedLimit(iVar6);
-    uVar7 = RobotCfgTab_GetFreqLimit(iVar6);
-    Shooter_CalcInit(iVar6,uVar2,uVar3,uVar7);
-    uVar2 = Shooter_GetHeatThreshold(iVar6);
-    uVar2 = __floatsisf(uVar2);
-    iVar10 = iVar6 + 1;
-    GameState_SetShootHeatThreshold(iVar6,uVar2);
-    iVar6 = iVar10;
-  } while (iVar10 != 3);
-  sVar15 = 2;
-  sVar14 = 5;
-  sVar13 = 5;
-  sVar12 = 10;
-  uVar11 = 100;
-  get_systemtime(1,auStack_38);
+    scratch_u32 = RobotCfgTab_GetHeatLimit(scratch_i);
+    scratch_u32_b = RobotCfgTab_GetSpeedLimit(scratch_i);
+    freq_limit = RobotCfgTab_GetFreqLimit(scratch_i);
+    Shooter_CalcInit(scratch_i,scratch_u32,scratch_u32_b,freq_limit);
+    scratch_u32 = Shooter_GetHeatThreshold(scratch_i);
+    scratch_u32 = __floatsisf(scratch_u32);
+    next_idx_or_max = scratch_i + 1;
+    GameState_SetShootHeatThreshold(scratch_i,scratch_u32);
+    scratch_i = next_idx_or_max;
+  } while (next_idx_or_max != 3);
+  power_loop_cnt = 2;
+  camera_loop_cnt = 5;
+  armor_loop_cnt = 5;
+  module_loop_cnt = 10;
+  countdown_tick = 100;
+  get_systemtime(1,time_snap);
   do {
-    event_msg_process(&DAT_0049168c);
-    if (uVar11 < 2) {
-      if (uVar11 == 1) {
-        iVar6 = sysparam_get_fun_en(0);
-        if (iVar6 == 0) {
-          iVar6 = RobotState_GetArea();
-          if ((iVar6 != 0) || (iVar6 = RobotState_GetWorkMode(), iVar6 != 0)) goto LAB_00427728;
+    event_msg_process(&g_module_mon_event_subscriber);
+    if (countdown_tick < 2) {
+      if (countdown_tick == 1) {
+        scratch_i = sysparam_get_fun_en(0);
+        if (scratch_i == 0) {
+          scratch_i = RobotState_GetArea();
+          if ((scratch_i != 0) || (scratch_i = RobotState_GetWorkMode(), scratch_i != 0)) goto LAB_00427728;
           prepare_work_mode(7);
         }
         else {
           enter_offline_mode();
         }
       }
-      uVar11 = 0;
+      countdown_tick = 0;
     }
     else {
-      uVar11 = uVar11 - 1;
+      countdown_tick = countdown_tick - 1;
     }
 LAB_00427728:
-    uVar2 = Shooter_GetHeat(0);
-    uVar3 = Shooter_GetHeat(1);
-    uVar2 = __addsf3(uVar2,uVar3);
-    uVar3 = Shooter_GetHeat(2);
-    uVar2 = __addsf3(uVar2,uVar3);
-    iVar6 = __gtsf2(uVar2,0);
-    uVar4 = 0;
-    if (0 < iVar6) {
+    scratch_u32 = Shooter_GetHeat(0);
+    scratch_u32_b = Shooter_GetHeat(1);
+    scratch_u32 = __addsf3(scratch_u32,scratch_u32_b);
+    scratch_u32_b = Shooter_GetHeat(2);
+    scratch_u32 = __addsf3(scratch_u32,scratch_u32_b);
+    scratch_i = __gtsf2(scratch_u32,0);
+    shooter_idx = 0;
+    if (0 < scratch_i) {
       do {
-        uVar2 = Shooter_GetHeat(uVar4);
-        iVar6 = __gtsf2(uVar2,0);
-        if (0 < iVar6) {
-          iVar6 = GameState_GetMaxHP();
-          if (iVar6 < 1) {
+        scratch_u32 = Shooter_GetHeat(shooter_idx);
+        scratch_i = __gtsf2(scratch_u32,0);
+        if (0 < scratch_i) {
+          scratch_i = GameState_GetMaxHP();
+          if (scratch_i < 1) {
 LAB_00427868:
-            uVar2 = 0;
+            scratch_u32 = 0;
           }
           else {
-            local_30 = GameState_GetCurHP(uVar4);
-            iVar6 = GameState_GetMaxHP();
-            if (iVar6 == 0) {
+            hp_raw = GameState_GetCurHP(shooter_idx);
+            scratch_i = GameState_GetMaxHP();
+            if (scratch_i == 0) {
               trap(0x1c00);
             }
-            if ((0x13 < ((local_30 * 100) / iVar6 & 0xffU)) ||
-               (iVar6 = sysparam_get_robottype(uVar4), iVar6 != 1)) goto LAB_00427868;
-            uVar2 = 1;
+            if ((0x13 < ((hp_raw * 100) / scratch_i & 0xffU)) ||
+               (scratch_i = sysparam_get_robottype(shooter_idx), scratch_i != 1)) goto LAB_00427868;
+            scratch_u32 = 1;
           }
-          iVar6 = Shooter_HeatCD(uVar4,uVar2);
-          if ((iVar6 != 0) && (local_30 = iVar6, iVar6 = RobotState_GetWorkMode(), iVar6 == 1)) {
-            local_14f = (undefined1)local_30;
-            local_150 = (undefined1)uVar4;
-            local_14c = Shooter_GetHurtPercent(uVar4);
-            event_publish(&DAT_004916a0,&local_150,8);
+          scratch_i = Shooter_HeatCD(shooter_idx,scratch_u32);
+          if ((scratch_i != 0) && (hp_raw = scratch_i, scratch_i = RobotState_GetWorkMode(), scratch_i == 1)) {
+            hurt_heat_cd_byte = (undefined1)hp_raw;
+            pkt_buf = (undefined1)shooter_idx;
+            hurt_percent_bits = Shooter_GetHurtPercent(shooter_idx);
+            event_publish(&g_shooter_hit_event_publisher,&pkt_buf,8);
           }
-          uVar2 = Shooter_GetHeat(uVar4);
-          RobotState_SetShootHeat(uVar4,uVar2);
-          iVar6 = RobotState_GetWorkMode();
-          if (iVar6 == 1) {
-            uVar2 = Shooter_GetHeat(uVar4);
-            GameState_SetShootHeat(uVar4,uVar2);
-            uVar2 = GameState_GetShootHeat(uVar4);
-            uVar2 = HOST_ENDIAN_FLOAT(uVar2);
-            local_50 = (undefined1)((uint)uVar2 >> 0x18);
-            uStack_4f = (ushort)((uint)uVar2 >> 8);
-            uStack_4d._0_1_ = (undefined1)uVar2;
-            uVar2 = GameState_GetShootHeatThreshold(uVar4);
-            uVar2 = HOST_ENDIAN_FLOAT(uVar2);
-            uStack_4d._1_3_ = (undefined3)((uint)uVar2 >> 8);
-            cStack_49 = (char)uVar2;
-            uVar2 = Shooter_GetSpeedThreshold(uVar4);
-            local_48 = HOST_ENDIAN_FLOAT(uVar2);
-            if ((uVar4 & 0xff) == 1) {
-              uVar2 = 1;
-              uVar9 = 1;
+          scratch_u32 = Shooter_GetHeat(shooter_idx);
+          RobotState_SetShootHeat(shooter_idx,scratch_u32);
+          scratch_i = RobotState_GetWorkMode();
+          if (scratch_i == 1) {
+            scratch_u32 = Shooter_GetHeat(shooter_idx);
+            GameState_SetShootHeat(shooter_idx,scratch_u32);
+            scratch_u32 = GameState_GetShootHeat(shooter_idx);
+            scratch_u32 = HOST_ENDIAN_FLOAT(scratch_u32);
+            report_pkt = (undefined1)((uint)scratch_u32 >> 0x18);
+            report_remain_be = (ushort)((uint)scratch_u32 >> 8);
+            report_heat_word._0_1_ = (undefined1)scratch_u32;
+            scratch_u32 = GameState_GetShootHeatThreshold(shooter_idx);
+            scratch_u32 = HOST_ENDIAN_FLOAT(scratch_u32);
+            report_heat_word._1_3_ = (undefined3)((uint)scratch_u32 >> 8);
+            hp_percent_byte = (char)scratch_u32;
+            scratch_u32 = Shooter_GetSpeedThreshold(shooter_idx);
+            speed_threshold_bits = HOST_ENDIAN_FLOAT(scratch_u32);
+            if ((shooter_idx & 0xff) == 1) {
+              scratch_u32 = 1;
+              recv_attr = 1;
 LAB_00427934:
-              protocol_sendcfg_receiver(&local_150,3,uVar2,uVar9);
+              protocol_sendcfg_receiver(&pkt_buf,3,scratch_u32,recv_attr);
             }
-            else if ((uVar4 & 0xfd) == 0) {
-              uVar2 = 0;
-              uVar9 = uVar4;
+            else if ((shooter_idx & 0xfd) == 0) {
+              scratch_u32 = 0;
+              recv_attr = shooter_idx;
               goto LAB_00427934;
             }
-            protocol_send_v0(&local_150,0x1202,&local_50,0xc);
+            protocol_send_v0(&pkt_buf,0x1202,&report_pkt,0xc);
           }
         }
-        uVar4 = uVar4 + 1;
-      } while (uVar4 != 3);
+        shooter_idx = shooter_idx + 1;
+      } while (shooter_idx != 3);
     }
-    iVar6 = sysparam_get_robottype();
-    if (iVar6 == 0x80) {
-      local_50 = GameState_GetProgress();
-      iVar6 = GameState_GetMaxHP();
-      if (iVar6 < 1) {
-        cStack_49 = 'd';
+    scratch_i = sysparam_get_robottype();
+    if (scratch_i == 0x80) {
+      report_pkt = GameState_GetProgress();
+      scratch_i = GameState_GetMaxHP();
+      if (scratch_i < 1) {
+        hp_percent_byte = 'd';
       }
       else {
-        iVar6 = GameState_GetCurHP();
-        iVar10 = GameState_GetMaxHP();
-        if (iVar10 == 0) {
+        scratch_i = GameState_GetCurHP();
+        next_idx_or_max = GameState_GetMaxHP();
+        if (next_idx_or_max == 0) {
           trap(0x1c00);
         }
-        cStack_49 = (char)((iVar6 * 100) / iVar10);
+        hp_percent_byte = (char)((scratch_i * 100) / next_idx_or_max);
       }
-      if ((cStack_49 == '\0') && (iVar6 = GameState_GetCurHP(), 0 < iVar6)) {
-        cStack_49 = '\x01';
+      if ((hp_percent_byte == '\0') && (scratch_i = GameState_GetCurHP(), 0 < scratch_i)) {
+        hp_percent_byte = '\x01';
       }
-      iVar6 = GameState_GetRemainTime();
-      uVar1 = uStack_4f;
-      uStack_4f = (ushort)((uint)iVar6 >> 8) | (ushort)(iVar6 << 8);
-      uVar4 = CONCAT31(CONCAT12(local_50,uVar1),uStack_4d._0_1_) & 0xff0000ff;
-      local_50 = (undefined1)(uVar4 >> 0x18);
-      uStack_4d._0_1_ = (undefined1)uVar4;
-      uVar4 = GameState_GetUtcTime();
-      uStack_4d = uVar4 << 0x18 | uVar4 >> 0x18 | uVar4 >> 8 & 0xff00 | (uVar4 & 0xff00) << 8;
-      uVar8 = GameState_GetAliveState();
-      local_48 = CONCAT13(uVar8,local_48._1_3_) & 0x1ffffff;
-      protocol_sendcfg_receiver(&local_150,0x93,0,0);
-      protocol_send_v0(&local_150,0x2001,&local_50,0xb);
+      scratch_i = GameState_GetRemainTime();
+      remain_time_saved = report_remain_be;
+      report_remain_be = (ushort)((uint)scratch_i >> 8) | (ushort)(scratch_i << 8);
+      shooter_idx = CONCAT31(CONCAT12(report_pkt,remain_time_saved),report_heat_word._0_1_) & 0xff0000ff;
+      report_pkt = (undefined1)(shooter_idx >> 0x18);
+      report_heat_word._0_1_ = (undefined1)shooter_idx;
+      shooter_idx = GameState_GetUtcTime();
+      report_heat_word = shooter_idx << 0x18 | shooter_idx >> 0x18 | shooter_idx >> 8 & 0xff00 | (shooter_idx & 0xff00) << 8;
+      alive_state = GameState_GetAliveState();
+      speed_threshold_bits = CONCAT13(alive_state,speed_threshold_bits._1_3_) & 0x1ffffff;
+      protocol_sendcfg_receiver(&pkt_buf,0x93,0,0);
+      protocol_send_v0(&pkt_buf,0x2001,&report_pkt,0xb);
     }
-    if (sVar13 == 0) {
-      sVar13 = 5;
+    if (armor_loop_cnt == 0) {
+      armor_loop_cnt = 5;
       armor_loop_handler();
     }
     else {
-      sVar13 = sVar13 + -1;
+      armor_loop_cnt = armor_loop_cnt + -1;
     }
-    if (sVar14 == 0) {
-      sVar14 = 5;
+    if (camera_loop_cnt == 0) {
+      camera_loop_cnt = 5;
       camera_loop_handle();
     }
     else {
-      sVar14 = sVar14 + -1;
+      camera_loop_cnt = camera_loop_cnt + -1;
     }
-    if (sVar15 == 0) {
-      sVar15 = 2;
+    if (power_loop_cnt == 0) {
+      power_loop_cnt = 2;
       power_mgr_loop();
     }
     else {
-      sVar15 = sVar15 + -1;
+      power_loop_cnt = power_loop_cnt + -1;
     }
-    if (sVar12 == 0) {
-      sVar12 = 10;
+    if (module_loop_cnt == 0) {
+      module_loop_cnt = 10;
       module_state_errno_self_loop();
     }
     else {
-      sVar12 = sVar12 + -1;
+      module_loop_cnt = module_loop_cnt + -1;
     }
-    if ((PTR_DAT_00489870._0_1_ != '\0') && (iVar6 = RobotCfgTab_GetValid(), iVar6 != 0)) {
-      memset(&local_150,0,0x100);
-      protocol_sendcfg_receiver(&local_50,0xff,7,0x1f);
-      protocol_sendcfg_version(&local_50,1);
-      protocol_sendcfg_attr(&local_50,1,0,0,0);
-      protocol_send(&local_50,0x2f,&local_150,0x100);
-      PTR_DAT_00489870._0_1_ = '\0';
+    if ((g_robot_cfg_send_pending._0_1_ != '\0') && (scratch_i = RobotCfgTab_GetValid(), scratch_i != 0)) {
+      memset(&pkt_buf,0,0x100);
+      protocol_sendcfg_receiver(&report_pkt,0xff,7,0x1f);
+      protocol_sendcfg_version(&report_pkt,1);
+      protocol_sendcfg_attr(&report_pkt,1,0,0,0);
+      protocol_send(&report_pkt,0x2f,&pkt_buf,0x100);
+      g_robot_cfg_send_pending._0_1_ = '\0';
     }
-    RobotState_ModuleOfflineCntDec(FUN_004263c0);
-    sleepms_until(1,auStack_38,100);
+    RobotState_ModuleOfflineCntDec(mon_module_offline_cb);
+    sleepms_until(1,time_snap,100);
   } while( true );
 }
 

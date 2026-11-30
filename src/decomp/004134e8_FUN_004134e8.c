@@ -1,14 +1,16 @@
-/* 004134e8 FUN_004134e8 */
+/* 004134e8 robot_cfg_tab_update_handle (was FUN_004134e8) */
+/* event_id: unused; payload: 0x23 robot-config data; update_rv: update result */
 
-void FUN_004134e8(undefined4 param_1,int param_2)
+void robot_cfg_tab_update_handle(undefined4 event_id,int payload) __asm__("FUN_004134e8");
+void robot_cfg_tab_update_handle(undefined4 event_id,int payload)
 
 {
-  int iVar1;
+  int update_rv;
   
   RobotCfgTab_SetValid(1);
-  iVar1 = RobotCfgTab_Update(param_2 + 0xf);
-  if (iVar1 == 0) {
-    FUN_0041328c(param_2);
+  update_rv = RobotCfgTab_Update(payload + 0xf);
+  if (update_rv == 0) {
+    robot_cfg_tab_commit(payload);
     return;
   }
   return;

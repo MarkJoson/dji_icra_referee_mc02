@@ -1,32 +1,35 @@
 /* 0042e1a8 armor_get_cpuid_handler */
+#define k_armor_cpuid_id_base 0x240
+#define k_armor_cpuid_entry_size 0xe
+#define k_armor_cpuid_len 0xc
 
-void armor_get_cpuid_handler(undefined4 param_1,int param_2)
+void armor_get_cpuid_handler(undefined4 unused,int pkt)
 
 {
-  bool bVar1;
-  uint uVar2;
-  uint uVar3;
-  short_u *psVar4;
-  short sVar5;
+  bool scan_more;
+  uint cpuid_cnt;
+  uint scan_idx;
+  short_u *p_id_entry;
+  short cpuid_id;
   
-  uVar2 = (uint)DAT_00491f50;
-  if (uVar2 < 0xb) {
-    sVar5 = (*(byte *)(param_2 + 9) & 0x1f) + 0x240;
-    uVar3 = 0;
-    bVar1 = uVar2 != 0;
-    psVar4 = &DAT_00491f5e;
-    while (bVar1) {
-      uVar3 = uVar3 + 1;
-      if (*psVar4 == sVar5) {
+  cpuid_cnt = (uint)g_armor_cpuid_cnt;
+  if (cpuid_cnt < 0xb) {
+    cpuid_id = (*(byte *)(pkt + 9) & 0x1f) + k_armor_cpuid_id_base;
+    scan_idx = 0;
+    scan_more = cpuid_cnt != 0;
+    p_id_entry = &g_armor_cpuid_id_tab;
+    while (scan_more) {
+      scan_idx = scan_idx + 1;
+      if (*p_id_entry == cpuid_id) {
         return;
       }
-      bVar1 = uVar3 < uVar2;
-      psVar4 = psVar4 + 7;
+      scan_more = scan_idx < cpuid_cnt;
+      p_id_entry = p_id_entry + 7;
     }
-    (&DAT_00491f5e)[uVar2 * 7] = sVar5;
-    memcpy(&DAT_00491f52 + uVar2 * 0xe,(void *)(param_2 + 0xf),0xc);
-    FUN_0042df74(&DAT_00491f52 + (uint)DAT_00491f50 * 0xe);
-    DAT_00491f50 = DAT_00491f50 + 1;
+    (&g_armor_cpuid_id_tab)[cpuid_cnt * 7] = cpuid_id;
+    memcpy(&g_armor_cpuid_tab + cpuid_cnt * k_armor_cpuid_entry_size,(void *)(pkt + 0xf),k_armor_cpuid_len);
+    armor_cpuid_format_scratch(&g_armor_cpuid_tab + (uint)g_armor_cpuid_cnt * k_armor_cpuid_entry_size);
+    g_armor_cpuid_cnt = g_armor_cpuid_cnt + 1;
   }
   return;
 }

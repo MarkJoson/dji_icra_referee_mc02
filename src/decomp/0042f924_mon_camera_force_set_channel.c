@@ -1,9 +1,9 @@
 /* 0042f924 mon_camera_force_set_channel */
 
-void mon_camera_force_set_channel(undefined1 param_1)
+void mon_camera_force_set_channel(undefined1 channel)
 
 {
-  DAT_0048a030 = param_1;
+  g_camera_force_channel = channel;
   camera_update_channel();
   return;
 }

@@ -4,9 +4,9 @@ __time_t ntp_timestamp_s(void)
 
 {
   unsigned char __pad16[16]; unsigned char __frame[16];
-#define local_10 (*( timeval * )( __frame + 0 ))
-  gettimeofday(&local_10,(__timezone_ptr_t)0x0);
-  return local_10.tv_sec;
+#define now_timeval (*( timeval * )( __frame + 0 ))
+  gettimeofday(&now_timeval,(__timezone_ptr_t)0x0);
+  return now_timeval.tv_sec;
 }
 
 

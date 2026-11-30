@@ -1,94 +1,109 @@
-/* 004149d8 FUN_004149d8 */
+/* 004149d8 armor_hit_forward_handle (was FUN_004149d8) */
+/* file-local armor-hit constants */
+#define k_slot_index_mask 0x1f /* payload slot index mask */
+#define k_armor_history_stride 0x6c /* bytes per armor record in g_armor_hit_history */
+#define k_armor_history_word_stride 0x36 /* 16-bit words per armor record */
+#define k_armor_history_samples 0x32 /* samples stored per armor record */
+#define k_armor_history_bytes 100 /* byte span of the stored sample list */
+#define k_armor_history_last 0x31 /* last valid sample index */
+#define k_armor_hit_payload_len 0x10 /* forwarded 0x25 payload bytes */
+#define k_cmd_armor_hit_0x25 0x25 /* server command id for armor hits */
+#define k_hit_report_interval_ms 500 /* sendcfg attribute interval */
+#define k_armor_hit_light_ms 300 /* hit light-effect timer period */
+#define k_light_bit_armor_hit_42 0x200000 /* 42mm hit light-effect bit */
+#define k_light_bit_armor_hit_17 0x100000 /* 17mm hit light-effect bit */
+#define k_usec_per_sec 1000000 /* microseconds per second for the timestamp conversion */
 
-void FUN_004149d8(undefined4 param_1,int param_2,undefined4 param_3,int_u *param_4)
+void armor_hit_forward_handle(undefined4 event_id,int payload,undefined4 payload_len,int_u *timestamp) __asm__("FUN_004149d8");
+void armor_hit_forward_handle(undefined4 event_id,int payload,undefined4 payload_len,int_u *timestamp)
 
 {
-  longlong lVar1;
-  undefined4 uVar2;
-  byte bVar3;
-  uint uVar4;
-  int iVar5;
-  char *pcVar6;
-  int iVar7;
-  uint uVar8;
-  char *pcVar9;
+  longlong timestamp_us64;
+  undefined4 float_word;
+  byte armor_type;
+  uint scratch_u32;
+  int hist_offset;
+  char *p_armor_history;
+  int history_entry_index;
+  uint timestamp_low;
+  char *p_sample;
   unsigned char __pad16[16]; unsigned char __frame[65551];
-#define local_20 (*( uint * )( __frame + 0 ))
-#define local_1c (*( undefined4 * )( __frame + 4 ))
-#define local_18 (*( uint * )( __frame + 8 ))
-#define local_14 (*( uint * )( __frame + 12 ))
+#define hit_pkt_word0 (*( uint * )( __frame + 0 ))
+#define hit_pkt_word4 (*( undefined4 * )( __frame + 4 ))
+#define hit_ts_sec_be (*( uint * )( __frame + 8 ))
+#define hit_ts_usec_be (*( uint * )( __frame + 12 ))
 
-  uVar4 = *(byte *)(param_2 + 9) & 0x1f;
-  if (uVar4 < 10) {
-    pcVar6 = &DAT_0048aa04 + uVar4 * 0x6c;
-    if (*pcVar6 == '\0') {
-      *pcVar6 = '\x01';
-      iVar5 = 0;
+  scratch_u32 = *(byte *)(payload + 9) & k_slot_index_mask;
+  if (scratch_u32 < 10) {
+    p_armor_history = &g_armor_hit_history + scratch_u32 * k_armor_history_stride;
+    if (*p_armor_history == '\0') {
+      *p_armor_history = '\x01';
+      hist_offset = 0;
       do {
-        iVar7 = (*(byte *)(param_2 + 9) & 0x1f) * 0x36 + iVar5;
-        iVar5 = iVar5 + 1;
-        *(undefined2 *)(&DAT_0048aa04 + (iVar7 + 4) * 2) = *(undefined2 *)(param_2 + 10);
-      } while (iVar5 != 0x32);
+        history_entry_index = (*(byte *)(payload + 9) & k_slot_index_mask) * k_armor_history_word_stride + hist_offset;
+        hist_offset = hist_offset + 1;
+        *(undefined2 *)(&g_armor_hit_history + (history_entry_index + 4) * 2) = *(undefined2 *)(payload + 10);
+      } while (hist_offset != k_armor_history_samples);
     }
     else {
-      iVar5 = 0;
-      pcVar9 = pcVar6;
+      hist_offset = 0;
+      p_sample = p_armor_history;
       do {
-        iVar5 = iVar5 + 2;
-        if (*(short_u *)(pcVar9 + 8) == *(short_u *)(param_2 + 10)) {
+        hist_offset = hist_offset + 2;
+        if (*(short_u *)(p_sample + 8) == *(short_u *)(payload + 10)) {
           return;
         }
-        pcVar9 = pcVar6 + iVar5;
-      } while (iVar5 != 100);
-      *(short_u *)(&DAT_0048aa04 + (uVar4 * 0x36 + *(int_u *)(&DAT_0048aa08 + uVar4 * 0x6c) + 4) * 2) =
-           *(short_u *)(param_2 + 10);
-      iVar5 = (*(byte *)(param_2 + 9) & 0x1f) * 0x6c;
-      *(int_u *)(&DAT_0048aa08 + iVar5) = *(int_u *)(&DAT_0048aa08 + iVar5) + 1;
-      iVar5 = (*(byte *)(param_2 + 9) & 0x1f) * 0x6c;
-      if (0x31 < *(uint *)(&DAT_0048aa08 + iVar5)) {
-        *(undefined4 *)(&DAT_0048aa08 + iVar5) = 0;
+        p_sample = p_armor_history + hist_offset;
+      } while (hist_offset != k_armor_history_bytes);
+      *(short_u *)(&g_armor_hit_history + (scratch_u32 * k_armor_history_word_stride + *(int_u *)(&g_armor_hit_history_index + scratch_u32 * k_armor_history_stride) + 4) * 2) =
+           *(short_u *)(payload + 10);
+      hist_offset = (*(byte *)(payload + 9) & k_slot_index_mask) * k_armor_history_stride;
+      *(int_u *)(&g_armor_hit_history_index + hist_offset) = *(int_u *)(&g_armor_hit_history_index + hist_offset) + 1;
+      hist_offset = (*(byte *)(payload + 9) & k_slot_index_mask) * k_armor_history_stride;
+      if (k_armor_history_last < *(uint *)(&g_armor_hit_history_index + hist_offset)) {
+        *(undefined4 *)(&g_armor_hit_history_index + hist_offset) = 0;
       }
     }
   }
-  uVar2 = HOST_ENDIAN_FLOAT(*(undefined4 *)(param_2 + 0xf));
-  *(undefined4 *)(param_2 + 0xf) = uVar2;
-  uVar2 = HOST_ENDIAN_FLOAT(*(undefined4 *)(param_2 + 0x13));
-  *(undefined4 *)(param_2 + 0x13) = uVar2;
-  local_20 = CONCAT13(*(undefined1 *)(param_2 + 0x17),
-                      (int3)CONCAT31(local_20._0_3_,*(undefined1 *)(param_2 + 9))) & 0x3ffff1f;
-  uVar4 = __fixunssfsi(uVar2);
-  local_20 = local_20 & 0xff0000ff | (uVar4 & 0xffff) << 8;
-  local_1c = *(undefined4 *)(param_2 + 0xf);
-  if (param_4 == (int_u *)0x0) {
-    local_14 = 0;
-    local_18 = 0;
+  float_word = HOST_ENDIAN_FLOAT(*(undefined4 *)(payload + 0xf));
+  *(undefined4 *)(payload + 0xf) = float_word;
+  float_word = HOST_ENDIAN_FLOAT(*(undefined4 *)(payload + 0x13));
+  *(undefined4 *)(payload + 0x13) = float_word;
+  hit_pkt_word0 = CONCAT13(*(undefined1 *)(payload + 0x17),
+                      (int3)CONCAT31(hit_pkt_word0._0_3_,*(undefined1 *)(payload + 9))) & 0x3ffff1f;
+  scratch_u32 = __fixunssfsi(float_word);
+  hit_pkt_word0 = hit_pkt_word0 & 0xff0000ff | (scratch_u32 & 0xffff) << 8;
+  hit_pkt_word4 = *(undefined4 *)(payload + 0xf);
+  if (timestamp == (int_u *)0x0) {
+    hit_ts_usec_be = 0;
+    hit_ts_sec_be = 0;
   }
   else {
-    lVar1 = (longlong)*param_4 * 1000000 + (longlong)param_4[1];
-    uVar8 = (uint)lVar1;
-    uVar4 = (uint)((ulonglong)lVar1 >> 0x20);
-    local_18 = uVar8 * 0x1000000 | uVar8 >> 0x18 | (uVar8 & 0xff0000) >> 8 | (uVar8 & 0xff00) << 8;
-    local_14 = uVar4 * 0x1000000 | uVar4 >> 0x18 | (uVar4 & 0xff0000) >> 8 | (uVar4 & 0xff00) << 8;
+    timestamp_us64 = (longlong)*timestamp * k_usec_per_sec + (longlong)timestamp[1];
+    timestamp_low = (uint)timestamp_us64;
+    scratch_u32 = (uint)((ulonglong)timestamp_us64 >> 0x20);
+    hit_ts_sec_be = timestamp_low * 0x1000000 | timestamp_low >> 0x18 | (timestamp_low & 0xff0000) >> 8 | (timestamp_low & 0xff00) << 8;
+    hit_ts_usec_be = scratch_u32 * 0x1000000 | scratch_u32 >> 0x18 | (scratch_u32 & 0xff0000) >> 8 | (scratch_u32 & 0xff00) << 8;
   }
-  local_1c = HOST_ENDIAN_FLOAT();
-  local_20 = local_20 & 0xff0000ff |
-             ((local_20 >> 8 & 0xffff) >> 8 | (local_20 >> 8 & 0xff) << 8) << 8;
-  protocol_send_server(2,500,1,0,0x25,&local_20,0x10);
-  bVar3 = *(byte *)(param_2 + 0x17) & 3;
-  if (bVar3 == 2) {
-    GameState_SetLightEffectBits(0x200000);
-    stimer_set_period_ms(DAT_0048ae7c,300);
-    uVar2 = DAT_0048ae7c;
+  hit_pkt_word4 = HOST_ENDIAN_FLOAT();
+  hit_pkt_word0 = hit_pkt_word0 & 0xff0000ff |
+             ((hit_pkt_word0 >> 8 & 0xffff) >> 8 | (hit_pkt_word0 >> 8 & 0xff) << 8) << 8;
+  protocol_send_server(2,k_hit_report_interval_ms,1,0,k_cmd_armor_hit_0x25,&hit_pkt_word0,k_armor_hit_payload_len);
+  armor_type = *(byte *)(payload + 0x17) & 3;
+  if (armor_type == 2) {
+    GameState_SetLightEffectBits(k_light_bit_armor_hit_42);
+    stimer_set_period_ms(g_game_attacked_42mm_timer,k_armor_hit_light_ms);
+    float_word = g_game_attacked_42mm_timer;
   }
   else {
-    if (bVar3 != 1) {
+    if (armor_type != 1) {
       return;
     }
-    GameState_SetLightEffectBits(0x100000);
-    stimer_set_period_ms(DAT_0048ae78,300);
-    uVar2 = DAT_0048ae78;
+    GameState_SetLightEffectBits(k_light_bit_armor_hit_17);
+    stimer_set_period_ms(g_game_attacked_17mm_timer,k_armor_hit_light_ms);
+    float_word = g_game_attacked_17mm_timer;
   }
-  stimer_reset(uVar2);
+  stimer_reset(float_word);
   return;
 }
 

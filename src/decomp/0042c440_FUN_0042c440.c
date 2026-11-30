@@ -1,50 +1,51 @@
-/* 0042c440 FUN_0042c440 */
-
-undefined4 FUN_0042c440(uint param_1)
+/* 0042c440 robot_cfg_type_to_param_id (was FUN_0042c440) */
+undefined4 robot_cfg_type_to_param_id(uint robot_type) __asm__("FUN_0042c440");
+undefined4 robot_cfg_type_to_param_id(uint robot_type)
 
 {
-  undefined4 uVar1;
-  uint uVar2;
+  /* wave 2: robot_type is mapped to type_id which yields the persisted param_id. */
+  undefined4 param_id;
+  uint type_id;
   
-  uVar1 = 5;
-  if (param_1 != 5) {
-    if (param_1 < 6) {
-      if (param_1 == 2) {
+  param_id = 5;
+  if (robot_type != 5) {
+    if (robot_type < 6) {
+      if (robot_type == 2) {
         return 3;
       }
-      uVar2 = 1;
-      if (param_1 < 3) {
-        uVar1 = 2;
+      type_id = 1;
+      if (robot_type < 3) {
+        param_id = 2;
       }
       else {
-        if (param_1 == 3) {
+        if (robot_type == 3) {
           return 4;
         }
-        uVar1 = 6;
-        uVar2 = 4;
+        param_id = 6;
+        type_id = 4;
       }
     }
     else {
-      if (param_1 == 0x42) {
+      if (robot_type == 0x42) {
         return 9;
       }
-      uVar2 = 0x41;
-      if (param_1 < 0x43) {
-        uVar1 = 8;
+      type_id = 0x41;
+      if (robot_type < 0x43) {
+        param_id = 8;
       }
       else {
-        if (param_1 == 0x43) {
+        if (robot_type == 0x43) {
           return 10;
         }
-        uVar1 = 7;
-        uVar2 = 0x80;
+        param_id = 7;
+        type_id = 0x80;
       }
     }
-    if (param_1 != uVar2) {
+    if (robot_type != type_id) {
       return 0;
     }
   }
-  return uVar1;
+  return param_id;
 }
 
 

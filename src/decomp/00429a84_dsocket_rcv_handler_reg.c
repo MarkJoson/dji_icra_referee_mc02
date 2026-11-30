@@ -1,9 +1,9 @@
 /* 00429a84 dsocket_rcv_handler_reg */
 
-void dsocket_rcv_handler_reg(undefined4 param_1)
+void dsocket_rcv_handler_reg(undefined4 handler)
 
 {
-  DAT_00491740 = param_1;
+  p_dsocket_rcv_handler = handler;
   return;
 }
 

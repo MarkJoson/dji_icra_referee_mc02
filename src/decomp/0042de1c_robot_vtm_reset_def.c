@@ -3,7 +3,7 @@
 void robot_vtm_reset_def(void)
 
 {
-  robot_vtm_tab_update(&DAT_0044ace4);
+  robot_vtm_tab_update(&k_robot_vtm_default_table);
   return;
 }
 

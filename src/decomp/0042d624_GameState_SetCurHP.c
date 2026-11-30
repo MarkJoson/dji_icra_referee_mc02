@@ -1,9 +1,9 @@
 /* 0042d624 GameState_SetCurHP */
 
-void GameState_SetCurHP(undefined4 param_1)
+void GameState_SetCurHP(undefined4 cur_hp)
 
 {
-  DAT_00491dcc = param_1;
+  g_game_state_cur_hp = cur_hp;
   return;
 }
 

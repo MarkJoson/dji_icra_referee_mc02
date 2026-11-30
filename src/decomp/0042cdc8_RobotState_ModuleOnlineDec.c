@@ -1,14 +1,15 @@
 /* 0042cdc8 RobotState_ModuleOnlineDec */
 
-void RobotState_ModuleOnlineDec(undefined1 param_1)
+void RobotState_ModuleOnlineDec(undefined1 module_idx)
 
 {
-  undefined8 uVar1;
+  /* wave 2: shifted_mask = 1 << module_idx clears the online bit. */
+  undefined8 shifted_mask;
   
-  uVar1 = __ashldi3(0,1,param_1);
-  DAT_00491e20 = DAT_00491e20 & ~(uint)((ulonglong)uVar1 >> 0x20);
-  DAT_00491e24 = DAT_00491e24 & ~(uint)uVar1;
-  DAT_00491e18 = DAT_00491e18 + -1;
+  shifted_mask = __ashldi3(0,1,module_idx);
+  g_robot_state_module_online_mask_hi = g_robot_state_module_online_mask_hi & ~(uint)((ulonglong)shifted_mask >> 0x20);
+  g_robot_state_module_online_mask_lo = g_robot_state_module_online_mask_lo & ~(uint)shifted_mask;
+  g_robot_state_module_online_cnt = g_robot_state_module_online_cnt + -1;
   return;
 }
 

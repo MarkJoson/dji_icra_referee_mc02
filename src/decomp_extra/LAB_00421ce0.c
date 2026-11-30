@@ -1,6 +1,6 @@
 /* LAB_00421ce0 */
 
-void FUN_00421ce0(void)
+void hp_calc_ignore_rfid_cb(void)
 
 {
   return;

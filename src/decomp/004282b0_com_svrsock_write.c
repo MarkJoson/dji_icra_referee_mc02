@@ -1,15 +1,15 @@
 /* 004282b0 com_svrsock_write */
 
-void com_svrsock_write(undefined4 param_1,undefined4 param_2)
+void com_svrsock_write(undefined4 buf,undefined4 len)
 
 {
-  int iVar1;
+  int ssid_type;
   
-  iVar1 = WIFI_GetCurConnSsidType();
-  if (iVar1 == 0) {
+  ssid_type = WIFI_GetCurConnSsidType();
+  if (ssid_type == 0) {
     return;
   }
-  svrsock_send(param_1,param_2);
+  svrsock_send(buf,len);
   return;
 }
 

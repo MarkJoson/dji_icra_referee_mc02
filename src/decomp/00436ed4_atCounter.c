@@ -1,12 +1,14 @@
 /* 00436ed4 atCounter */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
+#define k_atca_counter_opcode 0x24 /* Counter command opcode */
 
-undefined4 atCounter(int param_1)
+undefined4 atCounter(int packet)
 
 {
-  *(undefined1 *)(param_1 + 2) = 0x24;
-  *(undefined1 *)(param_1 + 1) = 7;
-  *(undefined2 *)(param_1 + 0x8a) = 7;
-  *(ushort *)(param_1 + 4) = *(ushort *)(param_1 + 4) >> 8 | *(ushort *)(param_1 + 4) << 8;
+  *(undefined1 *)(packet + 2) = k_atca_counter_opcode;
+  *(undefined1 *)(packet + 1) = 7;
+  *(undefined2 *)(packet + 0x8a) = 7;
+  *(ushort *)(packet + 4) = *(ushort *)(packet + 4) >> 8 | *(ushort *)(packet + 4) << 8;
   atCalcCrc();
   return 0;
 }

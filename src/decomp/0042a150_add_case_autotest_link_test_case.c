@@ -3,16 +3,16 @@
 void add_case_autotest_link_test_case(void)
 
 {
-  DAT_004917c8 = "protocol_auto";
-  DAT_004917cc = link_test_ops_cases;
-  DAT_004917d0 = &PTR_DAT_00489950;
-  DAT_004917d4 = &DAT_004917c4;
-  DAT_004917d8 = &DAT_004917c0;
-  DAT_004917dc = 8;
-  DAT_004917de = 3;
-  DAT_004917e0 = 0;
-  memset(&DAT_004917f4,0,0x50);
-  add_test_table_info(&DAT_004917c8);
+  p_autotest_link_test_name = "protocol_auto";
+  p_autotest_link_test_ops_cases = link_test_ops_cases;
+  p_autotest_link_test_obs = &p_autotest_link_test_observables;
+  p_autotest_link_test_ops_bitmap_ptr = &g_autotest_link_test_ops_bitmap;
+  p_autotest_link_test_obs_bitmap_ptr = &g_autotest_link_test_obs_bitmap;
+  g_autotest_link_test_ops_count = 8;
+  g_autotest_link_test_obs_count = 3;
+  g_autotest_link_test_reserved = 0;
+  memset(&g_autotest_link_test_results,0,0x50);
+  add_test_table_info(&p_autotest_link_test_name);
   return;
 }
 

@@ -1,15 +1,16 @@
 /* 0043a770 get_crc8 */
+/* Renamed: param_1 -> data, param_2 -> len, bVar1 -> more */
 
-void get_crc8(int param_1,int param_2)
+void get_crc8(int data,int len)
 
 {
-  bool bVar1;
+  bool more;
   
-  param_2 = param_1 + param_2;
+  len = data + len;
   do {
-    bVar1 = param_1 != param_2;
-    param_1 = param_1 + 1;
-  } while (bVar1);
+    more = data != len;
+    data = data + 1;
+  } while (more);
   return;
 }
 

@@ -3,15 +3,15 @@
 void add_case_autotest_temp_case(void)
 
 {
-  DAT_00491858 = "autotest_temp";
-  DAT_0049185c = power_ops_cases;
-  DAT_00491860 = &power_obses;
-  DAT_00491864 = &DAT_00491854;
-  DAT_00491868 = &DAT_00491850;
-  DAT_0049186c = 5;
-  DAT_0049186e = 4;
-  DAT_00491870 = 0;
-  add_test_table_info(&DAT_00491858);
+  p_autotest_temp_name = "autotest_temp";
+  p_autotest_temp_ops_cases = power_ops_cases;
+  p_autotest_temp_obs = &power_obses;
+  p_autotest_temp_ops_bitmap_ptr = &g_autotest_temp_ops_bitmap;
+  p_autotest_temp_obs_bitmap_ptr = &g_autotest_temp_obs_bitmap;
+  g_autotest_temp_ops_count = 5;
+  g_autotest_temp_obs_count = 4;
+  g_autotest_temp_reserved = 0;
+  add_test_table_info(&p_autotest_temp_name);
   return;
 }
 

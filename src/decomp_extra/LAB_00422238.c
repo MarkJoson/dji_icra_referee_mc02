@@ -1,9 +1,9 @@
 /* LAB_00422238 */
 
-void FUN_00422238(void)
+void light_manager_shooter_heat_timer1_cb(void)
 
 {
-  DAT_00491674 = DAT_00491674 & 0xfff7;
+  g_light_shooter_fx_mask = g_light_shooter_fx_mask & 0xfff7;
   return;
 }
 

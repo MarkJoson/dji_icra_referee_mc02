@@ -1,45 +1,49 @@
 /* 00412718 sysparam_set_robotid */
 
-void sysparam_set_robotid(byte param_1)
+/* file-local robot-id scheme constants */
+#define k_robot_id_scheme2_max 0xc9 /* ids below this belong to the 101..200 second scheme */
+#define k_robot_id_scheme2_offset 0x9c /* subtract 100 modulo 256 to normalize scheme 2 ids */
+
+void sysparam_set_robotid(byte robot_id)
 
 {
-  byte bVar1;
-  uint uVar2;
+  byte lookup_id;
+  uint robot_type;
   
-  if (param_1 < 0xc9) {
-    bVar1 = param_1;
-    if (100 < param_1) {
-      bVar1 = param_1 + 0x9c;
+  if (robot_id < k_robot_id_scheme2_max) {
+    lookup_id = robot_id;
+    if (100 < robot_id) {
+      lookup_id = robot_id + k_robot_id_scheme2_offset;
     }
-    switch(bVar1) {
+    switch(lookup_id) {
     case 1:
-      uVar2 = 2;
+      robot_type = 2;
       break;
     case 2:
-      uVar2 = 3;
+      robot_type = 3;
       break;
     case 3:
     case 4:
     case 5:
-      uVar2 = 1;
+      robot_type = 1;
       break;
     case 6:
-      uVar2 = 5;
+      robot_type = 5;
       break;
     case 7:
-      uVar2 = 4;
+      robot_type = 4;
       break;
     case 8:
-      uVar2 = 6;
+      robot_type = 6;
       break;
     case 9:
-      uVar2 = 7;
+      robot_type = 7;
       break;
     case 10:
-      uVar2 = 0x80;
+      robot_type = 0x80;
       break;
     case 0xb:
-      uVar2 = 8;
+      robot_type = 8;
       break;
     case 0xc:
     case 0xd:
@@ -49,25 +53,25 @@ void sysparam_set_robotid(byte param_1)
     case 0x11:
       goto switchD_00412788_caseD_c;
     default:
-      uVar2 = 0;
+      robot_type = 0;
     }
   }
   else {
 switchD_00412788_caseD_c:
-    uVar2 = (uint)DAT_0048a85c;
+    robot_type = (uint)g_sysparam_robot_type;
   }
-  pthread_mutex_lock((pthread_mutex_t *)&DAT_0048a830);
-  if (2 < uVar2 - 1) {
-    DAT_0048a87c = DAT_0048a87c & 0xfffffff7;
+  pthread_mutex_lock((pthread_mutex_t *)&g_sysparam_mutex);
+  if (2 < robot_type - 1) {
+    g_sysparam_fun_mask = g_sysparam_fun_mask & 0xfffffff7;
   }
-  DAT_0048a880 = '\x01';
-  if (100 < param_1) {
-    DAT_0048a880 = (param_1 < 0xc9) << 1;
+  g_sysparam_robot_color = '\x01';
+  if (100 < robot_id) {
+    g_sysparam_robot_color = (robot_id < k_robot_id_scheme2_max) << 1;
   }
-  DAT_0048a85c = (byte)uVar2;
-  DAT_0048a848 = 1;
-  DAT_0048a85d = param_1;
-  pthread_mutex_unlock((pthread_mutex_t *)&DAT_0048a830);
+  g_sysparam_robot_type = (byte)robot_type;
+  g_sysparam_dirty = 1;
+  g_sysparam_robot_id = robot_id;
+  pthread_mutex_unlock((pthread_mutex_t *)&g_sysparam_mutex);
   return;
 }
 

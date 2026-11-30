@@ -3,36 +3,36 @@
 void power_mgr_loop(void)
 
 {
-  undefined1 auStack_28 [24];
+  undefined1 sendcfg_buf [24];
   unsigned char __pad16[16]; unsigned char __frame[6162];
-#define local_10 (*( char * )( __frame + 0 ))
-#define local_f (*( char * )( __frame + 1 ))
-#define local_e (*( char * )( __frame + 2 ))
+#define switch_cmd_ch0 (*( char * )( __frame + 0 ))
+#define switch_cmd_ch1 (*( char * )( __frame + 1 ))
+#define switch_cmd_ch2 (*( char * )( __frame + 2 ))
 
-  local_10 = '\0';
-  local_f = '\0';
-  local_e = '\0';
-  if ((DAT_0048a040 == DAT_0048a044) || (DAT_0048a044 == '\0')) {
-    if ((DAT_0048a041 == DAT_0048a045) || (DAT_0048a045 == '\0')) {
-      if (DAT_0048a042 == PTR_DAT_0048a046._0_1_) {
+  switch_cmd_ch0 = '\0';
+  switch_cmd_ch1 = '\0';
+  switch_cmd_ch2 = '\0';
+  if ((g_power_mgr_switch_current_ch0 == g_power_mgr_switch_target_ch0) || (g_power_mgr_switch_target_ch0 == '\0')) {
+    if ((g_power_mgr_switch_current_ch1 == g_power_mgr_switch_target_ch1) || (g_power_mgr_switch_target_ch1 == '\0')) {
+      if (g_power_mgr_switch_current_ch2 == g_power_mgr_switch_target_ch2._0_1_) {
         return;
       }
-      if (PTR_DAT_0048a046._0_1_ == '\0') {
+      if (g_power_mgr_switch_target_ch2._0_1_ == '\0') {
         return;
       }
-      local_e = PTR_DAT_0048a046._0_1_;
+      switch_cmd_ch2 = g_power_mgr_switch_target_ch2._0_1_;
     }
     else {
-      local_f = DAT_0048a045;
+      switch_cmd_ch1 = g_power_mgr_switch_target_ch1;
     }
   }
   else {
-    local_10 = DAT_0048a044;
+    switch_cmd_ch0 = g_power_mgr_switch_target_ch0;
   }
-  protocol_sendcfg_receiver(auStack_28,0xf,0,0);
-  protocol_sendcfg_attr(auStack_28,2,500,1,0);
-  protocol_sendcfg_version(auStack_28,1);
-  protocol_send(auStack_28,0x1802,&local_10,3);
+  protocol_sendcfg_receiver(sendcfg_buf,0xf,0,0);
+  protocol_sendcfg_attr(sendcfg_buf,2,500,1,0);
+  protocol_sendcfg_version(sendcfg_buf,1);
+  protocol_send(sendcfg_buf,0x1802,&switch_cmd_ch0,3);
   return;
 }
 

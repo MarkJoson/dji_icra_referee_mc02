@@ -1,14 +1,15 @@
 /* 0043cb28 fifo_s_gets */
+/* Renamed: param_1 -> p_fifo, param_2 -> p_dst, param_3 -> len, __src -> p_src, sVar1 -> avail, __n -> n, __mutex -> mutex */
 
-size_t fifo_s_gets(int_u *param_1,void *param_2,size_t param_3)
+size_t fifo_s_gets(int_u *p_fifo,void *p_dst,size_t len)
 
 {
-  void *__src;
-  size_t sVar1;
-  size_t __n;
-  pthread_mutex_t *__mutex;
+  void *p_src;
+  size_t avail;
+  size_t n;
+  pthread_mutex_t *mutex;
   
-  if (param_1 == (int_u *)0x0) {
+  if (p_fifo == (int_u *)0x0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x175);
@@ -16,45 +17,45 @@ size_t fifo_s_gets(int_u *param_1,void *param_2,size_t param_3)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  if (param_2 == (void *)0x0) {
-    __n = 0xffffffff;
+  if (p_dst == (void *)0x0) {
+    n = 0xffffffff;
   }
   else {
-    __mutex = (pthread_mutex_t *)(param_1 + 6);
-    __n = 0;
-    if (param_1[3] != 0) {
-      pthread_mutex_lock(__mutex);
-      sVar1 = param_1[3];
-      if (sVar1 == 0) {
-        pthread_mutex_unlock(__mutex);
-        __n = sVar1;
+    mutex = (pthread_mutex_t *)(p_fifo + 6);
+    n = 0;
+    if (p_fifo[3] != 0) {
+      pthread_mutex_lock(mutex);
+      avail = p_fifo[3];
+      if (avail == 0) {
+        pthread_mutex_unlock(mutex);
+        n = avail;
       }
       else {
-        if ((uint)param_1[1] < (uint)param_1[4]) {
-          param_1[4] = *param_1;
+        if ((uint)p_fifo[1] < (uint)p_fifo[4]) {
+          p_fifo[4] = *p_fifo;
         }
-        __n = param_3;
-        if ((int)sVar1 < (int)param_3) {
-          __n = sVar1;
+        n = len;
+        if ((int)avail < (int)len) {
+          n = avail;
         }
-        __src = (void *)param_1[4];
-        sVar1 = (param_1[1] - (int)__src) + 1;
-        if ((int)sVar1 < (int)__n) {
-          memcpy(param_2,__src,sVar1);
-          memcpy((void *)((int)param_2 + sVar1),(void *)*param_1,__n - sVar1);
-          param_1[4] = *param_1 + (__n - sVar1);
+        p_src = (void *)p_fifo[4];
+        avail = (p_fifo[1] - (int)p_src) + 1;
+        if ((int)avail < (int)n) {
+          memcpy(p_dst,p_src,avail);
+          memcpy((void *)((int)p_dst + avail),(void *)*p_fifo,n - avail);
+          p_fifo[4] = *p_fifo + (n - avail);
         }
         else {
-          memcpy(param_2,__src,__n);
-          param_1[4] = param_1[4] + __n;
+          memcpy(p_dst,p_src,n);
+          p_fifo[4] = p_fifo[4] + n;
         }
-        param_1[2] = param_1[2] + __n;
-        param_1[3] = param_1[3] - __n;
-        pthread_mutex_unlock(__mutex);
+        p_fifo[2] = p_fifo[2] + n;
+        p_fifo[3] = p_fifo[3] - n;
+        pthread_mutex_unlock(mutex);
       }
     }
   }
-  return __n;
+  return n;
 }
 
 

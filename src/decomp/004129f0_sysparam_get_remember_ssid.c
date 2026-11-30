@@ -3,7 +3,7 @@
 undefined * sysparam_get_remember_ssid(void)
 
 {
-  return &DAT_0048a861;
+  return &g_sysparam_remember_ssid;
 }
 
 

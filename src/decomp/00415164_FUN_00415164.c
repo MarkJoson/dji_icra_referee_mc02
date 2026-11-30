@@ -1,19 +1,19 @@
-/* 00415164 FUN_00415164 */
-
-int FUN_00415164(int_u *param_1)
+/* 00415164 ui_page_stack_pop (was FUN_00415164) */
+int ui_page_stack_pop(int_u *stack) __asm__("FUN_00415164");
+int ui_page_stack_pop(int_u *stack) /* stack: [0]=depth, [2..]=entries */
 
 {
-  int iVar1;
+  int depth; /* current stack depth (0 = empty) */
   
-  if (param_1 == (int_u *)0x0) {
+  if (stack == (int_u *)0x0) {
     return 0;
   }
-  iVar1 = *param_1;
-  if (iVar1 == 0) {
+  depth = *stack;
+  if (depth == 0) {
     return 0;
   }
-  *param_1 = iVar1 + -1;
-  return param_1[iVar1 + 1];
+  *stack = depth + -1;
+  return stack[depth + 1];
 }
 
 

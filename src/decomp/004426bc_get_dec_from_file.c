@@ -1,25 +1,29 @@
 /* 004426bc get_dec_from_file */
 
-undefined4 get_dec_from_file(char *param_1,int_u *param_2)
+#define k_file_io_err 0xffffffff /* -1: null path / popen failure */
+#define k_dec_out_buf_size 0x40 /* popen output buffer size */
+
+undefined4 get_dec_from_file(char *path,int_u *out_value)
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  char acStack_248 [512];
-  char acStack_48 [64];
+  int popen_rc;
+  undefined4 rc;
+  char cmd_buf [512];
+  char out_buf [64];
   
-  if (param_1 == (char *)0x0) {
-    return 0xffffffff;
+  if (path == (char *)0x0) {
+    return k_file_io_err;
   }
-  sprintf(acStack_248,"cat %s",param_1);
-  iVar1 = get_popen_result(acStack_248,acStack_48,0x40,1);
-  uVar2 = 0xffffffff;
-  if (iVar1 != 0) {
-    iVar1 = atoi(acStack_48);
-    *param_2 = iVar1;
-    uVar2 = 0;
+  /* Read an integer back through cat and atoi. */
+  sprintf(cmd_buf,"cat %s",path);
+  popen_rc = get_popen_result(cmd_buf,out_buf,k_dec_out_buf_size,1);
+  rc = k_file_io_err;
+  if (popen_rc != 0) {
+    popen_rc = atoi(out_buf);
+    *out_value = popen_rc;
+    rc = 0;
   }
-  return uVar2;
+  return rc;
 }
 
 

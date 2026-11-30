@@ -1,18 +1,18 @@
-/* 00429ec0 FUN_00429ec0 */
-
-void FUN_00429ec0(undefined1 *param_1,char *param_2,undefined2 *param_3)
+/* 00429ec0 case_autotest_set_robotid_type (was FUN_00429ec0) */
+void case_autotest_set_robotid_type(undefined1 *payload,char *status_out,undefined2 *reply_len) __asm__("FUN_00429ec0");
+void case_autotest_set_robotid_type(undefined1 *payload,char *status_out,undefined2 *reply_len)
 
 {
-  undefined1 uVar1;
-  int iVar2;
+  undefined1 robot_type;
+  int save_ret;
   
-  uVar1 = param_1[1];
-  sysparam_set_robotid(*param_1);
-  sysparam_set_robottype(uVar1);
+  robot_type = payload[1];
+  sysparam_set_robotid(*payload);
+  sysparam_set_robottype(robot_type);
   camera_update_channel();
-  iVar2 = sysparam_save();
-  *param_3 = 1;
-  *param_2 = -(iVar2 != 0);
+  save_ret = sysparam_save();
+  *reply_len = 1;
+  *status_out = -(save_ret != 0);
   return;
 }
 

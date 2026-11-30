@@ -1,12 +1,13 @@
 /* 0043cddc fifo_s_preread */
+/* Renamed: param_1 -> p_fifo, param_2 -> offset, iVar1 -> byte_value, pcVar2 -> pos */
 
-int fifo_s_preread(int_u *param_1,int param_2)
+int fifo_s_preread(int_u *p_fifo,int offset)
 
 {
-  int iVar1;
-  char *pcVar2;
+  int byte_value;
+  char *pos;
   
-  if (param_1 == (int_u *)0x0) {
+  if (p_fifo == (int_u *)0x0) {
     printf("[assert]: %s, %d",
            "/var/lib/jenkins/workspace/FQ1702-DB-MC-Linux/src/protocol_v1/robomaster_protocol/support/fifo.c"
            ,0x1e2);
@@ -14,15 +15,15 @@ int fifo_s_preread(int_u *param_1,int param_2)
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   }
-  iVar1 = 0;
-  if (param_2 <= param_1[3]) {
-    pcVar2 = (char *)(param_1[4] + param_2);
-    if ((char *)param_1[1] < pcVar2) {
-      pcVar2 = pcVar2 + *param_1 + (-1 - param_1[1]);
+  byte_value = 0;
+  if (offset <= p_fifo[3]) {
+    pos = (char *)(p_fifo[4] + offset);
+    if ((char *)p_fifo[1] < pos) {
+      pos = pos + *p_fifo + (-1 - p_fifo[1]);
     }
-    iVar1 = (int)*pcVar2;
+    byte_value = (int)*pos;
   }
-  return iVar1;
+  return byte_value;
 }
 
 

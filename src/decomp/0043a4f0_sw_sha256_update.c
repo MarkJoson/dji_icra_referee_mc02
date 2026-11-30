@@ -1,30 +1,31 @@
 /* 0043a4f0 sw_sha256_update */
+/* Renamed: param_1 -> ctx, param_2 -> data, param_3 -> len, uVar1 -> tmp_u32, __n -> copy_len, iVar2 -> block_bytes */
 
-void sw_sha256_update(int_u *param_1,void *param_2,uint param_3)
+void sw_sha256_update(int_u *ctx,void *data,uint len)
 
 {
-  uint uVar1;
-  uint __n;
-  int iVar2;
+  uint tmp_u32;
+  uint copy_len;
+  int block_bytes;
   
-  uVar1 = 0x40 - param_1[1];
-  __n = param_3;
-  if (uVar1 < param_3) {
-    __n = uVar1;
+  tmp_u32 = 0x40 - ctx[1];
+  copy_len = len;
+  if (tmp_u32 < len) {
+    copy_len = tmp_u32;
   }
-  memcpy((void *)((int)param_1 + param_1[1] + 8),param_2,__n);
-  if (param_3 + param_1[1] < 0x40) {
-    param_1[1] = param_3 + param_1[1];
+  memcpy((void *)((int)ctx + ctx[1] + 8),data,copy_len);
+  if (len + ctx[1] < 0x40) {
+    ctx[1] = len + ctx[1];
     return;
   }
-  uVar1 = param_3 - __n >> 6;
-  FUN_0043a1e0(param_1,param_1 + 2,1);
-  FUN_0043a1e0(param_1,(int)param_2 + __n,uVar1);
-  iVar2 = (uVar1 + 1) * 0x40;
-  uVar1 = param_3 - __n & 0x3f;
-  *param_1 = *param_1 + iVar2;
-  param_1[1] = uVar1;
-  memcpy(param_1 + 2,(void *)((int)param_2 + iVar2 + -0x40 + __n),uVar1);
+  tmp_u32 = len - copy_len >> 6;
+  sw_sha256_transform(ctx,ctx + 2,1);
+  sw_sha256_transform(ctx,(int)data + copy_len,tmp_u32);
+  block_bytes = (tmp_u32 + 1) * 0x40;
+  tmp_u32 = len - copy_len & 0x3f;
+  *ctx = *ctx + block_bytes;
+  ctx[1] = tmp_u32;
+  memcpy(ctx + 2,(void *)((int)data + block_bytes + -0x40 + copy_len),tmp_u32);
   return;
 }
 

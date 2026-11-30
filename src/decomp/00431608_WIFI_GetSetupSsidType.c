@@ -3,7 +3,7 @@
 undefined4 WIFI_GetSetupSsidType(void)
 
 {
-  return DAT_0048a050;
+  return g_wifi_setup_ssid_type;
 }
 
 

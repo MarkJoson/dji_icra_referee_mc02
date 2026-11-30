@@ -1,10 +1,10 @@
 /* 0042f8f0 mon_camera_country_handler */
 
-void mon_camera_country_handler(undefined4 param_1,int param_2)
+void mon_camera_country_handler(undefined4 cmd_ctx,int req_payload)
 
 {
-  DAT_0048a038 = (uint)*(byte *)(param_2 + 0xf);
-  DAT_0048a034 = 1;
+  g_camera_country_code = (uint)*(byte *)(req_payload + 0xf);
+  g_camera_version = 1;
   return;
 }
 

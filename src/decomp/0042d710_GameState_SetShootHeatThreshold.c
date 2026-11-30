@@ -1,9 +1,9 @@
 /* 0042d710 GameState_SetShootHeatThreshold */
 
-void GameState_SetShootHeatThreshold(uint param_1,undefined4 param_2)
+void GameState_SetShootHeatThreshold(uint robot_index,undefined4 threshold)
 
 {
-  *(undefined4 *)(&DAT_00491dc8 + ((param_1 & 0xff) + 10) * 4) = param_2;
+  *(undefined4 *)(&g_game_state_level + ((robot_index & 0xff) + 10) * 4) = threshold;
   return;
 }
 

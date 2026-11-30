@@ -1,33 +1,34 @@
 /* 00418904 menu_get_ext_mon_info_handle */
 
-void menu_get_ext_mon_info_handle(undefined4 param_1,int param_2)
+#define k_ui_ext_mon_entry_stride 0x15
+void menu_get_ext_mon_info_handle(undefined4 ctx,int packet) /* ctx: unused, packet: extended module info packet */
 
 {
-  undefined1 uVar1;
-  int iVar2;
-  int iVar3;
-  char *pcVar4;
-  char acStack_20 [20];
+  undefined1 version_byte; /* module version byte */
+  int entry_idx; /* entry index, reused as byte offset */
+  int next_idx; /* next entry index */
+  char *table_ptr; /* entry table walker */
+  char sn_buf [20]; /* module serial number buffer */
   
-  strncpy(acStack_20,(char *)(param_2 + 0x13),0xe);
-  pcVar4 = &DAT_0048b1c0;
-  iVar2 = 0;
+  strncpy(sn_buf,(char *)(packet + 0x13),0xe);
+  table_ptr = &g_ui_ext_mon_info_table;
+  entry_idx = 0;
   do {
-    iVar3 = iVar2 + 1;
-    if (*pcVar4 == '\0') {
-      iVar2 = iVar2 * 0x15;
-      memcpy((void *)((int)&DAT_0048b1c1 + iVar2),(void *)(param_2 + 0xf),0x12);
-      (&DAT_0048b1d3)[iVar2] = *(undefined1 *)(param_2 + 8);
-      uVar1 = *(undefined1 *)(param_2 + 9);
-      (&DAT_0048b1d2)[iVar2] = 0;
-      (&DAT_0048b1d4)[iVar2] = uVar1;
-      (&DAT_0048b1c0)[iVar2] = 1;
-      DAT_0048b0fd = 1;
+    next_idx = entry_idx + 1;
+    if (*table_ptr == '\0') {
+      entry_idx = entry_idx * k_ui_ext_mon_entry_stride;
+      memcpy((void *)((int)&g_ui_ext_mon_entry_sn + entry_idx),(void *)(packet + 0xf),0x12);
+      (&g_ui_ext_mon_entry_status)[entry_idx] = *(undefined1 *)(packet + 8);
+      version_byte = *(undefined1 *)(packet + 9);
+      (&g_ui_ext_mon_entry_reserved)[entry_idx] = 0;
+      (&g_ui_ext_mon_entry_version)[entry_idx] = version_byte;
+      (&g_ui_ext_mon_info_table)[entry_idx] = 1;
+      g_ui_ext_mon_info_dirty = 1;
       return;
     }
-    pcVar4 = pcVar4 + 0x15;
-    iVar2 = iVar3;
-  } while (iVar3 != 8);
+    table_ptr = table_ptr + k_ui_ext_mon_entry_stride;
+    entry_idx = next_idx;
+  } while (next_idx != 8);
   return;
 }
 

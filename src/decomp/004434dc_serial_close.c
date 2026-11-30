@@ -1,12 +1,12 @@
 /* 004434dc serial_close */
 
-int serial_close(int param_1)
+int serial_close(int fd)
 
 {
-  int iVar1;
+  int rc;
   
-  iVar1 = close(param_1);
-  return iVar1 >> 0x1f;
+  rc = close(fd);
+  return rc >> 0x1f;
 }
 
 

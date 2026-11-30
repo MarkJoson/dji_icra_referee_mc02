@@ -1,55 +1,59 @@
-/* 004190d8 FUN_004190d8 */
-
-void FUN_004190d8(int param_1)
+/* 004190d8 ui_page_coredump_cb (was FUN_004190d8) */
+#define k_coredump_tips_ms 1000
+#define k_ui_event_refresh_req 0x10
+#define k_ui_event_short_enter 4
+#define k_ui_event_refresh 1
+void ui_page_coredump_cb(int page) __asm__("FUN_004190d8");
+void ui_page_coredump_cb(int page) /* page: coredump page */
 
 {
-  char cVar1;
-  int iVar2;
-  undefined4 uVar3;
-  undefined8 uVar4;
-  undefined1 *puVar5;
+  char sel_index; /* selected line index */
+  int tmp_i; /* event/enable flag scratch */
+  undefined4 work_f; /* float scratch */
+  undefined8 d_value; /* value promoted to double */
+  undefined1 *p_label; /* line label string */
   unsigned char __pad16[16]; unsigned char __frame[68];
-#define local_10 (*( undefined4 * )( __frame + 0 ))
-#define local_c (*( undefined4 * )( __frame + 4 ))
+#define usage_float (*( undefined4 * )( __frame + 0 )) /* coredump usage float */
+#define usage_int (*( undefined4 * )( __frame + 4 )) /* coredump usage int */
 
-  iVar2 = UiPageGetEvent(param_1,0x10);
-  if (iVar2 != 0) {
-    UiPageCleanEvent(param_1,0x10);
+  tmp_i = UiPageGetEvent(page,k_ui_event_refresh_req);
+  if (tmp_i != 0) {
+    UiPageCleanEvent(page,k_ui_event_refresh_req);
   }
-  iVar2 = UiPageGetEvent(param_1,4);
-  if (iVar2 != 0) {
-    cVar1 = *(char *)(param_1 + 4);
-    if (cVar1 == '\x02') {
-      coredump_clear(param_1);
-      UiTips(param_1,*(undefined4 *)(param_1 + (*(byte *)(param_1 + 4) + 3) * 4 + 4),1000,1);
+  tmp_i = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (tmp_i != 0) {
+    sel_index = *(char *)(page + 4);
+    if (sel_index == '\x02') {
+      coredump_clear(page);
+      UiTips(page,*(undefined4 *)(page + (*(byte *)(page + 4) + 3) * 4 + 4),k_coredump_tips_ms,1);
     }
-    else if (cVar1 == '\x03') {
-      UiTips(param_1,*(undefined4 *)(param_1 + 0x1c),1000,1);
+    else if (sel_index == '\x03') {
+      UiTips(page,*(undefined4 *)(page + 0x1c),k_coredump_tips_ms,1);
       coredump_test();
     }
-    else if (cVar1 == '\x01') {
-      iVar2 = get_coredump_enable();
-      set_coredump_enable(iVar2 == 0,1);
-      UiPageSetEvent(param_1,1);
+    else if (sel_index == '\x01') {
+      tmp_i = get_coredump_enable();
+      set_coredump_enable(tmp_i == 0,1);
+      UiPageSetEvent(page,k_ui_event_refresh);
     }
-    UiPageCleanEvent(param_1,4);
+    UiPageCleanEvent(page,k_ui_event_short_enter);
   }
-  iVar2 = UiPageGetEvent(param_1,1);
-  if (iVar2 != 0) {
-    get_coredump_info(&local_c,&local_10);
-    iVar2 = get_coredump_enable();
-    CommonUiRefreshCheckBoxEx(param_1,iVar2 != 0,1);
-    CommonUiRefresh(param_1);
-    puVar5 = COREDUMP_PAGE_USEAGE;
-    uVar4 = __extendsfdf2(local_10);
-    buffer_TextPrintf(0,0,0x24,0,puVar5,local_c,uVar4);
-    uVar3 = get_coredump_free_space();
-    puVar5 = COREDUMP_PAGE_USEAGE2;
-    uVar3 = __floatunsisf(uVar3);
-    uVar3 = __mulsf3(uVar3,DAT_004472cc);
-    uVar3 = __mulsf3(uVar3,DAT_004472cc);
-    uVar4 = __extendsfdf2(uVar3);
-    buffer_TextPrintf(0,0,0x30,0,puVar5,local_c,uVar4);
+  tmp_i = UiPageGetEvent(page,k_ui_event_refresh);
+  if (tmp_i != 0) {
+    get_coredump_info(&usage_int,&usage_float);
+    tmp_i = get_coredump_enable();
+    CommonUiRefreshCheckBoxEx(page,tmp_i != 0,1);
+    CommonUiRefresh(page);
+    p_label = COREDUMP_PAGE_USEAGE;
+    d_value = __extendsfdf2(usage_float);
+    buffer_TextPrintf(0,0,0x24,0,p_label,usage_int,d_value);
+    work_f = get_coredump_free_space();
+    p_label = COREDUMP_PAGE_USEAGE2;
+    work_f = __floatunsisf(work_f);
+    work_f = __mulsf3(work_f,k_coredump_inv1024_f);
+    work_f = __mulsf3(work_f,k_coredump_inv1024_f);
+    d_value = __extendsfdf2(work_f);
+    buffer_TextPrintf(0,0,0x30,0,p_label,usage_int,d_value);
     oled_refresh();
   }
   return;

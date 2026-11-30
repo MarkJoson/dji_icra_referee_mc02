@@ -3,10 +3,10 @@
 void server_if_tmp(void)
 
 {
-  if (DAT_004916cc != DAT_00489884) {
-    DAT_004916cc = DAT_00489884;
+  if (g_com_server_if_fd != g_com_usb_fd) {
+    g_com_server_if_fd = g_com_usb_fd;
   }
-  stimer_reset(DAT_004916d0);
+  stimer_reset(g_com_server_if_timer);
   return;
 }
 

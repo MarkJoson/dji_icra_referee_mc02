@@ -1,48 +1,48 @@
 /* 00430fec Shooter_HeatCD */
 
-undefined4 Shooter_HeatCD(uint param_1,char param_2)
+undefined4 Shooter_HeatCD(uint shooter_id,char double_cd)
 
 {
-  undefined4 uVar1;
-  int iVar2;
-  undefined4 uVar3;
-  int iVar4;
-  undefined4 uVar5;
+  undefined4 hurt_flags;
+  int cmp_result;
+  undefined4 heat_ratio_f;
+  int tab_offset;
+  undefined4 heat_f;
   
-  param_1 = param_1 & 0xff;
-  iVar4 = param_1 * 0x24;
-  if (0 < *(short_u *)(&DAT_00492248 + iVar4)) {
-    uVar5 = *(undefined4 *)(&DAT_0049224c + iVar4);
-    uVar1 = __floatsisf();
-    iVar2 = __gtsf2(uVar5,uVar1);
-    if (0 < iVar2) {
-      uVar5 = __subsf3(uVar5,uVar1);
-      uVar1 = 2;
-      uVar5 = __mulsf3(uVar5,DAT_0044afe0);
-      uVar5 = __divsf3(uVar5,DAT_0044afe4);
-      *(undefined4 *)(&DAT_00492240 + iVar4) = uVar5;
+  shooter_id = shooter_id & 0xff;
+  tab_offset = shooter_id * 0x24;
+  if (0 < *(short_u *)(&g_shooter_heat_threshold_tab + tab_offset)) {
+    heat_f = *(undefined4 *)(&g_shooter_heat_tab + tab_offset);
+    hurt_flags = __floatsisf();
+    cmp_result = __gtsf2(heat_f,hurt_flags);
+    if (0 < cmp_result) {
+      heat_f = __subsf3(heat_f,hurt_flags);
+      hurt_flags = 2;
+      heat_f = __mulsf3(heat_f,k_power_mgr_scale_0_1);
+      heat_f = __divsf3(heat_f,k_shooter_heat_div_2_5);
+      *(undefined4 *)(&g_shooter_hurt_tab + tab_offset) = heat_f;
       goto LAB_0043109c;
     }
   }
-  uVar1 = 0;
+  hurt_flags = 0;
 LAB_0043109c:
-  iVar4 = param_1 * 0x24;
-  if (param_2 == '\0') {
-    uVar5 = __floatunsisf(*(undefined2 *)(&DAT_00492246 + iVar4));
+  tab_offset = shooter_id * 0x24;
+  if (double_cd == '\0') {
+    heat_f = __floatunsisf(*(undefined2 *)(&g_shooter_heat_cd_tab + tab_offset));
   }
   else {
-    uVar5 = __floatunsisf(*(undefined2 *)(&DAT_00492246 + iVar4));
-    uVar5 = __addsf3(uVar5,uVar5);
+    heat_f = __floatunsisf(*(undefined2 *)(&g_shooter_heat_cd_tab + tab_offset));
+    heat_f = __addsf3(heat_f,heat_f);
   }
-  uVar3 = __floatsisf((&DAT_00492244)[iVar4]);
-  uVar5 = __divsf3(uVar5,uVar3);
-  uVar5 = __subsf3(*(undefined4 *)(&DAT_0049224c + iVar4),uVar5);
-  *(undefined4 *)(&DAT_0049224c + iVar4) = uVar5;
-  iVar4 = __ltsf2(*(undefined4 *)(&DAT_0049224c + param_1 * 0x24),0);
-  if (iVar4 < 0) {
-    *(undefined4 *)(&DAT_0049224c + param_1 * 0x24) = 0;
+  heat_ratio_f = __floatsisf((&g_shooter_heat_ratio_tab)[tab_offset]);
+  heat_f = __divsf3(heat_f,heat_ratio_f);
+  heat_f = __subsf3(*(undefined4 *)(&g_shooter_heat_tab + tab_offset),heat_f);
+  *(undefined4 *)(&g_shooter_heat_tab + tab_offset) = heat_f;
+  tab_offset = __ltsf2(*(undefined4 *)(&g_shooter_heat_tab + shooter_id * 0x24),0);
+  if (tab_offset < 0) {
+    *(undefined4 *)(&g_shooter_heat_tab + shooter_id * 0x24) = 0;
   }
-  return uVar1;
+  return hurt_flags;
 }
 
 

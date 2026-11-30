@@ -1,17 +1,19 @@
-/* 00422678 FUN_00422678 */
+/* 00422678 light_manager_flash_white_ch2 (was FUN_00422678) */
+/* sendcfg_req_buf: scratch buffer for channel-2 color commands */
 
-void FUN_00422678(void)
+void light_manager_flash_white_ch2(void) __asm__("FUN_00422678");
+void light_manager_flash_white_ch2(void)
 
 {
-  undefined1 auStack_20 [24];
+  undefined1 sendcfg_req_buf [24];
   
-  protocol_sendcfg_receiver(auStack_20,4,0,0);
-  if (DAT_0049164c < 3) {
-    FUN_004222e4(auStack_20,LIGHT_WHITE,1);
+  protocol_sendcfg_receiver(sendcfg_req_buf,4,0,0);
+  if (g_light_fx_tick_b < 3) {
+    light_manager_send_color_cmd_0x2b(sendcfg_req_buf,LIGHT_WHITE,1);
   }
-  DAT_0049164c = DAT_0049164c + 1;
-  if (DAT_0049164c == -1) {
-    DAT_0049164c = 1;
+  g_light_fx_tick_b = g_light_fx_tick_b + 1;
+  if (g_light_fx_tick_b == -1) {
+    g_light_fx_tick_b = 1;
   }
   return;
 }

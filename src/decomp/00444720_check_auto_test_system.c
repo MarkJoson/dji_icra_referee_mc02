@@ -1,192 +1,208 @@
 extern void dbgv(const char*,unsigned);
 /* 00444720 check_auto_test_system */
 
+/* Autotest module table layout and limits. */
+#define k_autotest_case_stride 0x30 /* case descriptor bytes */
+#define k_autotest_obs_stride 0x10 /* observable descriptor bytes */
+#define k_autotest_mod_info_stride 0x10 /* module info record bytes */
+#define k_autotest_module_max 0x1e /* module info slots (and final-pass inner bound) */
+#define k_autotest_module_type_max 0x33 /* module type ids must be below this */
+#define k_autotest_name_max 0x100 /* module name length bound */
+#define k_autotest_case_name_max 0xff /* case name length bound */
+#define k_autotest_case_cnt_off 0x14 /* test descriptor case count (u16) */
+#define k_autotest_obs_cnt_off 0x16 /* test descriptor observable count (u16) */
+#define k_autotest_type_unset (-1) /* type byte meaning "unset" */
+#define k_autotest_bitmap_shift 3 /* enabled-bitmap byte index shift */
+#define k_autotest_bitmap_mask 7 /* enabled-bitmap bit mask */
+#define k_autotest_status_ok 1 /* module status: passed */
+#define k_autotest_status_fail 2 /* module status: failed */
+
 void check_auto_test_system(void)
 
 {
-  char cVar1;
-  ushort uVar2;
-  bool bVar3;
-  bool bVar4;
-  bool bVar5;
-  size_t sVar6;
-  int iVar7;
-  int iVar8;
-  byte *pbVar9;
-  int iVar10;
-  int iVar11;
-  char *__s1;
-  char *__s2;
-  int iVar12;
-  int_u *piVar13;
-  undefined4 *puVar14;
-  undefined4 *puVar15;
-  uint uVar16;
-  char *pcVar17;
-  int_u *piVar18;
-  uint uVar19;
-  uint uVar20;
-  undefined4 uVar21;
+  char cur_status; /* current module status byte in final pass (was cVar1) */
+  ushort group_count; /* case/observable count of the current test (was uVar2) */
+  bool prev_type_set; /* previous duplicate case had a concrete type (was bVar3) */
+  bool prev_str_type_set; /* previous duplicate case had a concrete string type (was bVar4) */
+  bool type_set; /* current case concrete-type flag (was bVar5) */
+  size_t name_len; /* strlen result (was sVar6) */
+  int tab_base; /* case/observable record array base or check result (was iVar7) */
+  int check_rc; /* strcmp/check return code or observable record pointer (was iVar8) */
+  byte *p_bitmap_byte; /* enabled-mark bitmap byte (was pbVar9) */
+  int cmp_rc; /* strcmp result in observable scan (was iVar10) */
+  int test_desc; /* test descriptor pointer; byte offset in final pass (was iVar11) */
+  char *module_name; /* module name under test (was __s1) */
+  char *other_module_name; /* candidate duplicate module name (was __s2) */
+  int item_rec; /* case/observable record pointer or check result (was iVar12) */
+  int_u *p_module_info; /* current module info record (was piVar13) */
+  undefined4 *p_test_desc; /* current test descriptor (was puVar14) */
+  undefined4 *p_test_slot; /* test table slot cursor (was puVar15) */
+  uint group_start; /* group start index; module index in final pass (was uVar16) */
+  char *p_name; /* case name; module status byte cursor in final pass (was pcVar17) */
+  int_u *p_case; /* case descriptor (was piVar18) */
+  uint obs_scan; /* observable scan index (was uVar19) */
+  uint scan_idx; /* duplicate-scan index / module index (was uVar20) */
+  undefined4 has_value; /* autotest_case_check value-present flag (was uVar21) */
   
   do {
-    puVar15 = &DAT_01897914;
-    piVar13 = &DAT_01897994;
-    puVar14 = (undefined4 *)*puVar15;
-    if (puVar14 != (undefined4 *)0x0) {
-      *piVar13 = (int)puVar14;
-      *(undefined2 *)(piVar13 + 1) = 0;
-      *(undefined2 *)((int)piVar13 + 6) = 0;
-      if (((char *)*puVar14 != (char *)0x0) && (sVar6 = strlen((char *)*puVar14), sVar6 < 0x100)) {
-        iVar11 = puVar14[1];
-        if (*(short_u *)(puVar14 + 5) == 0) {
-          if ((iVar11 == 0) && (puVar14[3] == 0)) {
+    p_test_slot = &g_autotest_test_tab;
+    p_module_info = &g_autotest_module_info_tab;
+    p_test_desc = (undefined4 *)*p_test_slot;
+    if (p_test_desc != (undefined4 *)0x0) {
+      *p_module_info = (int)p_test_desc;
+      *(undefined2 *)(p_module_info + 1) = 0;
+      *(undefined2 *)((int)p_module_info + 6) = 0;
+      if (((char *)*p_test_desc != (char *)0x0) && (name_len = strlen((char *)*p_test_desc), name_len < k_autotest_name_max)) {
+        test_desc = p_test_desc[1];
+        if (*(short_u *)(p_test_desc + 5) == 0) {
+          if ((test_desc == 0) && (p_test_desc[3] == 0)) {
 LAB_004447e8:
-            iVar7 = puVar14[2];
-            if (*(short_u *)((int)puVar14 + 0x16) == 0) {
-              if ((iVar7 == 0) && (puVar14[4] == 0)) {
+            tab_base = p_test_desc[2];
+            if (*(short_u *)((int)p_test_desc + k_autotest_obs_cnt_off) == 0) {
+              if ((tab_base == 0) && (p_test_desc[4] == 0)) {
 LAB_00444830:
-                if (((iVar11 != 0) || (iVar7 != 0)) && (uVar16 = 0, *(byte *)(puVar14 + 6) < 0x33))
+                if (((test_desc != 0) || (tab_base != 0)) && (group_start = 0, *(byte *)(p_test_desc + 6) < k_autotest_module_type_max))
                 {
                   while( true ) {
-                    iVar11 = *piVar13;
-                    uVar2 = *(ushort *)(iVar11 + 0x14);
-                    if (uVar2 <= uVar16) break;
-                    iVar7 = *(int_u *)(iVar11 + 4);
-                    piVar18 = (int_u *)(iVar7 + uVar16 * 0x30);
-                    pcVar17 = (char *)piVar18[1];
-                    if (pcVar17 == (char *)0x0) goto LAB_00444b98;
-                    sVar6 = strlen(pcVar17);
-                    uVar20 = 0;
-                    if (0xff < sVar6) goto LAB_00444b98;
-                    iVar12 = iVar7;
-                    for (; uVar20 != uVar16; uVar20 = uVar20 + 1 & 0xffff) {
-                      if ((((int)(uint)*(byte *)(*(int_u *)(iVar11 + 0xc) + (uVar20 >> 3)) >>
-                            (uVar20 & 7) & 1U) != 0) &&
-                         (iVar8 = strcmp(*(char **)(iVar12 + 4),pcVar17), iVar8 == 0))
+                    test_desc = *p_module_info;
+                    group_count = *(ushort *)(test_desc + k_autotest_case_cnt_off);
+                    if (group_count <= group_start) break;
+                    tab_base = *(int_u *)(test_desc + 4);
+                    p_case = (int_u *)(tab_base + group_start * k_autotest_case_stride);
+                    p_name = (char *)p_case[1];
+                    if (p_name == (char *)0x0) goto LAB_00444b98;
+                    name_len = strlen(p_name);
+                    scan_idx = 0;
+                    if (k_autotest_case_name_max < name_len) goto LAB_00444b98;
+                    item_rec = tab_base;
+                    for (; scan_idx != group_start; scan_idx = scan_idx + 1 & 0xffff) {
+                      if ((((int)(uint)*(byte *)(*(int_u *)(test_desc + 0xc) + (scan_idx >> k_autotest_bitmap_shift)) >>
+                            (scan_idx & k_autotest_bitmap_mask) & 1U) != 0) &&
+                         (check_rc = strcmp(*(char **)(item_rec + 4),p_name), check_rc == 0))
                       goto LAB_00444b98;
-                      iVar12 = iVar12 + 0x30;
+                      item_rec = item_rec + k_autotest_case_stride;
                     }
-                    uVar21 = 1;
-                    if (((*piVar18 == 0) && (piVar18[2] != 0)) && (uVar21 = 0, piVar18[10] == 0))
+                    has_value = 1;
+                    if (((*p_case == 0) && (p_case[2] != 0)) && (has_value = 0, p_case[10] == 0))
                     goto LAB_00444b98;
-                    iVar12 = FUN_00444550(piVar18,uVar21);
-                    uVar20 = uVar16 + 1;
-                    if (iVar12 == 0) goto LAB_00444b98;
-                    bVar3 = *(char *)(piVar18 + 3) == -1;
-                    bVar4 = *(char *)(piVar18 + 8) == -1;
-                    while (uVar20 = uVar20 & 0xffff, uVar20 != uVar2) {
-                      iVar12 = iVar7 + uVar20 * 0x30;
-                      if (*(char **)(iVar12 + 4) == (char *)0x0) goto LAB_00444b98;
-                      iVar8 = strcmp(pcVar17,*(char **)(iVar12 + 4));
-                      if (iVar8 != 0) break;
-                      iVar8 = FUN_00444550(iVar12,uVar21);
-                      if (iVar8 == 0) goto LAB_00444b98;
-                      if (*(char *)(iVar12 + 0xc) == -1) {
-                        bVar5 = true;
+                    item_rec = autotest_case_check(p_case,has_value);
+                    scan_idx = group_start + 1;
+                    if (item_rec == 0) goto LAB_00444b98;
+                    prev_type_set = *(char *)(p_case + 3) == k_autotest_type_unset;
+                    prev_str_type_set = *(char *)(p_case + 8) == k_autotest_type_unset;
+                    while (scan_idx = scan_idx & 0xffff, scan_idx != group_count) {
+                      item_rec = tab_base + scan_idx * k_autotest_case_stride;
+                      if (*(char **)(item_rec + 4) == (char *)0x0) goto LAB_00444b98;
+                      check_rc = strcmp(p_name,*(char **)(item_rec + 4));
+                      if (check_rc != 0) break;
+                      check_rc = autotest_case_check(item_rec,has_value);
+                      if (check_rc == 0) goto LAB_00444b98;
+                      if (*(char *)(item_rec + 0xc) == k_autotest_type_unset) {
+                        type_set = true;
                       }
                       else {
-                        bVar5 = false;
-                        if (bVar3) goto LAB_00444b98;
+                        type_set = false;
+                        if (prev_type_set) goto LAB_00444b98;
                       }
-                      bVar3 = bVar5;
-                      if (*(char *)(iVar12 + 0x20) == -1) {
-                        bVar4 = true;
-                        uVar20 = uVar20 + 1;
+                      prev_type_set = type_set;
+                      if (*(char *)(item_rec + 0x20) == k_autotest_type_unset) {
+                        prev_str_type_set = true;
+                        scan_idx = scan_idx + 1;
                       }
                       else {
-                        if (bVar4) goto LAB_00444b98;
-                        uVar20 = uVar20 + 1;
-                        bVar4 = false;
+                        if (prev_str_type_set) goto LAB_00444b98;
+                        scan_idx = scan_idx + 1;
+                        prev_str_type_set = false;
                       }
                     }
-                    *(short_u *)(piVar13 + 1) = *(short_u *)(piVar13 + 1) + 1;
-                    pbVar9 = (byte *)(*(int_u *)(iVar11 + 0xc) + (uVar16 >> 3));
-                    *pbVar9 = (byte)(1 << (uVar16 & 7)) | *pbVar9;
-                    uVar16 = uVar20;
+                    *(short_u *)(p_module_info + 1) = *(short_u *)(p_module_info + 1) + 1;
+                    p_bitmap_byte = (byte *)(*(int_u *)(test_desc + 0xc) + (group_start >> k_autotest_bitmap_shift));
+                    *p_bitmap_byte = (byte)(1 << (group_start & k_autotest_bitmap_mask)) | *p_bitmap_byte;
+                    group_start = scan_idx;
                   }
-                  uVar16 = 0;
+                  group_start = 0;
                   while( true ) {
-                    iVar11 = *piVar13;
-                    uVar2 = *(ushort *)(iVar11 + 0x16);
-                    if (uVar2 <= uVar16) break;
-                    iVar12 = *(int_u *)(iVar11 + 8);
-                    iVar8 = iVar12 + uVar16 * 0x10;
-                    iVar7 = FUN_00444648(iVar8);
-                    if (iVar7 == 0) goto LAB_00444b98;
-                    iVar7 = iVar12;
-                    for (uVar20 = 0; uVar19 = uVar16, uVar20 != uVar16; uVar20 = uVar20 + 1 & 0xffff
+                    test_desc = *p_module_info;
+                    group_count = *(ushort *)(test_desc + k_autotest_obs_cnt_off);
+                    if (group_count <= group_start) break;
+                    item_rec = *(int_u *)(test_desc + 8);
+                    check_rc = item_rec + group_start * k_autotest_obs_stride;
+                    tab_base = autotest_observable_check(check_rc);
+                    if (tab_base == 0) goto LAB_00444b98;
+                    tab_base = item_rec;
+                    for (scan_idx = 0; obs_scan = group_start, scan_idx != group_start; scan_idx = scan_idx + 1 & 0xffff
                         ) {
-                      if ((((int)(uint)*(byte *)(*(int_u *)(iVar11 + 0x10) + (uVar20 >> 3)) >>
-                            (uVar20 & 7) & 1U) != 0) &&
-                         (iVar10 = strcmp(*(char **)(iVar7 + 4),*(char **)(iVar8 + 4)), iVar10 == 0)
+                      if ((((int)(uint)*(byte *)(*(int_u *)(test_desc + 0x10) + (scan_idx >> k_autotest_bitmap_shift)) >>
+                            (scan_idx & k_autotest_bitmap_mask) & 1U) != 0) &&
+                         (cmp_rc = strcmp(*(char **)(tab_base + 4),*(char **)(check_rc + 4)), cmp_rc == 0)
                          ) goto LAB_00444b98;
-                      iVar7 = iVar7 + 0x10;
+                      tab_base = tab_base + k_autotest_obs_stride;
                     }
                     while( true ) {
-                      uVar19 = uVar19 + 1 & 0xffff;
-                      if (uVar19 == uVar2) break;
-                      iVar7 = iVar12 + uVar19 * 0x10;
-                      pcVar17 = *(char **)(iVar7 + 4);
-                      if (pcVar17 == (char *)0x0) goto LAB_00444b98;
-                      iVar10 = strcmp(*(char **)(iVar8 + 4),pcVar17);
-                      if (iVar10 != 0) break;
-                      iVar7 = FUN_00444648(iVar7);
-                      if (iVar7 == 0) goto LAB_00444b98;
+                      obs_scan = obs_scan + 1 & 0xffff;
+                      if (obs_scan == group_count) break;
+                      tab_base = item_rec + obs_scan * k_autotest_obs_stride;
+                      p_name = *(char **)(tab_base + 4);
+                      if (p_name == (char *)0x0) goto LAB_00444b98;
+                      cmp_rc = strcmp(*(char **)(check_rc + 4),p_name);
+                      if (cmp_rc != 0) break;
+                      tab_base = autotest_observable_check(tab_base);
+                      if (tab_base == 0) goto LAB_00444b98;
                     }
-                    *(short_u *)((int)piVar13 + 6) = *(short_u *)((int)piVar13 + 6) + 1;
-                    pbVar9 = (byte *)(*(int_u *)(iVar11 + 0x10) + (uVar16 >> 3));
-                    *pbVar9 = (byte)(1 << (uVar16 & 7)) | *pbVar9;
-                    uVar16 = uVar19;
+                    *(short_u *)((int)p_module_info + 6) = *(short_u *)((int)p_module_info + 6) + 1;
+                    p_bitmap_byte = (byte *)(*(int_u *)(test_desc + 0x10) + (group_start >> k_autotest_bitmap_shift));
+                    *p_bitmap_byte = (byte)(1 << (group_start & k_autotest_bitmap_mask)) | *p_bitmap_byte;
+                    group_start = obs_scan;
                   }
-                  *(undefined1 *)(piVar13 + 2) = 1;
-                  *(undefined1 *)((int)piVar13 + 9) = *(undefined1 *)(puVar14 + 6);
-                  DAT_01897992 = DAT_01897992 + 1;
+                  *(undefined1 *)(p_module_info + 2) = k_autotest_status_ok;
+                  *(undefined1 *)((int)p_module_info + 9) = *(undefined1 *)(p_test_desc + 6);
+                  g_autotest_module_ok_cnt = g_autotest_module_ok_cnt + 1;
                   goto LAB_00444bb0;
                 }
               }
             }
-            else if ((iVar7 != 0) && (puVar14[4] != 0)) goto LAB_00444830;
+            else if ((tab_base != 0) && (p_test_desc[4] != 0)) goto LAB_00444830;
           }
         }
-        else if ((iVar11 != 0) && (puVar14[3] != 0)) goto LAB_004447e8;
+        else if ((test_desc != 0) && (p_test_desc[3] != 0)) goto LAB_004447e8;
       }
 LAB_00444b98:
-      DAT_01897990 = DAT_01897990 + 1;
-      *(undefined1 *)(piVar13 + 2) = 2;
+      g_autotest_module_fail_cnt = g_autotest_module_fail_cnt + 1;
+      *(undefined1 *)(p_module_info + 2) = k_autotest_status_fail;
     }
 LAB_00444bb0:
-    puVar15 = puVar15 + 1;
-    piVar13 = piVar13 + 4;
-    if (puVar15 == &DAT_0189798c) {
-      pcVar17 = &DAT_0189799c;
-      uVar16 = 1;
+    p_test_slot = p_test_slot + 1;
+    p_module_info = p_module_info + 4;
+    if (p_test_slot == &g_autotest_mode) {
+      p_name = &g_autotest_module_status_tab;
+      group_start = 1;
       do {
-        if (*pcVar17 != '\0') {
-          for (uVar20 = uVar16; uVar20 != 0x1e; uVar20 = uVar20 + 1 & 0xffff) {
-            iVar11 = uVar20 * 0x10;
-            if (((((&DAT_0189799c)[iVar11] != '\0') &&
-                 ((cVar1 = *pcVar17, cVar1 == '\x01' || ((&DAT_0189799c)[iVar11] == '\x01')))) &&
-                (*(undefined4 **)(pcVar17 + -8) != (undefined4 *)0x0)) &&
-               ((((undefined4 *)(&DAT_01897994)[uVar20 * 4] != (undefined4 *)0x0 &&
-                 (__s1 = (char *)**(undefined4 **)(pcVar17 + -8), __s1 != (char *)0x0)) &&
-                ((__s2 = *(char **)(&DAT_01897994)[uVar20 * 4], __s2 != (char *)0x0 &&
-                 (iVar7 = strcmp(__s1,__s2), iVar7 == 0)))))) {
-              if (cVar1 == '\x01') {
-                *pcVar17 = '\x02';
-                DAT_01897992 = DAT_01897992 + -1;
-                DAT_01897990 = DAT_01897990 + 1;
+        if (*p_name != '\0') {
+          for (scan_idx = group_start; scan_idx != k_autotest_module_max; scan_idx = scan_idx + 1 & 0xffff) {
+            test_desc = scan_idx * k_autotest_mod_info_stride;
+            if (((((&g_autotest_module_status_tab)[test_desc] != '\0') &&
+                 ((cur_status = *p_name, cur_status == '\x01' || ((&g_autotest_module_status_tab)[test_desc] == '\x01')))) &&
+                (*(undefined4 **)(p_name + -8) != (undefined4 *)0x0)) &&
+               ((((undefined4 *)(&g_autotest_module_info_tab)[scan_idx * 4] != (undefined4 *)0x0 &&
+                 (module_name = (char *)**(undefined4 **)(p_name + -8), module_name != (char *)0x0)) &&
+                ((other_module_name = *(char **)(&g_autotest_module_info_tab)[scan_idx * 4], other_module_name != (char *)0x0 &&
+                 (tab_base = strcmp(module_name,other_module_name), tab_base == 0)))))) {
+              if (cur_status == '\x01') {
+                *p_name = '\x02';
+                g_autotest_module_ok_cnt = g_autotest_module_ok_cnt + -1;
+                g_autotest_module_fail_cnt = g_autotest_module_fail_cnt + 1;
               }
-              if ((&DAT_0189799c)[iVar11] == '\x01') {
-                (&DAT_0189799c)[iVar11] = 2;
-                DAT_01897992 = DAT_01897992 + -1;
-                DAT_01897990 = DAT_01897990 + 1;
+              if ((&g_autotest_module_status_tab)[test_desc] == '\x01') {
+                (&g_autotest_module_status_tab)[test_desc] = k_autotest_status_fail;
+                g_autotest_module_ok_cnt = g_autotest_module_ok_cnt + -1;
+                g_autotest_module_fail_cnt = g_autotest_module_fail_cnt + 1;
               }
             }
           }
         }
-        uVar16 = uVar16 + 1 & 0xffff;
-        pcVar17 = pcVar17 + 0x10;
-      } while (uVar16 != 0x1f);
+        group_start = group_start + 1 & 0xffff;
+        p_name = p_name + k_autotest_mod_info_stride;
+      } while (group_start != 0x1f);
       return;
     }
   } while( true );

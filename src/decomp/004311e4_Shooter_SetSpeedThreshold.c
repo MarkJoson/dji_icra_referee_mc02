@@ -1,9 +1,9 @@
 /* 004311e4 Shooter_SetSpeedThreshold */
 
-void Shooter_SetSpeedThreshold(uint param_1,undefined4 param_2)
+void Shooter_SetSpeedThreshold(uint shooter_id,undefined4 threshold)
 
 {
-  *(undefined4 *)(&DAT_00492250 + (param_1 & 0xff) * 0x24) = param_2;
+  *(undefined4 *)(&g_shooter_speed_threshold_tab + (shooter_id & 0xff) * 0x24) = threshold;
   return;
 }
 

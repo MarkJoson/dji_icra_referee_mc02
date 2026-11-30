@@ -1,32 +1,33 @@
 extern void dbgv(const char*,unsigned);
 /* 0043fa8c protocol_port_get_send_object_with_callback */
+/* Renamed: param_1 -> route_key, param_2 -> route_key_hi, param_3 -> cmd_id, param_4 -> send_obj_out, param_5 -> route_info_out, local_res0 -> key_lo, local_res4 -> key_hi, uStack_26 -> cmd_id_be ... */
 
 undefined4
 protocol_port_get_send_object_with_callback
-          (uint param_1,undefined4 param_2,undefined2 param_3,undefined4 param_4,undefined4 param_5)
+          (uint route_key,undefined4 route_key_hi,undefined2 cmd_id,undefined4 send_obj_out,undefined4 route_info_out)
 
 {
-  uint local_res0;
-  undefined4 local_res4;
-  undefined2 uStack_26;
-  undefined1 *in_stack_ffffffdc;
+  uint key_lo;
+  undefined4 key_hi;
+  undefined2 cmd_id_be;
+  undefined1 *pre_cb_stack_arg;
   unsigned char __pad16[16]; unsigned char __frame[24];
-#define local_20 (*( undefined4 * )( __frame + 0 ))
-#define local_18 (*( undefined1 (*)[8] )( __frame + 8 ))
+#define pre_route_arg (*( undefined4 * )( __frame + 0 )) /* was local_20 */
+#define route_flags (*( undefined1 (*)[8] )( __frame + 8 )) /* was local_18 */
 
-  local_18[0] = 1;
-  local_res0 = param_1;
-  local_res4 = param_2;
-  if (DAT_01893604 != (code *)0x0) {
-    dbgv("pre_cb",(unsigned)DAT_01893604); dbgv("pre_res0",local_res0);
-    local_20 = CONCAT22(param_3,local_20._2_2_);
-    (*DAT_01893604)(uStack_26,&local_res0,local_20,local_18);
-    in_stack_ffffffdc = (undefined1 *)register0x00000074;
+  route_flags[0] = 1;
+  key_lo = route_key;
+  key_hi = route_key_hi;
+  if (p_protocol_pre_route_cb != (code *)0x0) {
+    dbgv("pre_cb",(unsigned)p_protocol_pre_route_cb); dbgv("pre_res0",key_lo);
+    pre_route_arg = CONCAT22(cmd_id,pre_route_arg._2_2_);
+    (*p_protocol_pre_route_cb)(cmd_id_be,&key_lo,pre_route_arg,route_flags);
+    pre_cb_stack_arg = (undefined1 *)register0x00000074;
   }
-  protocol_port_get_send_object(local_res0,param_4,param_5,local_18[0]);
-  if (DAT_01893600 != (code *)0x0) {
-    dbgv("post_cb",(unsigned)DAT_01893600); dbgv("post_res0",local_res0);
-    (*DAT_01893600)(local_res0 >> 0x10,CONCAT22(param_3,(short)in_stack_ffffffdc),param_5);
+  protocol_port_get_send_object(key_lo,send_obj_out,route_info_out,route_flags[0]);
+  if (p_protocol_post_route_cb != (code *)0x0) {
+    dbgv("post_cb",(unsigned)p_protocol_post_route_cb); dbgv("post_res0",key_lo);
+    (*p_protocol_post_route_cb)(key_lo >> 0x10,CONCAT22(cmd_id,(short)pre_cb_stack_arg),route_info_out);
   }
   return 0;
 }

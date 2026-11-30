@@ -1,42 +1,43 @@
 /* 00436a04 atcab_hw_sha2_256_update */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-int atcab_hw_sha2_256_update(int_u *param_1,void *param_2,uint param_3)
+int atcab_hw_sha2_256_update(int_u *ctx,void *data,uint length)
 
 {
-  uint uVar1;
-  int iVar2;
-  uint __n;
+  uint aux_u32;
+  int status;
+  uint copy_len;
   
-  uVar1 = 0x40 - param_1[1];
-  __n = param_3;
-  if (uVar1 < param_3) {
-    __n = uVar1;
+  aux_u32 = 0x40 - ctx[1];
+  copy_len = length;
+  if (aux_u32 < length) {
+    copy_len = aux_u32;
   }
-  memcpy((void *)((int)param_1 + param_1[1] + 8),param_2,__n);
-  if (param_3 + param_1[1] < 0x40) {
-    param_1[1] = param_3 + param_1[1];
+  memcpy((void *)((int)ctx + ctx[1] + 8),data,copy_len);
+  if (length + ctx[1] < 0x40) {
+    ctx[1] = length + ctx[1];
 LAB_00436af4:
-    iVar2 = 0;
+    status = 0;
   }
   else {
-    iVar2 = atcab_sha_update(param_1 + 2);
-    if (iVar2 == 0) {
-      uVar1 = 0;
+    status = atcab_sha_update(ctx + 2);
+    if (status == 0) {
+      aux_u32 = 0;
       do {
-        if (uVar1 == param_3 - __n >> 6) {
-          iVar2 = (uVar1 + 1) * 0x40;
-          uVar1 = param_3 - __n & 0x3f;
-          *param_1 = *param_1 + iVar2;
-          param_1[1] = uVar1;
-          memcpy(param_1 + 2,(void *)((int)param_2 + iVar2 + -0x40 + __n),uVar1);
+        if (aux_u32 == length - copy_len >> 6) {
+          status = (aux_u32 + 1) * 0x40;
+          aux_u32 = length - copy_len & 0x3f;
+          *ctx = *ctx + status;
+          ctx[1] = aux_u32;
+          memcpy(ctx + 2,(void *)((int)data + status + -0x40 + copy_len),aux_u32);
           goto LAB_00436af4;
         }
-        iVar2 = atcab_sha_update((int)param_2 + uVar1 * 0x40 + __n);
-        uVar1 = uVar1 + 1;
-      } while (iVar2 == 0);
+        status = atcab_sha_update((int)data + aux_u32 * 0x40 + copy_len);
+        aux_u32 = aux_u32 + 1;
+      } while (status == 0);
     }
   }
-  return iVar2;
+  return status;
 }
 
 

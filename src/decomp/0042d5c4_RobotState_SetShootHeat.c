@@ -1,9 +1,9 @@
 /* 0042d5c4 RobotState_SetShootHeat */
 
-void RobotState_SetShootHeat(uint param_1,undefined4 param_2)
+void RobotState_SetShootHeat(uint robot_index,undefined4 shoot_heat)
 
 {
-  *(undefined4 *)(&DAT_00491e14 + ((param_1 & 0xff) + 10) * 4) = param_2;
+  *(undefined4 *)(&g_robot_state_shoot_heat_tab + ((robot_index & 0xff) + 10) * 4) = shoot_heat;
   return;
 }
 

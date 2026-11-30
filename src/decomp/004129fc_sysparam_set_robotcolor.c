@@ -1,12 +1,14 @@
 /* 004129fc sysparam_set_robotcolor */
 
-void sysparam_set_robotcolor(undefined1 param_1)
+/* robot_color: robot color id persisted under the sysparam mutex */
+
+void sysparam_set_robotcolor(undefined1 robot_color)
 
 {
-  pthread_mutex_lock((pthread_mutex_t *)&DAT_0048a830);
-  DAT_0048a848 = 1;
-  DAT_0048a880 = param_1;
-  pthread_mutex_unlock((pthread_mutex_t *)&DAT_0048a830);
+  pthread_mutex_lock((pthread_mutex_t *)&g_sysparam_mutex);
+  g_sysparam_dirty = 1;
+  g_sysparam_robot_color = robot_color;
+  pthread_mutex_unlock((pthread_mutex_t *)&g_sysparam_mutex);
   return;
 }
 

@@ -1,9 +1,9 @@
 /* 0042d7d0 GameState_SetUtcTime */
 
-void GameState_SetUtcTime(undefined4 param_1)
+void GameState_SetUtcTime(undefined4 utc_time)
 
 {
-  DAT_00491dd8 = param_1;
+  g_game_state_utc_time = utc_time;
   return;
 }
 

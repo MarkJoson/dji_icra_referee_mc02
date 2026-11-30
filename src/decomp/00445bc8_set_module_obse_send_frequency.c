@@ -1,39 +1,48 @@
 /* 00445bc8 set_module_obse_send_frequency */
 
-void set_module_obse_send_frequency(undefined4 param_1,int param_2)
+#define k_autotest_err_mode_off 7 /* error: auto-test mode is off */
+#define k_autotest_module_count 0x1e /* max module entries */
+#define k_autotest_max_send_freq 0x32 /* cap the per-module send frequency */
+#define k_autotest_freq_stride 0x10 /* per-module frequency table stride */
+#define k_proto_cmd_autotest_set_freq 0xee /* protocol cmd: set observable frequency */
+#define k_autotest_flag_mask 0x1f /* low 5 bits of the request flags byte */
+#define k_autotest_flag_shift 5 /* flags byte: severity in the high 3 bits */
+
+void set_module_obse_send_frequency(undefined4 proto_ctx,int request)
 
 {
-  uint uVar1;
-  byte bVar2;
-  undefined1 auStack_28 [24];
+  uint module_idx;
+  byte freq;
+  undefined1 cfg_hdr [24];
   unsigned char __pad16[16]; unsigned char __frame[20];
-#define local_10 (*( undefined1 (*)[12] )( __frame + 0 ))
-  local_10[0] = 0;
-  if (DAT_0189798c == 0) {
-    local_10[0] = 7;
+#define reply_byte (*( undefined1 (*)[12] )( __frame + 0 ))
+  /* Clamp and store the per-module observable send frequency, or return an error code. */
+  reply_byte[0] = 0;
+  if (g_autotest_mode == 0) {
+    reply_byte[0] = k_autotest_err_mode_off;
   }
   else {
-    uVar1 = (uint)*(ushort *)(param_2 + 0xf);
-    if (uVar1 < 0x1e) {
-      if ((&DAT_0189799a)[uVar1 * 8] == 0) {
-        local_10[0] = 9;
+    module_idx = (uint)*(ushort *)(request + 0xf);
+    if (module_idx < k_autotest_module_count) {
+      if ((&g_autotest_module_obs_cnt_tab)[module_idx * 8] == 0) {
+        reply_byte[0] = 9;
       }
       else {
-        bVar2 = *(byte *)(param_2 + 0x11);
-        if (0x32 < bVar2) {
-          bVar2 = 0x32;
+        freq = *(byte *)(request + 0x11);
+        if (k_autotest_max_send_freq < freq) {
+          freq = k_autotest_max_send_freq;
         }
-        (&DAT_0189799d)[uVar1 * 0x10] = bVar2;
+        (&g_autotest_module_obs_freq_tab)[module_idx * k_autotest_freq_stride] = freq;
       }
     }
     else {
-      local_10[0] = 1;
+      reply_byte[0] = 1;
     }
   }
   protocol_sendcfg_receiver
-            (auStack_28,*(undefined1 *)(param_2 + 8),*(byte *)(param_2 + 9) >> 5,
-             *(byte *)(param_2 + 9) & 0x1f);
-  protocol_send_v0(auStack_28,0xee,local_10,1);
+            (cfg_hdr,*(undefined1 *)(request + 8),*(byte *)(request + 9) >> k_autotest_flag_shift,
+             *(byte *)(request + 9) & k_autotest_flag_mask);
+  protocol_send_v0(cfg_hdr,k_proto_cmd_autotest_set_freq,reply_byte,1);
   return;
 }
 

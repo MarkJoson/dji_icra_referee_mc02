@@ -3,7 +3,7 @@
 undefined4 GameState_GetCurHP(void)
 
 {
-  return DAT_00491dcc;
+  return g_game_state_cur_hp;
 }
 
 

@@ -1,40 +1,43 @@
-/* 00419390 FUN_00419390 */
-
-void FUN_00419390(int param_1)
+/* 00419390 ui_page_vtm_country_code_cb (was FUN_00419390) */
+#define k_cmd_vtm_country_code_set 0x1406
+#define k_ui_event_refresh_req 0x10
+#define k_ui_event_short_enter 4
+void ui_page_vtm_country_code_cb(int page) __asm__("FUN_00419390");
+void ui_page_vtm_country_code_cb(int page) /* page: vtm country code page */
 
 {
-  char cVar1;
-  int iVar2;
-  undefined1 auStack_28 [28];
+  char sel_index; /* selected line index */
+  int event_pending; /* pending event flag */
+  undefined1 cfg_buf [28]; /* protocol send config buffer */
   
-  iVar2 = UiPageGetEvent(param_1,0x10);
-  if (iVar2 != 0) {
-    UiPageCleanEvent(param_1,0x10);
-    UiPageCleanEvent(param_1,4);
+  event_pending = UiPageGetEvent(page,k_ui_event_refresh_req);
+  if (event_pending != 0) {
+    UiPageCleanEvent(page,k_ui_event_refresh_req);
+    UiPageCleanEvent(page,k_ui_event_short_enter);
   }
-  iVar2 = UiPageGetEvent(param_1,4);
-  if (iVar2 != 0) {
-    cVar1 = *(char *)(param_1 + 4);
-    if (cVar1 == '\x02') {
-      DAT_0048aed8 = 1;
+  event_pending = UiPageGetEvent(page,k_ui_event_short_enter);
+  if (event_pending != 0) {
+    sel_index = *(char *)(page + 4);
+    if (sel_index == '\x02') {
+      g_ui_vtm_country_code = 1;
     }
-    else if (cVar1 == '\x03') {
-      DAT_0048aed8 = 2;
+    else if (sel_index == '\x03') {
+      g_ui_vtm_country_code = 2;
     }
     else {
-      DAT_0048aed8 = 0xff;
-      if (cVar1 == '\x01') {
-        DAT_0048aed8 = 0;
+      g_ui_vtm_country_code = 0xff;
+      if (sel_index == '\x01') {
+        g_ui_vtm_country_code = 0;
       }
     }
-    protocol_sendcfg_receiver(auStack_28,4,7,0x1f);
-    protocol_sendcfg_attr(auStack_28,1,0,0,0);
-    protocol_sendcfg_version(auStack_28,1);
-    protocol_send(auStack_28,0x1406,&DAT_0048aed8,1);
-    UiTips(param_1,TIPS_COMMAND_SENT,2000,1);
-    UiPageCleanEvent(param_1,4);
+    protocol_sendcfg_receiver(cfg_buf,4,7,0x1f);
+    protocol_sendcfg_attr(cfg_buf,1,0,0,0);
+    protocol_sendcfg_version(cfg_buf,1);
+    protocol_send(cfg_buf,k_cmd_vtm_country_code_set,&g_ui_vtm_country_code,1);
+    UiTips(page,TIPS_COMMAND_SENT,2000,1);
+    UiPageCleanEvent(page,k_ui_event_short_enter);
   }
-  CommonUiRefresh(param_1);
+  CommonUiRefresh(page);
   return;
 }
 

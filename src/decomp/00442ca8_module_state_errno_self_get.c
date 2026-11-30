@@ -3,7 +3,7 @@
 undefined1 module_state_errno_self_get(void)
 
 {
-  return DAT_01897884;
+  return g_module_state_errno_self_code;
 }
 
 

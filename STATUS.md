@@ -1,8 +1,20 @@
-# 状态（2026-11-30）
+# 状态（2026-11-30；2026-12-01 重命名更新）
+
+## 重命名（2026-12-01）
+
+- 三阶段重命名已完成并过闸门：286 个函数、1160 个全局宏、2977 个局部/静态、1408 个参数、
+  681 个文件内常量；`src/rename_map.tsv` 为最终映射，详见
+  `build/rename_batches/FINAL_STATUS.md` 和 `docs/NAMING.md`。
+- 函数采用布局保持方案：C 标识符语义化，ELF/文件符号仍为旧 Ghidra 名（`__asm__` 别名），
+  因此 `.dynstr`/段布局/硬编码地址不变，对象 `.text/.rodata/.data` 哈希与基线完全一致。
+- 最终闸门：`bash scripts/rename_batch.sh --qemu` → compile_all 1022/1022、extras 8/8、
+  reloc 0 unmapped、ABI 7 PASS/0 FAIL/16 WAIVED、rename_check 18217 passed/0 failed、
+  qemu SMOKE OK。
 
 ## 已达成
 
-- 环境/布局/编译闸门全绿（见下“复现”）；`compile_all` 921/921、`compile_extras` 103/103。
+- 环境/布局/编译闸门全绿（见下“复现”）；`compile_all` 1022/1022、`compile_extras` 8/8
+  + 95 个 LAB alias。
 - 全量链接 + 数据指针重定位可重复执行：code 16 / code-offset 486 / rodata 969 / bss 1134 / data 12，仅 1 个 reject；`build/reloc_report.tsv`。
 - qemu 已越过 main 的 9 项 init 表、全部线程创建、UI 初始化、事件/路由/协议发送路径，并稳定进入 UI/网络并发阶段（16 线程、`/tmp/rm_deamon.client` 建立、UDP 60000/60001 bind）。
 - **0x5A 冒烟通过**：`scripts/qemu_smoke.sh`（配 `scripts/feed_frame.py`）注入查询/载荷帧，`recvfrom=3`、协议 transmitter 回复 `sendto≈300`、`badpc=0`、无 uncaught、域套接字存在；日志 `build/qemu_smoke.log`。
@@ -74,23 +86,34 @@
 
 ## 2026-11-30 T4/T5 完成（本地闸门均通过）
 
-- T4 产物：`src/dumper/dump.c`（静态 MIPS）。**共存架构**：update.sh 不再覆盖 `/usr/bin/wifiapp`，而是把 dumper 单装为 `/usr/bin/rmdump`，随后后台以 `RMD_COEXIST=1` 启动；**不加开机钩子**，每次使用靠重新刷包触发；原 app、appmd5、60000/60001、wpa 全部保持运行。角色固定：PC 是 AP（hostapd/系统热点），设备是 STA，`wpa_supplicant` 只负责用 ssid/psk 关联 PC，不创建热点；兜底顺序为先关联、立即静态配 192.168.1.50，再 ping PC 验证。dumper 先 ping PC 复用现有 WiFi，仅在不通时才走原厂的 kill/rmmod/insmod/wpa 兜底；TCP 60010 传 RMD1；仅 TCP 失败才回退 `/dev/ttyGS0`（gadget 绑定/驱动不动，不 unbind 不重载；共存下先 `killall -STOP wifiapp` 避免 app 的 USB 读口抢字节，串口会话结束 `-CONT`；串口也失败再退 `/dev/console`）。卸载用 shell 的 `uninstall`。另有 `scripts/make_dump_pkg.py`、`scripts/build_dumper.sh`。
+- T4 产物：`src/dumper/dump.c`（静态 MIPS）。**设备服务端模型**：dumper 启动即在设备 `192.168.1.50:60010` 监听（AUTH/TOKEN → RMD1），PC `receive_rootfs.py --connect 192.168.1.50` 主动来取；dump 完同一进程在 `192.168.1.50:60011` 提供命令口（同一令牌）。update.sh 只把它侧装为 `/usr/bin/rmdump` 并后台以 `RMD_COEXIST=1` 启动，不覆盖 wifiapp/appmd5，不加开机钩子。共存时只要 wlan0 已有 IP 就复用原 app/wpa，无 IP 才走 kill/rmmod/insmod/wpa 兜底并静态配 `.50`；不再 ping PC、不再扫 `.2/.4/.1`，**不再使用串口**。卸载用 shell 的 `uninstall`。另有 `scripts/make_dump_pkg.py`、`scripts/build_dumper.sh`。
 - 包里层沿用 MC02 的 32B 表 + update.sh/dumper/csv 布局；外层 84B IMAGE_HEADER 取原包模板，size/digest/CRC 由 `pack_encx.py` 刷新；`decrypt_encx.py` 复解逐字节一致。产物 `build/dump_pkg/FQ1702_MC02_v07.00.00.18_RMDump.encx`（67,856 B，hw=0x01000100，md5(payload)=ef32d307…）。
-- 设备侧不依赖 Python：Python 只在 PC 上（接收器、rmd_shell 客户端、打包脚本）。设备命令集来自原厂 update.sh 本身（`/bin/sh`、`cp/chmod/md5sum/awk/xargs/echo`）与固件自己的 WiFi 流程（`killall/ifconfig/rmmod/insmod/wpa_supplicant/ping` 均在反编译字符串中出现）；dumper 为静态 ELF，串口 raw 用 C termios 设置，恢复用 `sh -c ... &`（已去掉 nohup/stty 依赖），另用 busybox 常见的 `sync/reboot`。
-- 安全通道：dump 完成后 dumper 在 60011 起令牌保护的单连接命令服务（`sh/put/get/restore/uninstall/reboot/quit`，默认令牌 `rmdump-shell`，10 分钟空闲退出；共存模式下 app 一直在，无需恢复）；无 TCP 时在同一串口上提供 shell。客户端 `scripts/rmd_shell.py`。
+- 设备侧不依赖 Python：Python 只在 PC 上（接收器、rmd_shell、打包脚本）。设备命令集来自原厂 update.sh 本身（`/bin/sh`、`cp/chmod/md5sum/awk/xargs/echo`）与固件自己的 WiFi 流程（`killall/ifconfig/rmmod/insmod/wpa_supplicant` 均在反编译字符串中出现）；dumper 为静态 ELF，后台用 `sh -c ... &`，恢复用 busybox 常见的 `sync/reboot`。
+- 安全通道：dump 完成后 dumper 在 60011 起令牌保护的单连接命令服务（`sh/put/get/restore/uninstall/reboot/quit`，默认令牌 `rmdump-shell`，10 分钟空闲退出；共存模式下 app 一直在，无需恢复）。客户端 `scripts/rmd_shell.py`。
 - 共存模式下 update.sh 不再动 app：即使 dumper 卡死/更新流程重启设备，原 app 仍是好的；不加开机钩子；若升级器收尾重启，本次 dump 会中断，重刷一次包即可重新触发（原 app 始终未动）。旧“覆盖+备份+恢复”代码路径仍保留，由 `RMD_COEXIST` 缺省时的兼容模式使用。
 - 接收器 `scripts/receive_rootfs.py` 扩展：字符/块设备（wire=u32 rdev，new_encode_dev）、FIFO；非 root 的 mknod 拒绝会显式记录 empty-file fallback；新增 `--stdin` 串口回传模式；selftest 覆盖 fifo。
 - T5：`scripts/make_rootfs.sh` 加 root-owned `dev/pts/6,7` 清理兜底；重生成后 `dev/ttyATH0→/dev/pts/0`、`ttyGS0→/dev/pts/7`、`rm_gpio_ir` FIFO 正常。
-- 闸门：`scripts/test_dump_pkg.sh`（构建→复解→update.sh 沙箱→receiver selftest→qemu 对真实 rootfs 的 4.1MB 回传，md5 全过）与 `scripts/test_rootfs.sh`（清空重建 rootfs→smoke）均 rc=0，日志 `build/dump_test.log`、`build/rootfs_test.log`。
+- 闸门：`scripts/test_dump_pkg.sh`（构建→复解→update.sh 沙箱→receiver selftest→qemu 设备端 60010 服务对真实 rootfs 的 4.1MB 回传→60011 shell→共存，md5 全过）与 `scripts/test_rootfs.sh`（清空重建 rootfs→smoke）均 rc=0，日志 `build/dump_test.log`、`build/rootfs_test.log`。
 
 ### 设备上传步骤（待用户执行）
 
-1. PC 运行接收器：`python3 -I scripts/receive_rootfs.py --out rootfs_dump`（建议 root，可真正建 /dev 节点；非 root 会留 fallback 空文件）。
-2. PC 开热点 `RMDump` / `rmdump12345678`，PC 地址使用 192.168.1.2（或 .4/.1）。
-3. 用 RoboMaster Tool 的升级页选择 `build/dump_pkg/FQ1702_MC02_v07.00.00.18_RMDump.encx` 升级。update.sh 会后台启动并排安装的 dumper；原 app、WiFi、60000/60001 保持在线。
-4. 接收器校验 md5 并出 tar.gz；随后设备开 60011 命令口，`python3 -I scripts/rmd_shell.py 192.168.1.50` 可继续取文件/执行命令。用完执行 `uninstall` 移除 `/usr/bin/rmdump`（原 app 从未被替换）；下次要用就再刷一次包。
-5. 无 TCP 时 dumper 走串口：`stty raw -F /dev/ttyACM0; cat /dev/ttyACM0 | python3 -I scripts/receive_rootfs.py --stdin --out rootfs_dump`；dump 完后同一串口即为命令 shell（`python3 -I scripts/rmd_shell.py --help` 的协议可直接 `printf` 或脚本使用）。
-6. 回退：`uninstall` 即可；必要时仍可用原包 `裁判系统固件/FQ1702_MC02_v07.00.00.18_20211122.encx` 整包重刷。
+1. 设备在 RMTool 会话里已是 192.168.1.50（dumper 兜底也用 `.50`），PC 只需同网段，不必固定 `.2`。
+2. 触发后 dumper 在设备 `60010` 监听；PC 主动取：
+
+```
+python3 -I scripts/receive_rootfs.py --connect 192.168.1.50 --out rootfs_dump
+```
+
+（容器版把同样脚本挂进 `--network host` 的 privileged 容器运行，`--out /out`。）
+3. 接收器校验 md5 并出 tar.gz；随后同一设备 IP 的 60011 可交互：
+
+```
+python3 -I scripts/rmd_shell.py 192.168.1.50
+```
+
+用完 `uninstall` 移除 `/usr/bin/rmdump`（原 app 从未被替换），下次使用再刷包。
+4. 没有串口回退；TCP 等不到客户端时 dumper 每 180 秒记日志并继续监听（`RMD_TCP_WAIT` 可调）。
+5. 回退：`uninstall` 即可；必要时用原包 `裁判系统固件/FQ1702_MC02_v07.00.00.18_20211122.encx` 整包重刷。闸门 `scripts/test_dump_pkg.sh` 全在 qemu 本机回环完成（qemu 用户态 socket 直接落宿主，无需 hostfwd）。
 
 ## 下一步
 

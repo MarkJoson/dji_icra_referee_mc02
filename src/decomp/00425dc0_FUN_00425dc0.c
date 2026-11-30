@@ -1,9 +1,10 @@
-/* 00425dc0 FUN_00425dc0 */
-
-void FUN_00425dc0(undefined4 param_1,int param_2)
+/* 00425dc0 module_mon_set_mark_timestamp_cb (was FUN_00425dc0) */
+void module_mon_set_mark_timestamp_cb(undefined4 unused_ctx,int event_msg) __asm__("FUN_00425dc0");
+void module_mon_set_mark_timestamp_cb(undefined4 unused_ctx,int event_msg)
 
 {
-  sysparam_set_mark_timestamp(param_2 + 0xf);
+  /* wave 2: param_1 is an unused event context; event_msg carries the payload at +0xf. */
+  sysparam_set_mark_timestamp(event_msg + 0xf);
   sysparam_save();
   return;
 }

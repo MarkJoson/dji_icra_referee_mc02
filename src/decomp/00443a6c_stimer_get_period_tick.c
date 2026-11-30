@@ -1,12 +1,14 @@
 /* 00443a6c stimer_get_period_tick */
 
-undefined4 stimer_get_period_tick(int param_1)
+#define k_stimer_period_off 0x14 /* period-in-ticks field offset */
+
+undefined4 stimer_get_period_tick(int timer)
 
 {
-  if (param_1 == 0) {
+  if (timer == 0) {
     return 0;
   }
-  return *(undefined4 *)(param_1 + 0x14);
+  return *(undefined4 *)(timer + k_stimer_period_off);
 }
 
 

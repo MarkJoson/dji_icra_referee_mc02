@@ -1,28 +1,30 @@
-/* 0042614c FUN_0042614c */
-
-void FUN_0042614c(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+/* 0042614c module_mon_send_robot_info (was FUN_0042614c) */
+void module_mon_send_robot_info(undefined4 recv_id,undefined4 recv_version,undefined4 recv_attr) __asm__("FUN_0042614c");
+void module_mon_send_robot_info(undefined4 recv_id,undefined4 recv_version,undefined4 recv_attr)
 
 {
-  int iVar1;
-  undefined1 auStack_28 [24];
+  /* wave 2: recv_* are the protocol receiver selector; local packet holds type/id and color. */
+  /* wave 2: stack buffers and split packet fields renamed. */
+  int robot_color;
+  undefined1 sendcfg_ctx [24];
   unsigned char __pad16[16]; unsigned char __frame[65296];
-#define local_10 (*( undefined4 * )( __frame + 0 ))
-#define local_c (*( undefined1 * )( __frame + 4 ))
-#define local_b (*( undefined1 * )( __frame + 5 ))
+#define color_pkt (*( undefined4 * )( __frame + 0 ))
+#define robot_type_byte (*( undefined1 * )( __frame + 4 ))
+#define robot_id_byte (*( undefined1 * )( __frame + 5 ))
 
-  protocol_sendcfg_receiver(auStack_28,param_1,param_2,param_3);
-  local_c = sysparam_get_robottype();
-  local_b = sysparam_get_robotid();
-  protocol_send_v0(auStack_28,4,&local_c,2);
-  iVar1 = sysparam_get_robotcolor();
-  local_10 = 0;
-  if (iVar1 == 1) {
-    local_10 = 0xff000000;
+  protocol_sendcfg_receiver(sendcfg_ctx,recv_id,recv_version,recv_attr);
+  robot_type_byte = sysparam_get_robottype();
+  robot_id_byte = sysparam_get_robotid();
+  protocol_send_v0(sendcfg_ctx,4,&robot_type_byte,2);
+  robot_color = sysparam_get_robotcolor();
+  color_pkt = 0;
+  if (robot_color == 1) {
+    color_pkt = 0xff000000;
   }
-  else if (iVar1 == 2) {
-    local_10 = 0xff00;
+  else if (robot_color == 2) {
+    color_pkt = 0xff00;
   }
-  protocol_send_v0(auStack_28,5,&local_10,4);
+  protocol_send_v0(sendcfg_ctx,5,&color_pkt,4);
   return;
 }
 

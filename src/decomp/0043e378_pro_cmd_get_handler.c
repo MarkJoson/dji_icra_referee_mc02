@@ -1,25 +1,26 @@
 /* 0043e378 pro_cmd_get_handler */
+/* Renamed: param_1 -> cmd_id, iVar1 -> index, iVar2 -> byte_off */
 
-undefined4 pro_cmd_get_handler(short param_1)
+undefined4 pro_cmd_get_handler(short cmd_id)
 
 {
-  int iVar1;
-  int iVar2;
+  int index;
+  int byte_off;
   
-  iVar1 = 0;
-  iVar2 = 0;
+  index = 0;
+  byte_off = 0;
   while( true ) {
-    if (*(short_u *)((int)&DAT_01892ff0 + iVar2) == 0) {
+    if (*(short_u *)((int)&g_pro_cmd_cmd_tab + byte_off) == 0) {
       return 0;
     }
-    iVar1 = iVar1 + 1;
-    if (*(short_u *)((int)&DAT_01892ff0 + iVar2) == param_1) break;
-    iVar2 = iVar1 * 8;
-    if (iVar1 == 0x48) {
+    index = index + 1;
+    if (*(short_u *)((int)&g_pro_cmd_cmd_tab + byte_off) == cmd_id) break;
+    byte_off = index * 8;
+    if (index == 0x48) {
       return 0;
     }
   }
-  return *(undefined4 *)((int)&DAT_01892ff4 + iVar2);
+  return *(undefined4 *)((int)&g_pro_cmd_handler_tab + byte_off);
 }
 
 

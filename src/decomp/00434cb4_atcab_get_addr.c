@@ -1,17 +1,18 @@
 /* 00434cb4 atcab_get_addr */
+/* Wave 2 A6: renamed Ghidra stack temporaries/parameters to semantic ATCA roles. */
 
-undefined4 atcab_get_addr(uint param_1,short param_2,uint param_3,ushort param_4,ushort *param_5)
+undefined4 atcab_get_addr(uint zone,short slot,uint block,ushort offset,ushort *addr_out)
 
 {
-  if ((param_5 == (ushort *)0x0) || ((param_1 & 3) == 3)) {
+  if ((addr_out == (ushort *)0x0) || ((zone & 3) == 3)) {
     return 0xe2;
   }
-  *param_5 = 0;
-  if ((param_1 & 3) == 2) {
-    *param_5 = param_4 & 7 | param_2 << 3 | (ushort)((param_3 & 0xff) << 8);
+  *addr_out = 0;
+  if ((zone & 3) == 2) {
+    *addr_out = offset & 7 | slot << 3 | (ushort)((block & 0xff) << 8);
   }
   else {
-    *param_5 = param_4 & 7 | (ushort)((param_3 & 0xff) << 3);
+    *addr_out = offset & 7 | (ushort)((block & 0xff) << 3);
   }
   return 0;
 }

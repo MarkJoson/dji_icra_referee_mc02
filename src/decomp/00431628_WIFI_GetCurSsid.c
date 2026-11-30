@@ -3,7 +3,7 @@
 undefined * WIFI_GetCurSsid(void)
 
 {
-  return &DAT_0048a280;
+  return &g_wifi_cur_ssid_buf;
 }
 
 

@@ -1,9 +1,11 @@
 /* 00442a4c module_state_errno_set */
 
-void module_state_errno_set(uint param_1,undefined1 param_2)
+#define k_mse_code_mask 0xff /* errno code is a single byte */
+
+void module_state_errno_set(uint errno_code,undefined1 code_value)
 
 {
-  (&DAT_01897860)[param_1 & 0xff] = param_2;
+  (&g_module_state_errno_code_tab)[errno_code & k_mse_code_mask] = code_value;
   return;
 }
 

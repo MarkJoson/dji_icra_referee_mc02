@@ -3,7 +3,7 @@
 undefined1 sysparam_get_robottype(void)
 
 {
-  return DAT_0048a85c;
+  return g_sysparam_robot_type;
 }
 
 

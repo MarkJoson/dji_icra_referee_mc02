@@ -1,9 +1,9 @@
 /* 0042d6cc GameState_SetShootHeat */
 
-void GameState_SetShootHeat(uint param_1,undefined4 param_2)
+void GameState_SetShootHeat(uint robot_index,undefined4 shoot_heat)
 
 {
-  (&DAT_00491dcc)[(param_1 & 0xff) + 6] = param_2;
+  (&g_game_state_cur_hp)[(robot_index & 0xff) + 6] = shoot_heat;
   return;
 }
 

@@ -1,21 +1,22 @@
 #define CBK(v) ((uint)(v) - 0x400000u < (uint)&__gold_rodata - 0x400000u)
 /* 0043ee10 protocol_broadcast */
+/* Renamed: param_1 -> enable, param_2 -> data, param_3 -> len, uVar1 -> rc */
 
-undefined4 protocol_broadcast(char param_1,undefined4 param_2,undefined4 param_3)
+undefined4 protocol_broadcast(char enable,undefined4 data,undefined4 len)
 
 {
-  undefined4 uVar1;
+  undefined4 rc;
   
-  uVar1 = 0;
-  if (param_1 != '\0') {
-    if (PTR_com_uart1_write_0048a334 == (undefined *)0x0) {
-      uVar1 = 0xffffffff;
+  rc = 0;
+  if (enable != '\0') {
+    if (p_periph_uart1_write_cb == (undefined *)0x0) {
+      rc = 0xffffffff;
     }
     else {
-      (*(code*)(uintptr_t)PTR_com_uart1_write_0048a334)(param_2,param_3);
+      (*(code*)(uintptr_t)p_periph_uart1_write_cb)(data,len);
     }
   }
-  return uVar1;
+  return rc;
 }
 
 

@@ -1,13 +1,15 @@
 /* 0043a810 append_crc8 */
+/* Renamed: param_1 -> data, param_2 -> len, uVar1 -> crc */
+#define k_crc8_init 0x77
 
-void append_crc8(int param_1,uint param_2)
+void append_crc8(int data,uint len)
 
 {
-  undefined1 uVar1;
+  undefined1 crc;
   
-  if ((param_1 != 0) && (2 < param_2)) {
-    uVar1 = get_crc8(param_1,param_2 - 1,0x77);
-    *(undefined1 *)(param_1 + (param_2 - 1)) = uVar1;
+  if ((data != 0) && (2 < len)) {
+    crc = get_crc8(data,len - 1,k_crc8_init);
+    *(undefined1 *)(data + (len - 1)) = crc;
   }
   return;
 }

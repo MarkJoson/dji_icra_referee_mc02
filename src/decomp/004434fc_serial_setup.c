@@ -1,93 +1,100 @@
 /* 004434fc serial_setup */
 
-int serial_setup(int param_1,int param_2,int param_3,char param_4,int param_5)
+#define k_baud_table_entries 0x10 /* entries in the baud const/rate tables */
+#define k_tcsetattr_action 0x540e /* tcsetattr action: flush and set */
+#define k_cflag_cs8_local 0x880 /* CS8|CREAD|CLOCAL */
+#define k_serial_data_bits_7 7 /* 7 data bits */
+#define k_serial_data_bits_8 8 /* 8 data bits */
+
+int serial_setup(int fd,int baud_const,int data_bits,char parity,int stop_bits)
 
 {
-  int iVar1;
-  int iVar2;
-  speed_t __speed;
+  int work;
+  int next_idx;
+  speed_t baud_speed;
   unsigned char __pad16[16]; unsigned char __frame[21662];
-#define local_d0 (*( int (*)[16] )( __frame + 0 ))
-#define local_90 (*( speed_t (*)[16] )( __frame + 64 ))
-#define local_50 (*( uint * )( __frame + 128 ))
-#define local_4c (*( uint * )( __frame + 132 ))
-#define local_48 (*( uint * )( __frame + 136 ))
-#define local_44 (*( uint * )( __frame + 140 ))
-#define local_3b (*( cc_t * )( __frame + 149 ))
-#define local_3a (*( cc_t * )( __frame + 150 ))
+#define baud_const_tab (*( int (*)[16] )( __frame + 0 ))
+#define baud_value_tab (*( speed_t (*)[16] )( __frame + 64 ))
+#define tio_iflag (*( uint * )( __frame + 128 ))
+#define tio_oflag (*( uint * )( __frame + 132 ))
+#define tio_cflag (*( uint * )( __frame + 136 ))
+#define tio_lflag (*( uint * )( __frame + 140 ))
+#define tio_cc4 (*( cc_t * )( __frame + 149 ))
+#define tio_cc5 (*( cc_t * )( __frame + 150 ))
 
-  memcpy(local_90,&DAT_00474800,0x40);
-  memcpy(local_d0,&DAT_00474840,0x40);
-  iVar1 = tcgetattr(param_1,(termios *)&local_50);
-  if (iVar1 < 0) {
+  /* Translate (baud constant, data bits, parity, stop bits) into termios flags. */
+  memcpy(baud_value_tab,&k_termios_baud_const_table,0x40);
+  memcpy(baud_const_tab,&k_termios_baud_rate_table,0x40);
+  work = tcgetattr(fd,(termios *)&tio_iflag);
+  if (work < 0) {
     perror("Unable to get the attribute");
   }
   else {
-    local_48 = local_48 & 0xffffffcf | 0x880;
-    iVar1 = 0;
+    tio_cflag = tio_cflag & 0xffffffcf | k_cflag_cs8_local;
+    work = 0;
     do {
-      iVar2 = iVar1 + 1;
-      if (param_2 == local_d0[iVar1]) {
-        __speed = local_90[iVar1];
-        cfsetispeed((termios *)&local_50,__speed);
-        cfsetospeed((termios *)&local_50,__speed);
-        if (param_3 == 7) {
-          local_48 = local_48 | 0x20;
+      next_idx = work + 1;
+      if (baud_const == baud_const_tab[work]) {
+        baud_speed = baud_value_tab[work];
+        cfsetispeed((termios *)&tio_iflag,baud_speed);
+        cfsetospeed((termios *)&tio_iflag,baud_speed);
+        if (data_bits == k_serial_data_bits_7) {
+          tio_cflag = tio_cflag | 0x20;
         }
         else {
-          if (param_3 != 8) {
+          if (data_bits != k_serial_data_bits_8) {
             return -1;
           }
-          local_48 = local_48 | 0x30;
+          tio_cflag = tio_cflag | 0x30;
         }
-        if (param_4 == 'O') {
+        if (parity == 'O') {
 LAB_0044368c:
-          local_50 = local_50 | 0x30;
-          local_48 = local_48 | 0x300;
+          tio_iflag = tio_iflag | 0x30;
+          tio_cflag = tio_cflag | 0x300;
           goto LAB_004436c8;
         }
-        if (param_4 < 'P') {
-          if (param_4 == 'E') {
+        if (parity < 'P') {
+          if (parity == 'E') {
 LAB_004436a8:
-            local_50 = local_50 | 0x30;
-            local_48 = local_48 & 0xfffffdff | 0x100;
+            tio_iflag = tio_iflag | 0x30;
+            tio_cflag = tio_cflag & 0xfffffdff | 0x100;
             goto LAB_004436c8;
           }
-          if (param_4 != 'N') {
+          if (parity != 'N') {
             return -1;
           }
         }
-        else if (param_4 != 'n') {
-          if (param_4 == 'o') goto LAB_0044368c;
-          if (param_4 != 'e') {
+        else if (parity != 'n') {
+          if (parity == 'o') goto LAB_0044368c;
+          if (parity != 'e') {
             return -1;
           }
           goto LAB_004436a8;
         }
-        local_50 = local_50 & 0xffffffef;
-        local_48 = local_48 & 0xfffffeff;
+        tio_iflag = tio_iflag & 0xffffffef;
+        tio_cflag = tio_cflag & 0xfffffeff;
 LAB_004436c8:
-        if (param_5 == 1) {
-          local_48 = local_48 & 0xffffffbf;
+        if (stop_bits == 1) {
+          tio_cflag = tio_cflag & 0xffffffbf;
         }
         else {
-          if (param_5 != 2) {
+          if (stop_bits != 2) {
             return -1;
           }
-          local_48 = local_48 | 0x40;
+          tio_cflag = tio_cflag | 0x40;
         }
-        local_44 = local_44 & 0xffffffe4;
-        local_4c = local_4c & 0xfffffffe;
-        local_48 = local_48 & 0x7fffffff;
-        local_50 = local_50 & 0xffffe23f;
-        tcflush(param_1,0);
-        local_3a = '\x01';
-        local_3b = '\0';
-        iVar1 = tcsetattr(param_1,0x540e,(termios *)&local_50);
-        return iVar1 >> 0x1f;
+        tio_lflag = tio_lflag & 0xffffffe4;
+        tio_oflag = tio_oflag & 0xfffffffe;
+        tio_cflag = tio_cflag & 0x7fffffff;
+        tio_iflag = tio_iflag & 0xffffe23f;
+        tcflush(fd,0);
+        tio_cc5 = '\x01';
+        tio_cc4 = '\0';
+        work = tcsetattr(fd,k_tcsetattr_action,(termios *)&tio_iflag);
+        return work >> 0x1f;
       }
-      iVar1 = iVar2;
-    } while (iVar2 != 0x10);
+      work = next_idx;
+    } while (next_idx != k_baud_table_entries);
   }
   return -1;
 }

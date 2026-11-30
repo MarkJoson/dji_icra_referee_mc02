@@ -1,40 +1,44 @@
-/* 004234b4 FUN_004234b4 */
-
+/* 004234b4 light_manager_show_steady_team_ch4 (was FUN_004234b4) */
 /* WARNING: Removing unreachable block (ram,0x004234d4) */
 
-void FUN_004234b4(void)
+/* file-local light constants */
+#define k_light_blink_interval 10 /* effect ticks between steady color updates */
+#define k_robot_type_speed_mon 5 /* robot type using the external speed monitor */
+
+void light_manager_show_steady_team_ch4(void) __asm__("FUN_004234b4");
+void light_manager_show_steady_team_ch4(void)
 
 {
-  int iVar1;
-  undefined1 auStack_28 [24];
+  int call_rv;
+  undefined1 sendcfg_req_buf [24];
   
-  if (DAT_0049166c % 10 != 0) goto LAB_004235b8;
-  iVar1 = sysparam_get_robottype();
-  if (iVar1 == 5) {
-    iVar1 = RobotState_GetWorkMode();
-    if ((iVar1 == 2) || (DAT_00491390 != '\x02')) {
+  if (g_light_fx_tick_d % k_light_blink_interval != 0) goto LAB_004235b8;
+  call_rv = sysparam_get_robottype();
+  if (call_rv == k_robot_type_speed_mon) {
+    call_rv = RobotState_GetWorkMode();
+    if ((call_rv == 2) || (g_light_module_color_variant != '\x02')) {
 LAB_0042353c:
-      DAT_00491390 = '\x02';
+      g_light_module_color_variant = '\x02';
     }
     else {
-      DAT_00491390 = '\0';
+      g_light_module_color_variant = '\0';
     }
   }
   else {
-    iVar1 = get_ext_speed_mon_en();
-    if (iVar1 != 0) goto LAB_0042353c;
-    DAT_00491390 = '\0';
+    call_rv = get_ext_speed_mon_en();
+    if (call_rv != 0) goto LAB_0042353c;
+    g_light_module_color_variant = '\0';
   }
-  protocol_sendcfg_receiver(auStack_28,3,0,0);
-  FUN_004222e4(auStack_28,DAT_004913c4,DAT_00491390);
-  protocol_sendcfg_receiver(auStack_28,3,1,1);
-  FUN_004222e4(auStack_28,DAT_004913c4,DAT_00491390);
-  protocol_sendcfg_receiver(auStack_28,3,0,2);
-  FUN_004222e4(auStack_28,DAT_004913c4,DAT_00491390);
+  protocol_sendcfg_receiver(sendcfg_req_buf,3,0,0);
+  light_manager_send_color_cmd_0x2b(sendcfg_req_buf,g_light_active_color,g_light_module_color_variant);
+  protocol_sendcfg_receiver(sendcfg_req_buf,3,1,1);
+  light_manager_send_color_cmd_0x2b(sendcfg_req_buf,g_light_active_color,g_light_module_color_variant);
+  protocol_sendcfg_receiver(sendcfg_req_buf,3,0,2);
+  light_manager_send_color_cmd_0x2b(sendcfg_req_buf,g_light_active_color,g_light_module_color_variant);
 LAB_004235b8:
-  DAT_0049166c = DAT_0049166c + 1;
-  if (DAT_0049166c == -1) {
-    DAT_0049166c = 1;
+  g_light_fx_tick_d = g_light_fx_tick_d + 1;
+  if (g_light_fx_tick_d == -1) {
+    g_light_fx_tick_d = 1;
   }
   return;
 }

@@ -1,21 +1,23 @@
 /* 00441068 sleeps */
 
-void sleeps(__time_t param_1)
+#define k_errno_eintr 4 /* EINTR: retry select() */
+
+void sleeps(__time_t seconds)
 
 {
-  int iVar1;
-  int_u *piVar2;
+  int rc;
+  int_u *p_errno;
   unsigned char __pad16[16]; unsigned char __frame[16];
-#define local_18 (*( timeval * )( __frame + 0 ))
-  local_18.tv_usec = 0;
-  local_18.tv_sec = param_1;
+#define sleep_ts (*( timeval * )( __frame + 0 ))
+  sleep_ts.tv_usec = 0;
+  sleep_ts.tv_sec = seconds;
   do {
-    iVar1 = select(0,(fd_set *)0x0,(fd_set *)0x0,(fd_set *)0x0,&local_18);
-    if (-1 < iVar1) {
+    rc = select(0,(fd_set *)0x0,(fd_set *)0x0,(fd_set *)0x0,&sleep_ts);
+    if (-1 < rc) {
       return;
     }
-    piVar2 = __errno_location();
-  } while (*piVar2 == 4);
+    p_errno = __errno_location();
+  } while (*p_errno == k_errno_eintr);
   return;
 }
 
