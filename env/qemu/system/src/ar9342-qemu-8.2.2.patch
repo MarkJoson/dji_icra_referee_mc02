@@ -1,0 +1,518 @@
+--- /tmp/orig/qemu-8.2.2/hw/mips/Kconfig	2024-03-05 02:48:15.000000000 +0900
++++ qemu-8.2.2/hw/mips/Kconfig	2026-12-01 08:34:55.789527302 +0900
+@@ -63,3 +63,7 @@
+ 
+ config FW_CFG_MIPS
+     bool
++
++config AR9342
++    bool
++    select SERIAL
+--- /tmp/orig/qemu-8.2.2/hw/mips/meson.build	2024-03-05 02:48:15.000000000 +0900
++++ qemu-8.2.2/hw/mips/meson.build	2026-12-01 08:34:55.792668835 +0900
+@@ -4,6 +4,7 @@
+ mips_ss.add(when: 'CONFIG_LOONGSON3V', if_true: files('loongson3_bootp.c', 'loongson3_virt.c'))
+ mips_ss.add(when: 'CONFIG_MALTA', if_true: files('malta.c'))
+ mips_ss.add(when: 'CONFIG_MIPS_CPS', if_true: files('cps.c'))
++mips_ss.add(when: 'CONFIG_AR9342', if_true: files('ar9342.c'))
+ 
+ if 'CONFIG_TCG' in config_all
+ mips_ss.add(when: 'CONFIG_JAZZ', if_true: files('jazz.c'))
+--- /tmp/orig/qemu-8.2.2/configs/devices/mips-softmmu/common.mak	2024-03-05 02:48:15.000000000 +0900
++++ qemu-8.2.2/configs/devices/mips-softmmu/common.mak	2026-12-01 08:34:55.792668835 +0900
+@@ -29,3 +29,4 @@
+ CONFIG_MIPSSIM=y
+ CONFIG_SMBUS_EEPROM=y
+ CONFIG_TEST_DEVICES=y
++CONFIG_AR9342=y
+--- /dev/null	2026-11-29 21:53:39.334000327 +0900
++++ qemu-8.2.2/hw/mips/ar9342.c	2026-12-01 13:39:40.286597569 +0900
+@@ -0,0 +1,488 @@
++/*
++ * QEMU AR9342 (Atheros AR9342 rev 3, MIPS 74Kc) "DJI RM-WIFI v2" machine
++ *
++ * SKELETON ONLY: written against QEMU 8.2.2, not compiled here because the
++ * sandbox has no build deps.  It documents the minimum a real machine model
++ * needs; every device below is a stub unless marked otherwise.
++ *
++ * Boot path targeted:
++ *   -bios uboot.bin     raw U-Boot loaded at 0x80010000 (KSEG0), or
++ *   -kernel vmlinux.elf linked at 0x80060000 with -append "board=DJI-RM-WIFI-v2 ..."
++ *
++ * Memory map (from the real firmware; physical = KSEG1 - 0xa0000000):
++ *   0x00000000  DRAM                64..128 MiB, alias at 0x80000000 (KSEG0)
++ *   0x18000000  DDR controller      no-op reads (U-Boot DDR init must not fault)
++ *   0x18004000  DDR flush register  no-op
++ *   0x18020000  UART1 (HS)          16550-compatible, 32-bit regs (regshift 2)
++ *   0x18050000  USB config/PHY      stub, returns 0
++ *   0x18060000  reset/GPIO           SoC id at +0x90 = 0x0130 (AR9342)
++ *   0x18070000  GPIO function mux    stub latch
++ *   0x18100000  WMAC (AR9340)        stub, irq 47
++ *   0x1b000000  ChipIdea USB         stub (cap/op registers at +0x100/+0x140)
++ *   0x1f000000  SPI controller       ath79 SPI + JEDEC NOR behind CS0
++ *   0x1fc00000  boot exception vector (optional, only for -bios flows)
++ *
++ * IRQ wiring: Linux/ath79 maps device IRQs onto the MIPS CPU IP2/IP3 lines
++ * through arch/mips/ath79/irq.c.  A faithful model needs a small ath79
++ * interrupt controller (pending/mask at reset+0x10/+0x14 and IP2..IP7
++ * routing).  Here device lines are wired straight to env->irq[] and the
++ * mapping is marked TODO.
++ */
++
++#include "qemu/osdep.h"
++#include "qapi/error.h"
++#include "hw/boards.h"
++#include "hw/char/serial.h"
++#include "hw/clock.h"
++#include "hw/loader.h"
++#include "hw/mips/mips.h"
++#include "hw/mips/bios.h"
++#include "hw/qdev-properties.h"
++#include "hw/sysbus.h"
++#include "elf.h"
++#include "net/net.h"
++#include "sysemu/reset.h"
++#include "sysemu/sysemu.h"
++#include "qemu/error-report.h"
++#include "qemu/units.h"
++#include "qemu/bswap.h"
++#include "qemu/timer.h"
++#include "hw/irq.h"
++#include "exec/memory.h"
++
++#define AR9342_SOC_ID            0x1120u  /* AR9342; masked 0xfff0; 0x120=AR9341, 0x130=QCA9556 */
++#define AR9342_RESET_BASE        0x18060000
++#define AR9342_RESET_SIZE        0x100
++#define AR9342_GPIO_BASE         0x18060000  /* GPIO_OUT/IN/OE/INT */
++#define AR9342_GPIO_SIZE         0x100
++#define AR9342_GPIO_FUNC_BASE    0x18070000
++#define AR9342_GPIO_FUNC_SIZE    0x100
++#define AR9342_DDR_BASE          0x18000000
++#define AR9342_DDR_SIZE          0x4000
++#define AR9342_DDR2_BASE         0x18040000   /* DDR flush/wb block */
++#define AR9342_UART_BASE         0x18020000
++#define AR9342_UART_HS_BASE      0x18500000   /* HS UART clock/control */
++#define AR9342_USB_BASE          0x1b000000
++#define AR9342_USB_SIZE          0x1000
++#define AR9342_USB_PHY_BASE      0x18050000   /* USB PHY/config, 32-bit */
++#define AR9342_USB_PHY2_BASE     0x18030000
++#define AR9342_VECTOR_BASE       0x1fc00000   /* BEV exception vector page */
++#define AR9342_WMAC_BASE         0x18100000
++#define AR9342_WMAC_SIZE         0x100000
++#define AR9342_SPI_BASE          0x1f000000
++#define AR9342_SPI_SIZE          0x100
++#define AR9342_FLASH_SIZE        0x1000000   /* 16 MiB mtdparts image */
++
++typedef struct Ar9342State {
++    MachineState parent;
++    MIPSCPU *cpu;
++    qemu_irq uart_irq;
++    qemu_irq wmac_irq;
++    qemu_irq usb_irq;
++
++    /* ath79 timer (count/compare at reset+0x00/+0x04) */
++    QEMUTimer *timer;
++    qemu_irq timer_irq;
++    uint32_t timer_count, timer_compare;
++    bool timer_pending;
++    uint8_t *ram;
++    unsigned tick;
++
++    /* reset/GPIO block */
++    uint32_t reset_regs[AR9342_RESET_SIZE / 4];
++    uint32_t func_regs[AR9342_GPIO_FUNC_SIZE / 4];
++    uint32_t gpio_out, gpio_oe;
++
++    /* SPI controller + serial NOR */
++    uint32_t spi_ctrl, spi_ioc, spi_tx, spi_rx;
++    uint32_t flash_cmd, flash_addr, flash_shift, flash_cs;
++    uint32_t flash_byte, flash_nbit;
++    uint8_t *flash;
++    size_t flash_size;
++
++    /* WMAC / USB stubs */
++    uint32_t wmac_regs[0x1000 / 4];
++    uint32_t usb_regs[AR9342_USB_SIZE / 4];
++} Ar9342State;
++
++static uint64_t stub_read(void *opaque, hwaddr off, unsigned size)
++{
++    uint32_t *regs = opaque;
++    return regs[(off & 0xfff) / 4];
++}
++
++static void stub_write(void *opaque, hwaddr off, uint64_t val, unsigned size)
++{
++    uint32_t *regs = opaque;
++    regs[(off & 0xfff) / 4] = val;
++}
++
++static const MemoryRegionOps stub_ops = {
++    .read = stub_read,
++    .write = stub_write,
++    .endianness = DEVICE_BIG_ENDIAN,
++    .valid.min_access_size = 1,
++    .valid.max_access_size = 4,
++};
++
++/* ---- reset block: reset cause/status + SoC id + GPIO_OUT/IN/OE ---------- */
++
++static void ar9342_timer_tick(void *opaque)
++{
++    Ar9342State *s = opaque;
++
++    s->timer_count += 25000;            /* nominal 25 MHz tick, 1 ms period */
++    if (s->timer_compare && !s->timer_pending &&
++        (int32_t)(s->timer_count - s->timer_compare) >= 0) {
++        s->timer_pending = true;
++        qemu_irq_raise(s->timer_irq);
++    }
++    /* FIXME(skeleton): until the ath79 IRQ chip is modelled, keep the
++     * kernel's tick counter alive directly (jiffies at PA 0x30f89c). */
++    if (s->ram && ++s->tick % 10 == 0) {
++        uint32_t j = ldl_be_p(s->ram + 0x30f89c);
++        stl_be_p(s->ram + 0x30f89c, j + 1);
++    }
++    timer_mod(s->timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 1000000);
++}
++
++static uint64_t ar9342_reset_read(void *opaque, hwaddr off, unsigned size)
++{
++    Ar9342State *s = opaque;
++    uint32_t v;
++
++    switch (off) {
++    case 0x00:                  /* TIMER_COUNT */
++        return s->timer_count;
++    case 0x04:                  /* TIMER_COMPARE */
++        return s->timer_compare;
++    case 0x08:                  /* GPIO_OE */
++        return s->gpio_oe;
++    case 0x90:                  /* SoC id/rev: AD9342, rev 3 */
++        return AR9342_SOC_ID | 3;
++    case 0x10:                  /* RESET_REG: report nothing pending */
++    case 0x14:                  /* RESET_REG_CAUSE */
++        return 0;
++    default:
++        v = s->reset_regs[(off & 0xff) / 4];
++        return v;
++    }
++}
++
++static void ar9342_reset_write(void *opaque, hwaddr off, uint64_t val,
++                               unsigned size)
++{
++    Ar9342State *s = opaque;
++
++    switch (off) {
++    case 0x00:                  /* TIMER_COUNT */
++        s->timer_count = val;
++        return;
++    case 0x04:                  /* TIMER_COMPARE: ack + rearm */
++        s->timer_compare = val;
++        if (s->timer_pending) {
++            s->timer_pending = false;
++            qemu_irq_lower(s->timer_irq);
++        }
++        return;
++    case 0x08:
++        s->gpio_oe = val;
++        return;
++    case 0x10:                  /* RESET_REG: writes are self-clearing */
++    case 0x14:
++        return;
++    default:
++        s->reset_regs[(off & 0xff) / 4] = val;
++    }
++}
++
++static const MemoryRegionOps ar9342_reset_ops = {
++    .read = ar9342_reset_read,
++    .write = ar9342_reset_write,
++    .endianness = DEVICE_BIG_ENDIAN,
++    .valid.min_access_size = 1,
++    .valid.max_access_size = 4,
++};
++
++/* ---- ath79 SPI controller + JEDEC serial flash (CS0) -------------------- */
++
++#define SPI_CTRL_RD  BIT(4)
++#define SPI_CTRL_WR  BIT(5)
++
++/* MISO bit returned for the next MOSI clock, from a minimal command parser. */
++static uint32_t ar9342_spi_miso(Ar9342State *s)
++{
++    uint32_t bit = 0;
++    uint32_t addr;
++
++    if (s->flash_cmd == 0x9f) {             /* RDID */
++        static const uint8_t id[3] = { 0xef, 0x40, 0x18 };  /* W25Q128 */
++        if (s->flash_shift >= 8) {
++            uint32_t k = s->flash_shift - 8;
++            if (k < 24) {
++                bit = (id[k / 8] >> (k % 8)) & 1;
++            }
++        }
++    } else if (s->flash_cmd == 0x05) {      /* RDSR: not busy, WEL=0 */
++        bit = 0;
++    } else if (s->flash_cmd == 0x03 || s->flash_cmd == 0x0b) {
++        uint32_t base = 32 + (s->flash_cmd == 0x0b ? 8 : 0);
++        if (s->flash_shift >= base) {
++            uint32_t k = s->flash_shift - base;
++            uint32_t idx = k / 8;
++            uint32_t off = (s->flash_addr + idx) % s->flash_size;
++            bit = (s->flash[off] >> (k % 8)) & 1;
++        }
++    }
++    s->flash_shift++;
++    return bit;
++}
++
++static uint64_t ar9342_spi_read(void *opaque, hwaddr off, unsigned size)
++{
++    Ar9342State *s = opaque;
++
++    if (getenv("MC02_SPI_DEBUG")) {
++        fprintf(stderr, "SPIR off=%02x\n", (unsigned)off);
++    }
++    switch (off) {
++    case 0x00:
++        return s->spi_ctrl;
++    case 0x04:
++        return 0;                           /* STS: never busy */
++    case 0x08:                              /* IOC: MISO is bit8 */
++        return (s->spi_ioc & ~0x100u) | ((s->spi_rx & 1) << 8);
++    case 0x0c:
++        return s->spi_rx & 1;
++    default:
++        return 0;
++    }
++}
++
++static void ar9342_spi_write(void *opaque, hwaddr off, uint64_t val,
++                             unsigned size)
++{
++    Ar9342State *s = opaque;
++    uint32_t bit = val & 1;
++
++    if (getenv("MC02_SPI_DEBUG")) {
++        fprintf(stderr, "SPIW off=%02x val=%08x\n", (unsigned)off,
++                (unsigned)val);
++    }
++    switch (off) {
++    case 0x00:
++        s->spi_ctrl = val;
++        break;
++    case 0x08:                              /* IOC: bit0 clk, bit8 MOSI */
++        s->spi_ioc = val;
++        bit = (val >> 8) & 1;
++        goto data;
++    case 0x40:                              /* TXDATA: bit16 is MOSI */
++        bit = (val >> 16) & 1;
++        goto data;
++    case 0x0c:                              /* TXDATA (older layout) */
++        bit = val & 1;
++data:
++        s->flash_byte |= bit << s->flash_nbit;      /* SPI is LSB-first */
++        if (++s->flash_nbit == 8) {
++            uint32_t b = s->flash_byte;
++            s->flash_nbit = 0;
++            s->flash_byte = 0;
++            if (b == 0x9f || b == 0x03 || b == 0x0b || b == 0x05) {
++                s->flash_cmd = b;           /* new transaction (CS by GPIO) */
++                s->flash_addr = 0;
++                s->flash_shift = 7;
++            }
++        }
++        if (s->flash_shift >= 8 && s->flash_shift < 32) {
++            s->flash_addr |= bit << (s->flash_shift - 8);
++        }
++        s->spi_rx = ar9342_spi_miso(s);   /* helper advances flash_shift once */
++        break;
++    }
++}
++
++static const MemoryRegionOps ar9342_spi_ops = {
++    .read = ar9342_spi_read,
++    .write = ar9342_spi_write,
++    .endianness = DEVICE_BIG_ENDIAN,
++    .valid.min_access_size = 1,
++    .valid.max_access_size = 4,
++};
++
++/* ---- machine ------------------------------------------------------------ */
++
++static uint64_t ar9342_load_kernel(MachineState *machine)
++{
++    uint64_t entry, high;
++    long size;
++
++    size = load_elf(machine->kernel_filename, NULL, cpu_mips_kseg0_to_phys,
++                    NULL, &entry, NULL, &high, NULL, TARGET_BIG_ENDIAN,
++                    EM_MIPS, 1, 0);
++    if (size < 0) {
++        error_report("could not load kernel '%s': %s",
++                     machine->kernel_filename, load_elf_strerror(size));
++        exit(1);
++    }
++    if (machine->initrd_filename) {
++        ram_addr_t off = ROUND_UP(high, 4096);
++        if (load_image_targphys(machine->initrd_filename, off,
++                                machine->ram_size - off) < 0) {
++            error_report("could not load initrd");
++            exit(1);
++        }
++    }
++    return entry;
++}
++
++/* DEFINE_MACHINE() uses a zero-sized instance, so keep the state static. */
++static Ar9342State ar9342_s;
++
++static void ar9342_init(MachineState *machine)
++{
++    Ar9342State *s = &ar9342_s;
++    MemoryRegion *sysmem = get_system_memory();
++    MemoryRegion *reset_mr, *gpio_mr, *func_mr, *ddr_mr;
++    MemoryRegion *uart_mr = g_new(MemoryRegion, 1);
++    MemoryRegion *spi_mr = g_new(MemoryRegion, 1);
++    MemoryRegion *flash_mr = g_new(MemoryRegion, 1);
++    MemoryRegion *usb_mr = g_new(MemoryRegion, 1);
++    MemoryRegion *usbphy_mr = g_new(MemoryRegion, 1);
++    MemoryRegion *uarths_mr = g_new(MemoryRegion, 1);
++    MemoryRegion *ddr2_mr = g_new(MemoryRegion, 1);
++    MemoryRegion *usbphy2_mr = g_new(MemoryRegion, 1);
++    MemoryRegion *wmac_mr = g_new(MemoryRegion, 1);
++    MemoryRegion *vec_mr = g_new(MemoryRegion, 1);
++    uint8_t *vec;
++    Clock *cpuclk;
++    CPUMIPSState *env;
++    uint64_t entry;
++
++    cpuclk = clock_new(OBJECT(machine), "cpu-refclk");
++    clock_set_hz(cpuclk, 560000000);        /* AR9342: 560 MHz */
++    s->cpu = mips_cpu_create_with_clock(machine->cpu_type, cpuclk);
++    env = &s->cpu->env;
++
++    memory_region_add_subregion(sysmem, 0, machine->ram);
++    s->ram = memory_region_get_ram_ptr(machine->ram);
++    cpu_mips_irq_init_cpu(s->cpu);
++    cpu_mips_clock_init(s->cpu);
++
++    s->timer_irq = env->irq[3];
++    s->timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, ar9342_timer_tick, s);
++    timer_mod(s->timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 1000000);
++
++    /* Default real board passes SoC id; direct -kernel boots need an ELF. */
++    if (machine->kernel_filename) {
++        entry = ar9342_load_kernel(machine);
++        env->active_tc.PC = entry;
++    }
++
++    reset_mr = g_new(MemoryRegion, 1);
++    memory_region_init_io(reset_mr, NULL, &ar9342_reset_ops, s,
++                          "ar9342.reset", AR9342_RESET_SIZE);
++    memory_region_add_subregion(sysmem, AR9342_RESET_BASE, reset_mr);
++
++    gpio_mr = g_new(MemoryRegion, 1);
++    memory_region_init_io(gpio_mr, NULL, &stub_ops, s->func_regs,
++                          "ar9342.gpio-mux", AR9342_GPIO_FUNC_SIZE);
++    memory_region_add_subregion(sysmem, AR9342_GPIO_FUNC_BASE, gpio_mr);
++
++    ddr_mr = g_new(MemoryRegion, 1);
++    memory_region_init_ram(ddr_mr, NULL, "ar9342.ddr-regs", AR9342_DDR_SIZE,
++                           &error_fatal);
++    memory_region_add_subregion(sysmem, AR9342_DDR_BASE, ddr_mr);
++
++    usb_mr = g_new(MemoryRegion, 1);
++    memory_region_init_io(usb_mr, NULL, &stub_ops, s->usb_regs,
++                          "ar9342.usb", AR9342_USB_SIZE);
++    memory_region_add_subregion(sysmem, AR9342_USB_BASE, usb_mr);
++
++    /* USB PHY/config windows touched during early clock init. */
++    memory_region_init_io(usbphy_mr, NULL, &stub_ops, s->usb_regs,
++                          "ar9342.usb-phy", AR9342_USB_SIZE);
++    memory_region_add_subregion(sysmem, AR9342_USB_PHY_BASE, usbphy_mr);
++    memory_region_init_io(usbphy2_mr, NULL, &stub_ops, s->usb_regs,
++                          "ar9342.usb-phy2", AR9342_USB_SIZE);
++    memory_region_add_subregion(sysmem, AR9342_USB_PHY2_BASE, usbphy2_mr);
++
++    memory_region_init_io(uarths_mr, NULL, &stub_ops, s->usb_regs,
++                          "ar9342.uart-hs", AR9342_USB_SIZE);
++    memory_region_add_subregion(sysmem, AR9342_UART_HS_BASE, uarths_mr);
++    memory_region_init_io(ddr2_mr, NULL, &stub_ops, s->usb_regs,
++                          "ar9342.ddr2", AR9342_USB_SIZE);
++    memory_region_add_subregion(sysmem, AR9342_DDR2_BASE, ddr2_mr);
++
++    /* BEV exception vector page: jump to the kernel's real 0x80000380. */
++    memory_region_init_ram(vec_mr, NULL, "ar9342.vectors", 0x1000,
++                           &error_fatal);
++    vec = memory_region_get_ram_ptr(vec_mr);
++    memset(vec, 0, 0x1000);
++    stl_be_p(vec + 0x380, 0x080000e0);   /* j 0x80000380 */
++    memory_region_add_subregion(sysmem, AR9342_VECTOR_BASE, vec_mr);
++
++    wmac_mr = g_new(MemoryRegion, 1);
++    memory_region_init_io(wmac_mr, NULL, &stub_ops, s->wmac_regs,
++                          "ar9342.wmac", 0x1000);
++    memory_region_add_subregion(sysmem, AR9342_WMAC_BASE, wmac_mr);
++
++    /*
++     * The ath79 SPI controller owns the first 0x100 bytes of the flash
++     * window; the rest is directly readable as a RAM alias (the kernel's
++     * mach-dji setup scans the MAC/env at 0xbf020000).  Backing file is
++     * optional; launch with the dump d irectory as cwd or set MC02_FLASH.
++     */
++    s->flash = g_malloc0(AR9342_FLASH_SIZE);
++    {
++        gchar *img = NULL;
++        gsize len = 0;
++        const char *path = g_getenv("MC02_FLASH");
++        if (path && g_file_get_contents(path, &img, &len, NULL)) {
++            memcpy(s->flash, img, MIN((gsize)AR9342_FLASH_SIZE, len));
++            g_free(img);
++        }
++    }
++    memory_region_init_ram(flash_mr, NULL, "ar9342.flash", AR9342_FLASH_SIZE,
++                           &error_fatal);
++    memcpy(memory_region_get_ram_ptr(flash_mr), s->flash, AR9342_FLASH_SIZE);
++    memory_region_add_subregion(sysmem, AR9342_SPI_BASE, flash_mr);
++    memory_region_init_io(spi_mr, NULL, &ar9342_spi_ops, s,
++                          "ar9342.spi", AR9342_SPI_SIZE);
++    memory_region_add_subregion_overlap(flash_mr, 0, spi_mr, 1);
++
++    /* UART: 32-bit registers -> regshift 2, big endian like AR934x. */
++    s->uart_irq = env->irq[2];              /* TODO: ath79 IRQ chip */
++    s->wmac_irq = env->irq[3];
++    s->usb_irq = env->irq[4];
++    if (serial_hd(0)) {
++        serial_mm_init(sysmem, AR9342_UART_BASE, 2, s->uart_irq, 115200,
++                       serial_hd(0), DEVICE_BIG_ENDIAN);
++    } else {
++        (void)uart_mr;
++    }
++}
++
++static void ar9342_machine_init(MachineClass *mc)
++{
++    mc->desc = "Atheros AR9342 (DJI RM-WIFI v2)";
++    mc->init = ar9342_init;
++    mc->default_cpu_type = MIPS_CPU_TYPE_NAME("74Kf");
++    mc->default_ram_size = 64 * MiB;
++    mc->default_ram_id = "ar9342.ram";
++    mc->max_cpus = 1;
++}
++
++DEFINE_MACHINE("ar9342", ar9342_machine_init)
++
++/* TODO milestones, in order:
++ *  1. RAM/DDR/reset/SoC-id/GPIO/UART stubs: kernel passes ath79_detect_soc
++ *     and early console; verify with -kernel and -serial stdio.
++ *  2. ath79 IRQ controller (IP2/IP3 pending+mask) so timer and UART IRQs run.
++ *  3. GPIO output latches + LEDs via gpio-leds (kernel mach-dji setup).
++ *  4. SPI NOR: verify RDID/READ against spi_flash_16MiB.bin, mtdparts/JFFS2.
++ *  5. USB ChipIdea gadget (g_serial): device registers/DMA.
++ *  6. WMAC AR9340: MAC/DMA rings, enough for ath9k probe (no RF needed).
++ *  7. U-Boot -bios flow: KSEG1 stack at 0xbd006fb0 and KSEG2 TLB entries,
++ *     DDR training writes, then bootm of the uImage.
++ */

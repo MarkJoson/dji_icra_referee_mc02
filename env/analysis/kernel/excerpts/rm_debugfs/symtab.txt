@@ -1,0 +1,27 @@
+
+Symbol table '.symtab' contains 24 entries:
+   Num:    Value  Size Type    Bind   Vis      Ndx Name
+     0: 00000000     0 NOTYPE  LOCAL  DEFAULT  UND 
+     1: 00000000     0 NOTYPE  LOCAL  DEFAULT    3 $LC0
+     2: 00000018     0 NOTYPE  LOCAL  DEFAULT    3 $LC1
+     3: 00000024     0 NOTYPE  LOCAL  DEFAULT    3 $LC2
+     4: 00000028     0 NOTYPE  LOCAL  DEFAULT    3 $LC3
+     5: 00000034     0 NOTYPE  LOCAL  DEFAULT    3 $LC4
+     6: 00000044     0 NOTYPE  LOCAL  DEFAULT    3 $LC5
+     7: 00000004     4 OBJECT  LOCAL  DEFAULT    8 reg_dir
+     8: 000000a0    12 FUNC    LOCAL  DEFAULT    1 rm_debugfs_exit
+     9: 000000a0    12 FUNC    LOCAL  DEFAULT    1 cleanup_module
+    10: 00000000   160 FUNC    LOCAL  DEFAULT    1 init_module
+    11: 00000000     4 OBJECT  LOCAL  DEFAULT    8 host_mode
+    12: 00000008     4 OBJECT  LOCAL  DEFAULT    8 rm_debugfs_root
+    13: 00000000     0 SECTION LOCAL  DEFAULT    1 .text
+    14: 00000000     0 SECTION LOCAL  DEFAULT    3 .rodata.str1.4
+    15: 00000000     0 SECTION LOCAL  DEFAULT    4 .modinfo
+    16: 00000000     0 SECTION LOCAL  DEFAULT    5 .data
+    17: 00000000     0 SECTION LOCAL  DEFAULT    6 .gnu.linkonce.this_module
+    18: 00000000     0 SECTION LOCAL  DEFAULT    8 .bss
+    19: 00000000   328 OBJECT  GLOBAL DEFAULT    6 __this_module
+    20: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND printk
+    21: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND debugfs_create_u32
+    22: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND ath79_reset_base
+    23: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND debugfs_create_dir

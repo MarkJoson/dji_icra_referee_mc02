@@ -1,0 +1,652 @@
+op	src	dst	utc
+mkdir	env		2026-12-01T08:55:00Z
+mkdir	env/firmware		2026-12-01T08:55:00Z
+mkdir	env/firmware/app_pkg		2026-12-01T08:55:00Z
+mkdir	env/qemu		2026-12-01T08:55:00Z
+mkdir	env/qemu/system		2026-12-01T08:55:00Z
+mkdir	env/qemu/system/assets		2026-12-01T08:55:00Z
+mkdir	env/qemu/system/assets/kernels		2026-12-01T08:55:00Z
+mkdir	env/qemu/system/tools		2026-12-01T08:55:00Z
+mkdir	env/qemu/user		2026-12-01T08:55:00Z
+mkdir	env/qemu/user/stub		2026-12-01T08:55:00Z
+mkdir	env/qemu/user/fixtures		2026-12-01T08:55:00Z
+mkdir	env/qemu/user/tools		2026-12-01T08:55:00Z
+mkdir	env/analysis		2026-12-01T08:55:00Z
+mkdir	app		2026-12-01T08:55:00Z
+mkdir	app/analysis		2026-12-01T08:55:00Z
+mkdir	app/reference		2026-12-01T08:55:00Z
+mkdir	app/experiments		2026-12-01T08:55:00Z
+mkdir	tools		2026-12-01T08:55:00Z
+mkdir	tools/host		2026-12-01T08:55:00Z
+mkdir	tools/re		2026-12-01T08:55:00Z
+mkdir	tools/re/ghidra		2026-12-01T08:55:00Z
+mkdir	tools/re/ghidra/projects		2026-12-01T08:55:00Z
+mkdir	tools/selftest		2026-12-01T08:55:00Z
+mkdir	build/app		2026-12-01T08:55:00Z
+mkdir	build/env		2026-12-01T08:55:00Z
+mkdir	build/env/qemu-user		2026-12-01T08:55:00Z
+mkdir	logs/qemu-user		2026-12-01T08:55:00Z
+mkdir	logs/qemu-system		2026-12-01T08:55:00Z
+mkdir	logs/legacy		2026-12-01T08:55:00Z
+mkdir	logs/legacy/qemu-system		2026-12-01T08:55:00Z
+mkdir	logs/legacy/qemu-user		2026-12-01T08:55:00Z
+mkdir	logs/legacy/app-build		2026-12-01T08:55:00Z
+mkdir	attic		2026-12-01T08:55:00Z
+mkdir	attic/2026-12-01		2026-12-01T08:55:00Z
+mkdir	bin		2026-12-01T08:55:00Z
+mkdir	migration		2026-12-01T08:55:00Z
+mv	golden	env/firmware/app_pkg/golden	2026-12-01T08:55:42Z
+mv	device_flash	env/firmware/device_flash	2026-12-01T08:55:42Z
+mv	rootfs_dump	env/firmware/rootfs_dump	2026-12-01T08:55:43Z
+mv	analysis/rootfs_jffs2	env/firmware/rootfs_recovered	2026-12-01T08:55:43Z
+symlink	app/golden	../env/firmware/app_pkg/golden	2026-12-01T08:55:43Z
+note	manifests/firmware-modes.pre-freeze.txt	a-w freeze; original modes recorded	2026-12-01T08:55:51Z
+chmod	env/firmware/rootfs_recovered/etc/robomaster/config/armor_cpuid	14:414	2026-12-01T08:55:51Z
+chmod	env/firmware/rootfs_dump/20261130-175320/etc/robomaster/config/armor_cpuid	14:414	2026-12-01T08:55:51Z
+chmod	env/firmware/rootfs_dump/20261201-141834/etc/robomaster/config/armor_cpuid	14:414	2026-12-01T08:55:51Z
+mv	sdk	tools/toolchain	2026-12-01T08:56:17Z
+mv	tools/toolchain/OpenWrt-SDK-ar71xx-for-linux-x86_64-gcc-4.8-linaro_uClibc-0.9.33.2	tools/toolchain/sdk	2026-12-01T08:56:17Z
+symlink	env/sdk	../tools/toolchain/sdk	2026-12-01T08:56:17Z
+mkdir	tools/host/debs		2026-12-01T08:56:17Z
+mv	analysis/qemu/sys/opt/binutils-mips-linux-gnu_2.42-2ubuntu1cross5_amd64.deb	tools/host/debs/binutils-mips-linux-gnu_2.42-2ubuntu1cross5_amd64.deb	2026-12-01T08:56:17Z
+mv	analysis/qemu/sys/opt/gdb-multiarch_15.1-1ubuntu1~24.04.1_amd64.deb	tools/host/debs/gdb-multiarch_15.1-1ubuntu1~24.04.1_amd64.deb	2026-12-01T08:56:17Z
+mv	analysis/qemu/sys/opt/qemu-system-data_1%3a8.2.2+ds-0ubuntu1.18_all.deb	tools/host/debs/qemu-system-data_1%3a8.2.2+ds-0ubuntu1.18_all.deb	2026-12-01T08:56:17Z
+mv	analysis/qemu/sys/opt/qemu-system-mips_1%3a8.2.2+ds-0ubuntu1.18_amd64.deb	tools/host/debs/qemu-system-mips_1%3a8.2.2+ds-0ubuntu1.18_amd64.deb	2026-12-01T08:56:17Z
+mv	analysis/qemu/sys/opt/vgabios_0.8a+ds-2_all.deb	tools/host/debs/vgabios_0.8a+ds-2_all.deb	2026-12-01T08:56:17Z
+mv	analysis/qemu/sys/opt/usr	tools/host/usr	2026-12-01T08:56:17Z
+mv	build/hello.c	tools/selftest/hello.c	2026-12-01T08:56:17Z
+mv	build/hello_default	tools/selftest/hello_default	2026-12-01T08:56:17Z
+mv	build/hello_flags	tools/selftest/hello_flags	2026-12-01T08:56:17Z
+mv	ghidra	tools/re/ghidra/projects/mc02	2026-12-01T08:56:22Z
+mkdir	tools/re/ghidra/projects/RM_CiElf		2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_CiElf.gpr	tools/re/ghidra/projects/RM_CiElf/RM_CiElf.gpr	2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_CiElf.rep	tools/re/ghidra/projects/RM_CiElf/RM_CiElf.rep	2026-12-01T08:56:22Z
+mkdir	tools/re/ghidra/projects/RM_Ci		2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Ci.gpr	tools/re/ghidra/projects/RM_Ci/RM_Ci.gpr	2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Ci.rep	tools/re/ghidra/projects/RM_Ci/RM_Ci.rep	2026-12-01T08:56:22Z
+mkdir	tools/re/ghidra/projects/RM_Loader		2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Loader.gpr	tools/re/ghidra/projects/RM_Loader/RM_Loader.gpr	2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Loader.rep	tools/re/ghidra/projects/RM_Loader/RM_Loader.rep	2026-12-01T08:56:22Z
+mkdir	tools/re/ghidra/projects/RM_Modules		2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Modules.gpr	tools/re/ghidra/projects/RM_Modules/RM_Modules.gpr	2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Modules.rep	tools/re/ghidra/projects/RM_Modules/RM_Modules.rep	2026-12-01T08:56:22Z
+mkdir	tools/re/ghidra/projects/RM_Test		2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Test.gpr	tools/re/ghidra/projects/RM_Test/RM_Test.gpr	2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Test.rep	tools/re/ghidra/projects/RM_Test/RM_Test.rep	2026-12-01T08:56:22Z
+mkdir	tools/re/ghidra/projects/RM_Uboot		2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Uboot.gpr	tools/re/ghidra/projects/RM_Uboot/RM_Uboot.gpr	2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Uboot.rep	tools/re/ghidra/projects/RM_Uboot/RM_Uboot.rep	2026-12-01T08:56:22Z
+mkdir	tools/re/ghidra/projects/RM_UbootStub		2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_UbootStub.gpr	tools/re/ghidra/projects/RM_UbootStub/RM_UbootStub.gpr	2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_UbootStub.rep	tools/re/ghidra/projects/RM_UbootStub/RM_UbootStub.rep	2026-12-01T08:56:22Z
+mkdir	tools/re/ghidra/projects/RM_Vmlinux		2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Vmlinux.gpr	tools/re/ghidra/projects/RM_Vmlinux/RM_Vmlinux.gpr	2026-12-01T08:56:22Z
+mv	analysis/ghidra_proj/RM_Vmlinux.rep	tools/re/ghidra/projects/RM_Vmlinux/RM_Vmlinux.rep	2026-12-01T08:56:22Z
+mv	analysis/ghidra_env.sh	tools/re/ghidra_env.sh	2026-12-01T08:56:22Z
+mkdir	manifests/pre-edit		2026-12-01T08:56:22Z
+mkdir	manifests/pre-edit/tools		2026-12-01T08:56:22Z
+mkdir	manifests/pre-edit/tools/re		2026-12-01T08:56:22Z
+rewrite	tools/re/ghidra_env.sh	manifests/pre-edit/tools/re/ghidra_env.sh	2026-12-01T08:56:22Z
+mv	analysis/qemu/sys/src	env/qemu/system/src	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/bin/kernel_calfake.elf	env/qemu/system/assets/kernels/kernel_calfake.elf	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/bin/kernel.elf	env/qemu/system/assets/kernels/kernel.elf	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/bin/kernel_nojj2.elf	env/qemu/system/assets/kernels/kernel_nojj2.elf	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/bin/kernel_nojj.elf	env/qemu/system/assets/kernels/kernel_nojj.elf	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/bin/kernel_socfake.elf	env/qemu/system/assets/kernels/kernel_socfake.elf	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/bin/kernel_spi2.elf	env/qemu/system/assets/kernels/kernel_spi2.elf	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/bin/kernel_spi3.elf	env/qemu/system/assets/kernels/kernel_spi3.elf	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/bin/kernel_spi.elf	env/qemu/system/assets/kernels/kernel_spi.elf	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/bin/kernel_uartfake.elf	env/qemu/system/assets/kernels/kernel_uartfake.elf	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/bin/uboot.elf	env/qemu/system/assets/uboot.elf	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/bin/spi_flash_16MiB.bin	attic/2026-12-01/spi_flash_16MiB.bin	2026-12-01T08:57:09Z
+symlink	env/qemu/system/assets/spi_flash_16MiB.bin	../../../firmware/device_flash/20261201-041652/spi_flash_16MiB.bin	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/rom	env/qemu/system/rom	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/initramfs	env/qemu/system/initramfs	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/initramfs.cpio	env/qemu/system/initramfs.cpio	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/measure_userland.sh	env/qemu/system/measure_userland.sh	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/run_ar9342.sh	env/qemu/system/run_ar9342.sh	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/run_stock_tests.sh	env/qemu/system/run_stock_tests.sh	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/smoke_shell.sh	env/qemu/system/smoke_shell.sh	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/smoke_gpio.sh	env/qemu/system/smoke_gpio.sh	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/gpio_smoke.S	env/qemu/system/gpio_smoke.S	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/gpio_smoke.ld	env/qemu/system/gpio_smoke.ld	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/smoke_wifiapp.sh	env/qemu/system/smoke_wifiapp.sh	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/wrap.lds	env/qemu/system/wrap.lds	2026-12-01T08:57:09Z
+mv	analysis/qemu/sys/README.md	env/qemu/system/README.md	2026-12-01T08:57:09Z
+mv	analysis/qemu/system/README.md	env/qemu/system/FRONTIER.md	2026-12-01T08:57:09Z
+mv	env/qemu/system/measure_userland.sh	env/qemu/system/tools/measure_userland.sh	2026-12-01T08:57:15Z
+mv	env/qemu/system/run_ar9342.sh	env/qemu/system/tools/run_ar9342.sh	2026-12-01T08:57:15Z
+mv	env/qemu/system/run_stock_tests.sh	env/qemu/system/tools/run_stock_tests.sh	2026-12-01T08:57:15Z
+mv	env/qemu/system/smoke_shell.sh	env/qemu/system/tools/smoke_shell.sh	2026-12-01T08:57:15Z
+mv	env/qemu/system/smoke_gpio.sh	env/qemu/system/tools/smoke_gpio.sh	2026-12-01T08:57:15Z
+mv	env/qemu/system/gpio_smoke.S	env/qemu/system/tools/gpio_smoke.S	2026-12-01T08:57:15Z
+mv	env/qemu/system/gpio_smoke.ld	env/qemu/system/tools/gpio_smoke.ld	2026-12-01T08:57:15Z
+mv	env/qemu/system/smoke_wifiapp.sh	env/qemu/system/tools/smoke_wifiapp.sh	2026-12-01T08:57:15Z
+mv	env/qemu/system/wrap.lds	env/qemu/system/tools/wrap.lds	2026-12-01T08:57:15Z
+mkdir	logs/legacy/qemu-system/originals		2026-12-01T08:57:21Z
+note	logs/legacy/qemu-system/originals	three designated original logs, gzip copies	2026-12-01T08:57:25Z
+mv	analysis/qemu/sys/logs/ar9342_10.log	logs/legacy/qemu-system/ar9342_10.log	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_10.serial	logs/legacy/qemu-system/ar9342_10.serial	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_11.log	logs/legacy/qemu-system/ar9342_11.log	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_11.serial	logs/legacy/qemu-system/ar9342_11.serial	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_128m.log	logs/legacy/qemu-system/ar9342_128m.log	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_128m.serial	logs/legacy/qemu-system/ar9342_128m.serial	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_12.log	logs/legacy/qemu-system/ar9342_12.log	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_12.serial	logs/legacy/qemu-system/ar9342_12.serial	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_13.log	logs/legacy/qemu-system/ar9342_13.log	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_13.serial	logs/legacy/qemu-system/ar9342_13.serial	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_14.log	logs/legacy/qemu-system/ar9342_14.log	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_14.serial	logs/legacy/qemu-system/ar9342_14.serial	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_15.log	logs/legacy/qemu-system/ar9342_15.log	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_15.serial	logs/legacy/qemu-system/ar9342_15.serial	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_16.log	logs/legacy/qemu-system/ar9342_16.log	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_16.serial	logs/legacy/qemu-system/ar9342_16.serial	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_17.log	logs/legacy/qemu-system/ar9342_17.log	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_17.serial	logs/legacy/qemu-system/ar9342_17.serial	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_18.log	logs/legacy/qemu-system/ar9342_18.log	2026-12-01T08:57:28Z
+mv	analysis/qemu/sys/logs/ar9342_18.serial	logs/legacy/qemu-system/ar9342_18.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_19.log	logs/legacy/qemu-system/ar9342_19.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_19.serial	logs/legacy/qemu-system/ar9342_19.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_20.log	logs/legacy/qemu-system/ar9342_20.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_20.serial	logs/legacy/qemu-system/ar9342_20.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_2.log	logs/legacy/qemu-system/ar9342_2.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_2.serial	logs/legacy/qemu-system/ar9342_2.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_3.log	logs/legacy/qemu-system/ar9342_3.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_3.serial	logs/legacy/qemu-system/ar9342_3.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_4.log	logs/legacy/qemu-system/ar9342_4.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_4.serial	logs/legacy/qemu-system/ar9342_4.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_5.log	logs/legacy/qemu-system/ar9342_5.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_5.serial	logs/legacy/qemu-system/ar9342_5.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_6.log	logs/legacy/qemu-system/ar9342_6.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_6.serial	logs/legacy/qemu-system/ar9342_6.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_7.log	logs/legacy/qemu-system/ar9342_7.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_7.serial	logs/legacy/qemu-system/ar9342_7.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_8.log	logs/legacy/qemu-system/ar9342_8.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_8.serial	logs/legacy/qemu-system/ar9342_8.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_9.log	logs/legacy/qemu-system/ar9342_9.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_9.serial	logs/legacy/qemu-system/ar9342_9.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_first.log	logs/legacy/qemu-system/ar9342_first.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ar9342_first.serial	logs/legacy/qemu-system/ar9342_first.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/build_configure.log	logs/legacy/qemu-system/build_configure.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/build_success.log	logs/legacy/qemu-system/build_success.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/gdb1.qemu	logs/legacy/qemu-system/gdb1.qemu	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/gdb1.serial	logs/legacy/qemu-system/gdb1.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/gdb2.qemu	logs/legacy/qemu-system/gdb2.qemu	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/gdb2.serial	logs/legacy/qemu-system/gdb2.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/gdb3.qemu	logs/legacy/qemu-system/gdb3.qemu	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/initramfs_kernel.serial	logs/legacy/qemu-system/initramfs_kernel.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/initramfs_kernel_uartfake.serial	logs/legacy/qemu-system/initramfs_kernel_uartfake.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_malta2.serial	logs/legacy/qemu-system/kernel_malta2.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_malta3.log	logs/legacy/qemu-system/kernel_malta3.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_malta3.serial	logs/legacy/qemu-system/kernel_malta3.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_malta_exec.log	logs/legacy/qemu-system/kernel_malta_exec.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_malta_exec.serial	logs/legacy/qemu-system/kernel_malta_exec.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_malta_inasm.log	logs/legacy/qemu-system/kernel_malta_inasm.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_malta.log	logs/legacy/qemu-system/kernel_malta.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_malta_lpj.log	logs/legacy/qemu-system/kernel_malta_lpj.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_malta_lpj.serial	logs/legacy/qemu-system/kernel_malta_lpj.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_malta_mon.serial	logs/legacy/qemu-system/kernel_malta_mon.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_malta.serial	logs/legacy/qemu-system/kernel_malta.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_mipssim.log	logs/legacy/qemu-system/kernel_mipssim.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_mipssim.serial	logs/legacy/qemu-system/kernel_mipssim.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_panic.qemu	logs/legacy/qemu-system/kernel_panic.qemu	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_panic.serial	logs/legacy/qemu-system/kernel_panic.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_socfake_exec.log	logs/legacy/qemu-system/kernel_socfake_exec.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_socfake.log	logs/legacy/qemu-system/kernel_socfake.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_socfake.serial	logs/legacy/qemu-system/kernel_socfake.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_uartfake_exec.log	logs/legacy/qemu-system/kernel_uartfake_exec.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/kernel_uartfake.serial	logs/legacy/qemu-system/kernel_uartfake.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/m5.s	logs/legacy/qemu-system/m5.s	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/m6.s	logs/legacy/qemu-system/m6.s	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/m7.s	logs/legacy/qemu-system/m7.s	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/m8.s	logs/legacy/qemu-system/m8.s	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/m9.s	logs/legacy/qemu-system/m9.s	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/ma.s	logs/legacy/qemu-system/ma.s	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/mb.s	logs/legacy/qemu-system/mb.s	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/mc.s	logs/legacy/qemu-system/mc.s	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/mon2.qemu	logs/legacy/qemu-system/mon2.qemu	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/mon2.serial	logs/legacy/qemu-system/mon2.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/mon3.qemu	logs/legacy/qemu-system/mon3.qemu	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/mon3.serial	logs/legacy/qemu-system/mon3.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/mon4.qemu	logs/legacy/qemu-system/mon4.qemu	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/mon4.serial	logs/legacy/qemu-system/mon4.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/uboot_gdb.qemu	logs/legacy/qemu-system/uboot_gdb.qemu	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/uboot_gdb.serial	logs/legacy/qemu-system/uboot_gdb.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/uboot_malta_int.log	logs/legacy/qemu-system/uboot_malta_int.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/uboot_malta_int.serial	logs/legacy/qemu-system/uboot_malta_int.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/uboot_malta.log	logs/legacy/qemu-system/uboot_malta.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/uboot_malta.serial	logs/legacy/qemu-system/uboot_malta.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/uboot_mipssim_int.log	logs/legacy/qemu-system/uboot_mipssim_int.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/uboot_mipssim.log	logs/legacy/qemu-system/uboot_mipssim.log	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/uboot_mipssim.serial	logs/legacy/qemu-system/uboot_mipssim.serial	2026-12-01T08:57:29Z
+mv	analysis/qemu/sys/logs/x.serial	logs/legacy/qemu-system/x.serial	2026-12-01T08:57:29Z
+mv	scripts/qemu_full.sh	env/qemu/user/qemu_full.sh	2026-12-01T08:57:40Z
+mv	scripts/qemu_smoke.sh	env/qemu/user/qemu_smoke.sh	2026-12-01T08:57:40Z
+mv	scripts/rm_devstub.c	env/qemu/user/stub/rm_devstub.c	2026-12-01T08:57:40Z
+mv	scripts/gen_guest_stub.py	env/qemu/user/stub/gen_guest_stub.py	2026-12-01T08:57:40Z
+mkdir	build/env/qemu-user/stub		2026-12-01T08:57:40Z
+mv	scripts/rm_guest_stub.c	build/env/qemu-user/stub/rm_guest_stub.c	2026-12-01T08:57:40Z
+mv	scripts/fake_wifi	env/qemu/user/fixtures/fake_wifi	2026-12-01T08:57:40Z
+mv	scripts/feed_frame.py	env/qemu/user/fixtures/feed_frame.py	2026-12-01T08:57:40Z
+mv	scripts/feed_ir.py	env/qemu/user/fixtures/feed_ir.py	2026-12-01T08:57:40Z
+mv	scripts/net_up.py	env/qemu/user/fixtures/net_up.py	2026-12-01T08:57:40Z
+mv	scripts/hostmap.c	env/qemu/user/fixtures/hostmap.c	2026-12-01T08:57:40Z
+mv	scripts/make_full_rootfs.sh	env/qemu/user/tools/make_full_rootfs.sh	2026-12-01T08:57:41Z
+mv	scripts/make_rootfs.sh	env/qemu/user/tools/make_rootfs.sh	2026-12-01T08:57:41Z
+mv	rootfs	env/qemu/user/min_rootfs	2026-12-01T08:57:41Z
+mv	analysis/qemu/user/README.md	env/qemu/user/README.md	2026-12-01T08:57:41Z
+mv	scripts/rm_supervisor.c	env/qemu/user/stub/rm_supervisor.c	2026-12-01T08:57:47Z
+mv	build/qemu_rootfs	build/env/qemu-user/qemu_rootfs	2026-12-01T08:57:47Z
+mv	build/qemu_out	build/env/qemu-user/qemu_out	2026-12-01T08:57:47Z
+mv	build/qemu_sysctl	build/env/qemu-user/qemu_sysctl	2026-12-01T08:57:47Z
+mv	build/qemu_manual_rootfs	build/env/qemu-user/qemu_manual_rootfs	2026-12-01T08:57:47Z
+mv	build/mip_stub.so	build/env/qemu-user/mip_stub.so	2026-12-01T08:57:47Z
+mv	build/manual_stub.c	build/env/qemu-user/manual_stub.c	2026-12-01T08:57:47Z
+mv	build/manual_stub.so	build/env/qemu-user/manual_stub.so	2026-12-01T08:57:47Z
+mv	build/hostmap.so	build/env/qemu-user/hostmap.so	2026-12-01T08:57:47Z
+mv	build/rm_supervisor	build/env/qemu-user/rm_supervisor	2026-12-01T08:57:47Z
+mv	build/qemu_7.log	logs/legacy/qemu-user/qemu_7.log	2026-12-01T08:57:47Z
+mv	build/qemu_a0.log	logs/legacy/qemu-user/qemu_a0.log	2026-12-01T08:57:47Z
+mv	build/qemu_a3.log	logs/legacy/qemu-user/qemu_a3.log	2026-12-01T08:57:47Z
+mv	build/qemu_at14.log	logs/legacy/qemu-user/qemu_at14.log	2026-12-01T08:57:47Z
+mv	build/qemu_ati.log	logs/legacy/qemu-user/qemu_ati.log	2026-12-01T08:57:47Z
+mv	build/qemu_at.log	logs/legacy/qemu-user/qemu_at.log	2026-12-01T08:57:47Z
+mv	build/qemu_b2.log	logs/legacy/qemu-user/qemu_b2.log	2026-12-01T08:57:47Z
+mv	build/qemu_B2.log	logs/legacy/qemu-user/qemu_B2.log	2026-12-01T08:57:47Z
+mv	build/qemu_badpc.log	logs/legacy/qemu-user/qemu_badpc.log	2026-12-01T08:57:47Z
+mv	build/qemu_bfix.log	logs/legacy/qemu-user/qemu_bfix.log	2026-12-01T08:57:47Z
+mv	build/qemu_b.log	logs/legacy/qemu-user/qemu_b.log	2026-12-01T08:57:47Z
+mv	build/qemu_B.log	logs/legacy/qemu-user/qemu_B.log	2026-12-01T08:57:47Z
+mv	build/qemu_bn.log	logs/legacy/qemu-user/qemu_bn.log	2026-12-01T08:57:47Z
+mv	build/qemu_boot2.log	logs/legacy/qemu-user/qemu_boot2.log	2026-12-01T08:57:47Z
+mv	build/qemu_boot.log	logs/legacy/qemu-user/qemu_boot.log	2026-12-01T08:57:47Z
+mv	build/qemu_bp2.log	logs/legacy/qemu-user/qemu_bp2.log	2026-12-01T08:57:47Z
+mv	build/qemu_bp3.log	logs/legacy/qemu-user/qemu_bp3.log	2026-12-01T08:57:47Z
+mv	build/qemu_bp.log	logs/legacy/qemu-user/qemu_bp.log	2026-12-01T08:57:47Z
+mv	build/qemu_bssfix.log	logs/legacy/qemu-user/qemu_bssfix.log	2026-12-01T08:57:47Z
+mv	build/qemu_buf.log	logs/legacy/qemu-user/qemu_buf.log	2026-12-01T08:57:47Z
+mv	build/qemu_ca.log	logs/legacy/qemu-user/qemu_ca.log	2026-12-01T08:57:47Z
+mv	build/qemu_cb3.log	logs/legacy/qemu-user/qemu_cb3.log	2026-12-01T08:57:47Z
+mv	build/qemu_cb4.log	logs/legacy/qemu-user/qemu_cb4.log	2026-12-01T08:57:47Z
+mv	build/qemu_cbk.log	logs/legacy/qemu-user/qemu_cbk.log	2026-12-01T08:57:47Z
+mv	build/qemu_chk.log	logs/legacy/qemu-user/qemu_chk.log	2026-12-01T08:57:47Z
+mv	build/qemu_clean2.log	logs/legacy/qemu-user/qemu_clean2.log	2026-12-01T08:57:47Z
+mv	build/qemu_clean3.log	logs/legacy/qemu-user/qemu_clean3.log	2026-12-01T08:57:47Z
+mv	build/qemu_clean.log	logs/legacy/qemu-user/qemu_clean.log	2026-12-01T08:57:47Z
+mv	build/qemu_cpu.log	logs/legacy/qemu-user/qemu_cpu.log	2026-12-01T08:57:47Z
+mv	build/qemu_cr.log	logs/legacy/qemu-user/qemu_cr.log	2026-12-01T08:57:47Z
+mv	build/qemu_dbg2.log	logs/legacy/qemu-user/qemu_dbg2.log	2026-12-01T08:57:47Z
+mv	build/qemu_dbg.log	logs/legacy/qemu-user/qemu_dbg.log	2026-12-01T08:57:47Z
+mv	build/qemu_dep2.log	logs/legacy/qemu-user/qemu_dep2.log	2026-12-01T08:57:47Z
+mv	build/qemu_dep.log	logs/legacy/qemu-user/qemu_dep.log	2026-12-01T08:57:47Z
+mv	build/qemu_ens.log	logs/legacy/qemu-user/qemu_ens.log	2026-12-01T08:57:47Z
+mv	build/qemu_ent2.log	logs/legacy/qemu-user/qemu_ent2.log	2026-12-01T08:57:47Z
+mv	build/qemu_ent.log	logs/legacy/qemu-user/qemu_ent.log	2026-12-01T08:57:48Z
+mv	build/qemu_es2.log	logs/legacy/qemu-user/qemu_es2.log	2026-12-01T08:57:48Z
+mv	build/qemu_es.log	logs/legacy/qemu-user/qemu_es.log	2026-12-01T08:57:48Z
+mv	build/qemu_eu.log	logs/legacy/qemu-user/qemu_eu.log	2026-12-01T08:57:48Z
+mv	build/qemu_exit2.log	logs/legacy/qemu-user/qemu_exit2.log	2026-12-01T08:57:48Z
+mv	build/qemu_exit.log	logs/legacy/qemu-user/qemu_exit.log	2026-12-01T08:57:48Z
+mv	build/qemu_fr2.log	logs/legacy/qemu-user/qemu_fr2.log	2026-12-01T08:57:48Z
+mv	build/qemu_fr.log	logs/legacy/qemu-user/qemu_fr.log	2026-12-01T08:57:48Z
+mv	build/qemu_full.log	logs/legacy/qemu-user/qemu_full.log	2026-12-01T08:57:48Z
+mv	build/qemu_fx.log	logs/legacy/qemu-user/qemu_fx.log	2026-12-01T08:57:48Z
+mv	build/qemu_gdb.log	logs/legacy/qemu-user/qemu_gdb.log	2026-12-01T08:57:48Z
+mv	build/qemu_golden.log	logs/legacy/qemu-user/qemu_golden.log	2026-12-01T08:57:48Z
+mv	build/qemu_gp2.log	logs/legacy/qemu-user/qemu_gp2.log	2026-12-01T08:57:48Z
+mv	build/qemu_gp3.log	logs/legacy/qemu-user/qemu_gp3.log	2026-12-01T08:57:48Z
+mv	build/qemu_gp4.log	logs/legacy/qemu-user/qemu_gp4.log	2026-12-01T08:57:48Z
+mv	build/qemu_gp.log	logs/legacy/qemu-user/qemu_gp.log	2026-12-01T08:57:48Z
+mv	build/qemu_gui.log	logs/legacy/qemu-user/qemu_gui.log	2026-12-01T08:57:48Z
+mv	build/qemu_hh.log	logs/legacy/qemu-user/qemu_hh.log	2026-12-01T08:57:48Z
+mv	build/qemu_high.log	logs/legacy/qemu-user/qemu_high.log	2026-12-01T08:57:48Z
+mv	build/qemu_hma.log	logs/legacy/qemu-user/qemu_hma.log	2026-12-01T08:57:48Z
+mv	build/qemu_hm.log	logs/legacy/qemu-user/qemu_hm.log	2026-12-01T08:57:48Z
+mv	build/qemu_ill.log	logs/legacy/qemu-user/qemu_ill.log	2026-12-01T08:57:48Z
+mv	build/qemu_in.log	logs/legacy/qemu-user/qemu_in.log	2026-12-01T08:57:48Z
+mv	build/qemu_light.log	logs/legacy/qemu-user/qemu_light.log	2026-12-01T08:57:48Z
+mv	build/qemu_llsc.log	logs/legacy/qemu-user/qemu_llsc.log	2026-12-01T08:57:48Z
+mv	build/qemu_m2.log	logs/legacy/qemu-user/qemu_m2.log	2026-12-01T08:57:48Z
+mv	build/qemu_mainfix.log	logs/legacy/qemu-user/qemu_mainfix.log	2026-12-01T08:57:48Z
+mv	build/qemu_md.log	logs/legacy/qemu-user/qemu_md.log	2026-12-01T08:57:48Z
+mv	build/qemu_m.log	logs/legacy/qemu-user/qemu_m.log	2026-12-01T08:57:48Z
+mv	build/qemu_mon2.log	logs/legacy/qemu-user/qemu_mon2.log	2026-12-01T08:57:48Z
+mv	build/qemu_mon.log	logs/legacy/qemu-user/qemu_mon.log	2026-12-01T08:57:48Z
+mv	build/qemu_mpr.log	logs/legacy/qemu-user/qemu_mpr.log	2026-12-01T08:57:48Z
+mv	build/qemu_mtx.log	logs/legacy/qemu-user/qemu_mtx.log	2026-12-01T08:57:48Z
+mv	build/qemu_njt2.log	logs/legacy/qemu-user/qemu_njt2.log	2026-12-01T08:57:48Z
+mv	build/qemu_njt.log	logs/legacy/qemu-user/qemu_njt.log	2026-12-01T08:57:48Z
+mv	build/qemu_nopub.log	logs/legacy/qemu-user/qemu_nopub.log	2026-12-01T08:57:48Z
+mv	build/qemu_np2.log	logs/legacy/qemu-user/qemu_np2.log	2026-12-01T08:57:48Z
+mv	build/qemu_np.log	logs/legacy/qemu-user/qemu_np.log	2026-12-01T08:57:48Z
+mv	build/qemu_off2.log	logs/legacy/qemu-user/qemu_off2.log	2026-12-01T08:57:48Z
+mv	build/qemu_off.log	logs/legacy/qemu-user/qemu_off.log	2026-12-01T08:57:48Z
+mv	build/qemu_oitb.log	logs/legacy/qemu-user/qemu_oitb.log	2026-12-01T08:57:48Z
+mv	build/qemu_oob.log	logs/legacy/qemu-user/qemu_oob.log	2026-12-01T08:57:48Z
+mv	build/qemu_ord.log	logs/legacy/qemu-user/qemu_ord.log	2026-12-01T08:57:48Z
+mv	build/qemu_pc.log	logs/legacy/qemu-user/qemu_pc.log	2026-12-01T08:57:48Z
+mv	build/qemu_pcs.log	logs/legacy/qemu-user/qemu_pcs.log	2026-12-01T08:57:48Z
+mv	build/qemu_pg.log	logs/legacy/qemu-user/qemu_pg.log	2026-12-01T08:57:48Z
+mv	build/qemu_ph.log	logs/legacy/qemu-user/qemu_ph.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain10.log	logs/legacy/qemu-user/qemu_plain10.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain11.log	logs/legacy/qemu-user/qemu_plain11.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain12.log	logs/legacy/qemu-user/qemu_plain12.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain13.log	logs/legacy/qemu-user/qemu_plain13.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain2.log	logs/legacy/qemu-user/qemu_plain2.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain3.log	logs/legacy/qemu-user/qemu_plain3.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain4.log	logs/legacy/qemu-user/qemu_plain4.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain5.log	logs/legacy/qemu-user/qemu_plain5.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain6.log	logs/legacy/qemu-user/qemu_plain6.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain7.log	logs/legacy/qemu-user/qemu_plain7.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain8.log	logs/legacy/qemu-user/qemu_plain8.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain9.log	logs/legacy/qemu-user/qemu_plain9.log	2026-12-01T08:57:48Z
+mv	build/qemu_plain.log	logs/legacy/qemu-user/qemu_plain.log	2026-12-01T08:57:48Z
+mv	build/qemu_post.log	logs/legacy/qemu-user/qemu_post.log	2026-12-01T08:57:48Z
+mv	build/qemu_pr.log	logs/legacy/qemu-user/qemu_pr.log	2026-12-01T08:57:48Z
+mv	build/qemu_pub.log	logs/legacy/qemu-user/qemu_pub.log	2026-12-01T08:57:48Z
+mv	build/qemu_pu.log	logs/legacy/qemu-user/qemu_pu.log	2026-12-01T08:57:48Z
+mv	build/qemu_quiet.log	logs/legacy/qemu-user/qemu_quiet.log	2026-12-01T08:57:48Z
+mv	build/qemu_R2.log	logs/legacy/qemu-user/qemu_R2.log	2026-12-01T08:57:48Z
+mv	build/qemu_ra0.log	logs/legacy/qemu-user/qemu_ra0.log	2026-12-01T08:57:48Z
+mv	build/qemu_ra1.log	logs/legacy/qemu-user/qemu_ra1.log	2026-12-01T08:57:48Z
+mv	build/qemu_rar.log	logs/legacy/qemu-user/qemu_rar.log	2026-12-01T08:57:48Z
+mv	build/qemu_rc.log	logs/legacy/qemu-user/qemu_rc.log	2026-12-01T08:57:48Z
+mv	build/qemu_rd.log	logs/legacy/qemu-user/qemu_rd.log	2026-12-01T08:57:48Z
+mv	build/qemu_regs.log	logs/legacy/qemu-user/qemu_regs.log	2026-12-01T08:57:48Z
+mv	build/qemu_reinit.log	logs/legacy/qemu-user/qemu_reinit.log	2026-12-01T08:57:48Z
+mv	build/qemu_ret.log	logs/legacy/qemu-user/qemu_ret.log	2026-12-01T08:57:48Z
+mv	build/qemu_R.log	logs/legacy/qemu-user/qemu_R.log	2026-12-01T08:57:48Z
+mv	build/qemu_s36.log	logs/legacy/qemu-user/qemu_s36.log	2026-12-01T08:57:48Z
+mv	build/qemu_s8.log	logs/legacy/qemu-user/qemu_s8.log	2026-12-01T08:57:48Z
+mv	build/qemu_sic.log	logs/legacy/qemu-user/qemu_sic.log	2026-12-01T08:57:48Z
+mv	build/qemu_sig2.log	logs/legacy/qemu-user/qemu_sig2.log	2026-12-01T08:57:48Z
+mv	build/qemu_sig.log	logs/legacy/qemu-user/qemu_sig.log	2026-12-01T08:57:48Z
+mv	build/qemu_slot2.log	logs/legacy/qemu-user/qemu_slot2.log	2026-12-01T08:57:48Z
+mv	build/qemu_slot.log	logs/legacy/qemu-user/qemu_slot.log	2026-12-01T08:57:49Z
+mv	build/qemu_smoke.log	logs/legacy/qemu-user/qemu_smoke.log	2026-12-01T08:57:49Z
+mv	build/qemu_sp.log	logs/legacy/qemu-user/qemu_sp.log	2026-12-01T08:57:49Z
+mv	build/qemu_st2.log	logs/legacy/qemu-user/qemu_st2.log	2026-12-01T08:57:49Z
+mv	build/qemu_stk.log	logs/legacy/qemu-user/qemu_stk.log	2026-12-01T08:57:49Z
+mv	build/qemu_st.log	logs/legacy/qemu-user/qemu_st.log	2026-12-01T08:57:49Z
+mv	build/qemu_sub2.log	logs/legacy/qemu-user/qemu_sub2.log	2026-12-01T08:57:49Z
+mv	build/qemu_sub3.log	logs/legacy/qemu-user/qemu_sub3.log	2026-12-01T08:57:49Z
+mv	build/qemu_sub4.log	logs/legacy/qemu-user/qemu_sub4.log	2026-12-01T08:57:49Z
+mv	build/qemu_sub.log	logs/legacy/qemu-user/qemu_sub.log	2026-12-01T08:57:49Z
+mv	build/qemu_tbl.log	logs/legacy/qemu-user/qemu_tbl.log	2026-12-01T08:57:49Z
+mv	build/qemu_ts1.log	logs/legacy/qemu-user/qemu_ts1.log	2026-12-01T08:57:49Z
+mv	build/qemu_ts2.log	logs/legacy/qemu-user/qemu_ts2.log	2026-12-01T08:57:49Z
+mv	build/qemu_ts3.log	logs/legacy/qemu-user/qemu_ts3.log	2026-12-01T08:57:49Z
+mv	build/qemu_tx.log	logs/legacy/qemu-user/qemu_tx.log	2026-12-01T08:57:49Z
+mv	build/qemu_ua.log	logs/legacy/qemu-user/qemu_ua.log	2026-12-01T08:57:49Z
+mv	build/qemu_uc2.log	logs/legacy/qemu-user/qemu_uc2.log	2026-12-01T08:57:49Z
+mv	build/qemu_uc.log	logs/legacy/qemu-user/qemu_uc.log	2026-12-01T08:57:49Z
+mv	build/qemu_udi.log	logs/legacy/qemu-user/qemu_udi.log	2026-12-01T08:57:49Z
+mv	build/qemu_ui2.log	logs/legacy/qemu-user/qemu_ui2.log	2026-12-01T08:57:49Z
+mv	build/qemu_ui3.log	logs/legacy/qemu-user/qemu_ui3.log	2026-12-01T08:57:49Z
+mv	build/qemu_ui.log	logs/legacy/qemu-user/qemu_ui.log	2026-12-01T08:57:49Z
+mv	build/qemu_v0b.log	logs/legacy/qemu-user/qemu_v0b.log	2026-12-01T08:57:49Z
+mv	build/qemu_v0.log	logs/legacy/qemu-user/qemu_v0.log	2026-12-01T08:57:49Z
+mv	build/qemu_v1.log	logs/legacy/qemu-user/qemu_v1.log	2026-12-01T08:57:49Z
+mv	build/qemu_v.log	logs/legacy/qemu-user/qemu_v.log	2026-12-01T08:57:49Z
+mv	build/qemu_vol2.log	logs/legacy/qemu-user/qemu_vol2.log	2026-12-01T08:57:49Z
+mv	build/qemu_vol.log	logs/legacy/qemu-user/qemu_vol.log	2026-12-01T08:57:49Z
+mv	build/qemu_w2.log	logs/legacy/qemu-user/qemu_w2.log	2026-12-01T08:57:49Z
+mv	build/qemu_w3.log	logs/legacy/qemu-user/qemu_w3.log	2026-12-01T08:57:49Z
+mv	build/qemu_wp.log	logs/legacy/qemu-user/qemu_wp.log	2026-12-01T08:57:49Z
+mv	build/qemu_zn.log	logs/legacy/qemu-user/qemu_zn.log	2026-12-01T08:57:49Z
+mv	build/q7_1.log	logs/legacy/qemu-user/q7_1.log	2026-12-01T08:57:49Z
+mv	build/q7_2.log	logs/legacy/qemu-user/q7_2.log	2026-12-01T08:57:49Z
+mv	build/q7_3.log	logs/legacy/qemu-user/q7_3.log	2026-12-01T08:57:49Z
+mv	build/q7_4.log	logs/legacy/qemu-user/q7_4.log	2026-12-01T08:57:49Z
+mv	build/q7_5.log	logs/legacy/qemu-user/q7_5.log	2026-12-01T08:57:49Z
+mv	src/decomp2_ghidra.tar.gz	app/reference/decomp2_ghidra.tar.gz	2026-12-01T08:58:12Z
+mv	src	app/src	2026-12-01T08:58:12Z
+mv	include	app/include	2026-12-01T08:58:12Z
+mv	docs	app/docs	2026-12-01T08:58:12Z
+mv	analysis/UPGRADE_CHAIN.md	app/docs/UPGRADE_CHAIN.md	2026-12-01T08:58:12Z
+mv	analysis/loader	app/analysis/loader	2026-12-01T08:58:12Z
+mv	STATUS.md	app/STATUS.md	2026-12-01T08:58:12Z
+mv	analysis/kernel	env/analysis/kernel	2026-12-01T08:58:12Z
+mv	analysis/uboot	env/analysis/uboot	2026-12-01T08:58:12Z
+mkdir	docs		2026-12-01T08:58:12Z
+mv	analysis/README.md	docs/INVENTORY.md	2026-12-01T08:58:12Z
+mv	analysis/SUMMARY.md	docs/SUMMARY.md	2026-12-01T08:58:12Z
+mv	scripts/serial_loader.py	env/qemu/user/tools/serial_loader.py	2026-12-01T08:58:12Z
+mv	scripts/trigger_upgrade.py	env/qemu/user/tools/trigger_upgrade.py	2026-12-01T08:58:12Z
+mv	scripts/udp_capture.py	env/qemu/user/tools/udp_capture.py	2026-12-01T08:58:12Z
+mv	scripts/test_rootfs.sh	env/qemu/user/tools/test_rootfs.sh	2026-12-01T08:58:12Z
+mv	scripts/__pycache__	attic/2026-12-01/scripts__pycache__	2026-12-01T08:58:12Z
+mkdir	app/scripts		2026-12-01T08:58:12Z
+mv	scripts/abi_check.py	app/scripts/abi_check.py	2026-12-01T08:58:12Z
+mv	scripts/abi_waivers.txt	app/scripts/abi_waivers.txt	2026-12-01T08:58:12Z
+mv	scripts/apply_renames.py	app/scripts/apply_renames.py	2026-12-01T08:58:12Z
+mv	scripts/build_all_rel.sh	app/scripts/build_all_rel.sh	2026-12-01T08:58:12Z
+mv	scripts/build_all.sh	app/scripts/build_all.sh	2026-12-01T08:58:12Z
+mv	scripts/build_qemu.sh	app/scripts/build_qemu.sh	2026-12-01T08:58:12Z
+mv	scripts/build_skeleton.sh	app/scripts/build_skeleton.sh	2026-12-01T08:58:12Z
+mv	scripts/compile_all.sh	app/scripts/compile_all.sh	2026-12-01T08:58:12Z
+mv	scripts/compile_extras.sh	app/scripts/compile_extras.sh	2026-12-01T08:58:12Z
+mv	scripts/elf_needed_rename.py	app/scripts/elf_needed_rename.py	2026-12-01T08:58:12Z
+mv	scripts/elf_preload.py	app/scripts/elf_preload.py	2026-12-01T08:58:12Z
+mv	scripts/extract_units.py	app/scripts/extract_units.py	2026-12-01T08:58:12Z
+mv	scripts/file_count_gate.py	app/scripts/file_count_gate.py	2026-12-01T08:58:12Z
+mv	scripts/finalize_merge.sh	app/scripts/finalize_merge.sh	2026-12-01T08:58:12Z
+mv	scripts/fix_global4_p_aliases.py	app/scripts/fix_global4_p_aliases.py	2026-12-01T08:58:12Z
+mv	scripts/fix_locals.py	app/scripts/fix_locals.py	2026-12-01T08:58:12Z
+mv	scripts/fix_offsets.py	app/scripts/fix_offsets.py	2026-12-01T08:58:12Z
+mv	scripts/gen_globals.py	app/scripts/gen_globals.py	2026-12-01T08:58:12Z
+mv	scripts/gen_globals_rel.py	app/scripts/gen_globals_rel.py	2026-12-01T08:58:12Z
+mv	scripts/gen_symbols.py	app/scripts/gen_symbols.py	2026-12-01T08:58:12Z
+mv	scripts/merge_decomp.py	app/scripts/merge_decomp.py	2026-12-01T08:58:12Z
+mv	scripts/merge_rename_proposals.py	app/scripts/merge_rename_proposals.py	2026-12-01T08:58:12Z
+mv	scripts/merge_wave2_edits.py	app/scripts/merge_wave2_edits.py	2026-12-01T08:58:12Z
+mv	scripts/rebuild.sh	app/scripts/rebuild.sh	2026-12-01T08:58:12Z
+mv	scripts/relocate_blobs.py	app/scripts/relocate_blobs.py	2026-12-01T08:58:12Z
+mv	scripts/reloc_exclude.txt	app/scripts/reloc_exclude.txt	2026-12-01T08:58:12Z
+mv	scripts/rename_batch.sh	app/scripts/rename_batch.sh	2026-12-01T08:58:12Z
+mv	scripts/rename_check.py	app/scripts/rename_check.py	2026-12-01T08:58:12Z
+mv	scripts/rename_residual.py	app/scripts/rename_residual.py	2026-12-01T08:58:12Z
+mv	scripts/try_compile_rel.sh	app/scripts/try_compile_rel.sh	2026-12-01T08:58:12Z
+mv	scripts/try_compile.sh	app/scripts/try_compile.sh	2026-12-01T08:58:12Z
+mv	scripts/unit_source.py	app/scripts/unit_source.py	2026-12-01T08:58:12Z
+mv	build/objs	build/app/objs	2026-12-01T08:58:36Z
+mv	build/objs_save	build/app/objs_save	2026-12-01T08:58:36Z
+mv	build/unit_src	build/app/unit_src	2026-12-01T08:58:36Z
+mv	build/rename_backup	build/app/rename_backup	2026-12-01T08:58:36Z
+mv	build/rename_baseline	build/app/rename_baseline	2026-12-01T08:58:36Z
+mv	build/rename_batches	build/app/rename_batches	2026-12-01T08:58:36Z
+mv	build/rename_proposals	build/app/rename_proposals	2026-12-01T08:58:36Z
+mv	build/rename_work	build/app/rename_work	2026-12-01T08:58:36Z
+mv	build/merge_backup	build/app/merge_backup	2026-12-01T08:58:36Z
+mv	build/merge_baseline	build/app/merge_baseline	2026-12-01T08:58:36Z
+mv	build/archive_check_20261130T173133Z	build/app/archive_check_20261130T173133Z	2026-12-01T08:58:36Z
+mv	build/map.txt	build/app/map.txt	2026-12-01T08:58:36Z
+mv	build/map_all.txt	build/app/map_all.txt	2026-12-01T08:58:36Z
+mv	build/map_qemu.txt	build/app/map_qemu.txt	2026-12-01T08:58:36Z
+mv	build/map_rel.txt	build/app/map_rel.txt	2026-12-01T08:58:36Z
+mv	build/wifiapp_rel.elf	build/app/wifiapp_rel.elf	2026-12-01T08:58:36Z
+mv	build/wifiapp_qemu.elf	build/app/wifiapp_qemu.elf	2026-12-01T08:58:36Z
+mv	build/wifiapp_qemu.elf.reloc_stamp	build/app/wifiapp_qemu.elf.reloc_stamp	2026-12-01T08:58:36Z
+mv	build/wifiapp_rel.elf.reloc_stamp	build/app/wifiapp_rel.elf.reloc_stamp	2026-12-01T08:58:36Z
+mv	build/reloc_report.tsv	build/app/reloc_report.tsv	2026-12-01T08:58:36Z
+mv	build/reloc_report_qemu.tsv	build/app/reloc_report_qemu.tsv	2026-12-01T08:58:36Z
+mv	build/merge_report.tsv	build/app/merge_report.tsv	2026-12-01T08:58:36Z
+mv	build/compile_results.tsv	build/app/compile_results.tsv	2026-12-01T08:58:36Z
+mv	build/skeleton.elf	build/app/skeleton.elf	2026-12-01T08:58:36Z
+mv	build/rm_devd.py	build/app/rm_devd.py	2026-12-01T08:58:36Z
+mv	build/rm_devstub.so	build/app/rm_devstub.so	2026-12-01T08:58:36Z
+mv	build/selftest	build/app/selftest	2026-12-01T08:58:36Z
+mv	build/maintenance	app/experiments/maintenance	2026-12-01T08:58:36Z
+mv	build/dump_pkg	app/experiments/dump_pkg	2026-12-01T08:58:36Z
+mv	build/usb-ncm-trial	app/experiments/usb-ncm-trial	2026-12-01T08:58:37Z
+mv	app/experiments/maintenance/vendor	attic/2026-12-01/maintenance-vendor	2026-12-01T08:58:45Z
+mv	app/experiments/maintenance/build.log	logs/legacy/app-build/build.log	2026-12-01T08:58:45Z
+mv	app/experiments/maintenance/configure.log	logs/legacy/app-build/configure.log	2026-12-01T08:58:45Z
+mv	app/experiments/maintenance/socat-build.log	logs/legacy/app-build/socat-build.log	2026-12-01T08:58:45Z
+mv	app/experiments/maintenance/rebuild.log	logs/legacy/app-build/rebuild.log	2026-12-01T08:58:45Z
+mv	app/experiments/usb-ncm-trial/build.log	logs/legacy/app-build/usb-ncm-trial-build.log	2026-12-01T08:58:45Z
+mkdir	attic/2026-12-01/usb-ncm-residue		2026-12-01T08:58:45Z
+mv	app/experiments/maintenance/usb-ncm/f_ncm.o	attic/2026-12-01/usb-ncm-residue/maintenance-f_ncm.o	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/usb_f_ncm.mod.o	attic/2026-12-01/usb-ncm-residue/maintenance-usb_f_ncm.mod.o	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/u_ether.o	attic/2026-12-01/usb-ncm-residue/maintenance-u_ether.o	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/u_ether.mod.o	attic/2026-12-01/usb-ncm-residue/maintenance-u_ether.mod.o	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/usb_f_ncm.o	attic/2026-12-01/usb-ncm-residue/maintenance-usb_f_ncm.o	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/.usb_f_ncm.mod.o.cmd	attic/2026-12-01/usb-ncm-residue/maintenance-.usb_f_ncm.mod.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/.usb_f_ncm.ko.cmd	attic/2026-12-01/usb-ncm-residue/maintenance-.usb_f_ncm.ko.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/.u_ether.ko.cmd	attic/2026-12-01/usb-ncm-residue/maintenance-.u_ether.ko.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/.usb_f_ncm.o.cmd	attic/2026-12-01/usb-ncm-residue/maintenance-.usb_f_ncm.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/.u_ether.o.cmd	attic/2026-12-01/usb-ncm-residue/maintenance-.u_ether.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/.f_ncm.o.cmd	attic/2026-12-01/usb-ncm-residue/maintenance-.f_ncm.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/.u_ether.mod.o.cmd	attic/2026-12-01/usb-ncm-residue/maintenance-.u_ether.mod.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/usb_f_ncm.mod.c	attic/2026-12-01/usb-ncm-residue/maintenance-usb_f_ncm.mod.c	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/u_ether.mod.c	attic/2026-12-01/usb-ncm-residue/maintenance-u_ether.mod.c	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/Module.symvers	attic/2026-12-01/usb-ncm-residue/maintenance-Module.symvers	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/modules.order	attic/2026-12-01/usb-ncm-residue/maintenance-modules.order	2026-12-01T08:58:51Z
+mv	app/experiments/maintenance/usb-ncm/.tmp_versions	attic/2026-12-01/usb-ncm-residue/maintenance-.tmp_versions	2026-12-01T08:58:51Z
+mkdir	attic/2026-12-01/usb-ncm-trial-residue		2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/abi-probe.o	attic/2026-12-01/usb-ncm-trial-residue/abi-probe.o	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/built-in.o	attic/2026-12-01/usb-ncm-trial-residue/built-in.o	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/f_ncm.o	attic/2026-12-01/usb-ncm-trial-residue/f_ncm.o	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/usb_f_ncm.mod.o	attic/2026-12-01/usb-ncm-trial-residue/usb_f_ncm.mod.o	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/mc02-skb-smoke.o	attic/2026-12-01/usb-ncm-trial-residue/mc02-skb-smoke.o	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/u_ether.o	attic/2026-12-01/usb-ncm-trial-residue/u_ether.o	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/u_ether.mod.o	attic/2026-12-01/usb-ncm-trial-residue/u_ether.mod.o	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/sdk-skb-smoke.o	attic/2026-12-01/usb-ncm-trial-residue/sdk-skb-smoke.o	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/usb_f_ncm.o	attic/2026-12-01/usb-ncm-trial-residue/usb_f_ncm.o	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/.usb_f_ncm.mod.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/.usb_f_ncm.mod.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/.usb_f_ncm.ko.cmd	attic/2026-12-01/usb-ncm-trial-residue/.usb_f_ncm.ko.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/.built-in.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/.built-in.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/.u_ether.ko.cmd	attic/2026-12-01/usb-ncm-trial-residue/.u_ether.ko.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/.usb_f_ncm.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/.usb_f_ncm.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/.u_ether.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/.u_ether.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/.f_ncm.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/.f_ncm.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/.abi-probe.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/.abi-probe.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/.u_ether.mod.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/.u_ether.mod.o.cmd	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/usb_f_ncm.mod.c	attic/2026-12-01/usb-ncm-trial-residue/usb_f_ncm.mod.c	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/u_ether.mod.c	attic/2026-12-01/usb-ncm-trial-residue/u_ether.mod.c	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/Module.symvers	attic/2026-12-01/usb-ncm-trial-residue/Module.symvers	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/modules.order	attic/2026-12-01/usb-ncm-trial-residue/modules.order	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/__pycache__	attic/2026-12-01/usb-ncm-trial-residue/__pycache__	2026-12-01T08:58:51Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/.tmp_versions	attic/2026-12-01/usb-ncm-trial-residue/.tmp_versions	2026-12-01T08:58:51Z
+mv	build/dump_test.log	logs/legacy/app-build/dump_test.log	2026-12-01T08:58:51Z
+mv	build/gdb_badpc.log	logs/legacy/app-build/gdb_badpc.log	2026-12-01T08:58:51Z
+mv	build/gdb_bss.log	logs/legacy/app-build/gdb_bss.log	2026-12-01T08:58:51Z
+mv	build/gdb_entry.log	logs/legacy/app-build/gdb_entry.log	2026-12-01T08:58:51Z
+mv	build/gdb_head.log	logs/legacy/app-build/gdb_head.log	2026-12-01T08:58:51Z
+mv	build/gdb_late.log	logs/legacy/app-build/gdb_late.log	2026-12-01T08:58:51Z
+mv	build/gdb_pc.log	logs/legacy/app-build/gdb_pc.log	2026-12-01T08:58:51Z
+mv	build/gdb_psend.log	logs/legacy/app-build/gdb_psend.log	2026-12-01T08:58:51Z
+mv	build/gdb_s2.log	logs/legacy/app-build/gdb_s2.log	2026-12-01T08:58:51Z
+mv	build/gdb_slot.log	logs/legacy/app-build/gdb_slot.log	2026-12-01T08:58:51Z
+mv	build/gdb_wp.log	logs/legacy/app-build/gdb_wp.log	2026-12-01T08:58:51Z
+mv	build/q_cur.log	logs/legacy/app-build/q_cur.log	2026-12-01T08:58:51Z
+mv	build/feed_ir_smoke.log	logs/legacy/qemu-user/feed_ir_smoke.log	2026-12-01T08:58:51Z
+mv	build/rootfs_test.log	logs/legacy/qemu-user/rootfs_test.log	2026-12-01T08:58:51Z
+mv	qemu_wifiapp_rel.elf_20261130-030937_1505072.core	attic/2026-12-01/qemu_wifiapp_rel.elf_20261130-030937_1505072.core	2026-12-01T08:58:51Z
+mkdir	manifests/pre-edit/app		2026-12-01T08:59:40Z
+mkdir	manifests/pre-edit/app/scripts		2026-12-01T08:59:40Z
+rewrite	app/scripts/rebuild.sh	manifests/pre-edit/app/scripts/rebuild.sh	2026-12-01T08:59:40Z
+rewrite	app/scripts/compile_all.sh	manifests/pre-edit/app/scripts/compile_all.sh	2026-12-01T08:59:40Z
+rewrite	app/scripts/compile_extras.sh	manifests/pre-edit/app/scripts/compile_extras.sh	2026-12-01T08:59:40Z
+rewrite	app/scripts/build_all_rel.sh	manifests/pre-edit/app/scripts/build_all_rel.sh	2026-12-01T08:59:40Z
+rewrite	app/scripts/build_qemu.sh	manifests/pre-edit/app/scripts/build_qemu.sh	2026-12-01T08:59:40Z
+rewrite	app/scripts/build_skeleton.sh	manifests/pre-edit/app/scripts/build_skeleton.sh	2026-12-01T08:59:40Z
+rewrite	app/scripts/build_all.sh	manifests/pre-edit/app/scripts/build_all.sh	2026-12-01T08:59:40Z
+rewrite	app/scripts/try_compile_rel.sh	manifests/pre-edit/app/scripts/try_compile_rel.sh	2026-12-01T08:59:40Z
+rewrite	app/scripts/try_compile.sh	manifests/pre-edit/app/scripts/try_compile.sh	2026-12-01T08:59:40Z
+rewrite	app/scripts/finalize_merge.sh	manifests/pre-edit/app/scripts/finalize_merge.sh	2026-12-01T08:59:40Z
+rewrite	app/scripts/rename_batch.sh	manifests/pre-edit/app/scripts/rename_batch.sh	2026-12-01T08:59:40Z
+rewrite	app/scripts/fix_offsets.py	manifests/pre-edit/app/scripts/fix_offsets.py	2026-12-01T08:59:40Z
+rewrite	app/scripts/apply_renames.py	manifests/pre-edit/app/scripts/apply_renames.py	2026-12-01T08:59:40Z
+rewrite	app/scripts/merge_decomp.py	manifests/pre-edit/app/scripts/merge_decomp.py	2026-12-01T08:59:40Z
+rewrite	app/scripts/rename_check.py	manifests/pre-edit/app/scripts/rename_check.py	2026-12-01T08:59:40Z
+rewrite	app/scripts/merge_rename_proposals.py	manifests/pre-edit/app/scripts/merge_rename_proposals.py	2026-12-01T08:59:40Z
+rewrite	app/scripts/merge_wave2_edits.py	manifests/pre-edit/app/scripts/merge_wave2_edits.py	2026-12-01T08:59:40Z
+rewrite	app/scripts/file_count_gate.py	manifests/pre-edit/app/scripts/file_count_gate.py	2026-12-01T08:59:40Z
+mkdir	manifests/pre-edit/env		2026-12-01T08:59:40Z
+mkdir	manifests/pre-edit/env/qemu		2026-12-01T08:59:40Z
+mkdir	manifests/pre-edit/env/qemu/user		2026-12-01T08:59:40Z
+rewrite	env/qemu/user/qemu_full.sh	manifests/pre-edit/env/qemu/user/qemu_full.sh	2026-12-01T08:59:40Z
+rewrite	env/qemu/user/qemu_smoke.sh	manifests/pre-edit/env/qemu/user/qemu_smoke.sh	2026-12-01T08:59:40Z
+mkdir	manifests/pre-edit/env/qemu/user/tools		2026-12-01T08:59:40Z
+rewrite	env/qemu/user/tools/make_full_rootfs.sh	manifests/pre-edit/env/qemu/user/tools/make_full_rootfs.sh	2026-12-01T08:59:40Z
+rewrite	env/qemu/user/tools/make_rootfs.sh	manifests/pre-edit/env/qemu/user/tools/make_rootfs.sh	2026-12-01T08:59:40Z
+rewrite	env/qemu/user/tools/test_rootfs.sh	manifests/pre-edit/env/qemu/user/tools/test_rootfs.sh	2026-12-01T08:59:40Z
+mkdir	manifests/pre-edit/env/qemu/user/stub		2026-12-01T08:59:40Z
+rewrite	env/qemu/user/stub/gen_guest_stub.py	manifests/pre-edit/env/qemu/user/stub/gen_guest_stub.py	2026-12-01T08:59:40Z
+mkdir	manifests/pre-edit/env/qemu/system		2026-12-01T08:59:40Z
+mkdir	manifests/pre-edit/env/qemu/system/tools		2026-12-01T08:59:40Z
+rewrite	env/qemu/system/tools/measure_userland.sh	manifests/pre-edit/env/qemu/system/tools/measure_userland.sh	2026-12-01T08:59:40Z
+rewrite	env/qemu/system/tools/run_ar9342.sh	manifests/pre-edit/env/qemu/system/tools/run_ar9342.sh	2026-12-01T08:59:40Z
+rewrite	env/qemu/system/tools/smoke_shell.sh	manifests/pre-edit/env/qemu/system/tools/smoke_shell.sh	2026-12-01T08:59:40Z
+rewrite	env/qemu/system/tools/smoke_gpio.sh	manifests/pre-edit/env/qemu/system/tools/smoke_gpio.sh	2026-12-01T08:59:40Z
+rewrite	env/qemu/system/tools/smoke_wifiapp.sh	manifests/pre-edit/env/qemu/system/tools/smoke_wifiapp.sh	2026-12-01T08:59:40Z
+rewrite	env/qemu/system/tools/run_stock_tests.sh	manifests/pre-edit/env/qemu/system/tools/run_stock_tests.sh	2026-12-01T08:59:40Z
+symlink	golden	env/firmware/app_pkg/golden	2026-12-01T09:01:47Z
+symlink	device_flash	env/firmware/device_flash	2026-12-01T09:01:47Z
+symlink	rootfs_dump	env/firmware/rootfs_dump	2026-12-01T09:01:47Z
+symlink	sdk	tools/toolchain/sdk	2026-12-01T09:01:47Z
+symlink	src	app/src	2026-12-01T09:01:47Z
+symlink	include	app/include	2026-12-01T09:01:47Z
+symlink	rootfs	env/qemu/user/min_rootfs	2026-12-01T09:01:47Z
+rewrite	app/STATUS.md	manifests/pre-edit/app/STATUS.md	2026-12-01T09:02:22Z
+mkdir	manifests/pre-edit/app/docs		2026-12-01T09:02:22Z
+rewrite	app/docs/UPGRADE_CHAIN.md	manifests/pre-edit/app/docs/UPGRADE_CHAIN.md	2026-12-01T09:02:22Z
+rewrite	app/docs/NAMING.md	manifests/pre-edit/app/docs/NAMING.md	2026-12-01T09:02:22Z
+rewrite	app/docs/CLUSTERS.md	manifests/pre-edit/app/docs/CLUSTERS.md	2026-12-01T09:02:22Z
+rewrite	app/docs/WAVE2_BRIEF.md	manifests/pre-edit/app/docs/WAVE2_BRIEF.md	2026-12-01T09:02:22Z
+mkdir	manifests/pre-edit/app/analysis		2026-12-01T09:02:22Z
+mkdir	manifests/pre-edit/app/analysis/loader		2026-12-01T09:02:22Z
+rewrite	app/analysis/loader/README.md	manifests/pre-edit/app/analysis/loader/README.md	2026-12-01T09:02:22Z
+mkdir	manifests/pre-edit/docs		2026-12-01T09:02:22Z
+rewrite	docs/INVENTORY.md	manifests/pre-edit/docs/INVENTORY.md	2026-12-01T09:02:22Z
+rewrite	docs/SUMMARY.md	manifests/pre-edit/docs/SUMMARY.md	2026-12-01T09:02:23Z
+rewrite	env/qemu/system/README.md	manifests/pre-edit/env/qemu/system/README.md	2026-12-01T09:02:23Z
+rewrite	env/qemu/system/FRONTIER.md	manifests/pre-edit/env/qemu/system/FRONTIER.md	2026-12-01T09:02:23Z
+rewrite	env/qemu/user/README.md	manifests/pre-edit/env/qemu/user/README.md	2026-12-01T09:02:23Z
+chmod	env/firmware	555:755	2026-12-01T09:03:20Z
+chmod	env/firmware/README.md	664:444	2026-12-01T09:03:33Z
+chmod	env/firmware	755:555	2026-12-01T09:03:33Z
+note	env/firmware/README.md	added after baseline; not in pre-migration hash	2026-12-01T09:03:33Z
+rewrite	app/scripts/relocate_blobs.py	manifests/pre-edit/app/scripts/relocate_blobs.py	2026-12-01T09:05:11Z
+rewrite	env/qemu/user/qemu_smoke.sh	manifests/pre-edit/env/qemu/user/qemu_smoke.sh.postmove	2026-12-01T09:11:05Z
+rewrite	env/qemu/user/tools/make_full_rootfs.sh	manifests/pre-edit/env/qemu/user/tools/make_full_rootfs.sh.postmove	2026-12-01T09:11:37Z
+rewrite	env/qemu/user/tools/make_full_rootfs.sh	manifests/pre-edit/env/qemu/user/tools/make_full_rootfs.sh.postmove2	2026-12-01T09:11:44Z
+rewrite	env/qemu/user/tools/make_full_rootfs.sh	manifests/pre-edit/env/qemu/user/tools/make_full_rootfs.sh.postmove3	2026-12-01T09:11:55Z
+rewrite	env/qemu/user/tools/serial_loader.py	manifests/pre-edit/env/qemu/user/tools/serial_loader.py	2026-12-01T09:12:46Z
+rewrite	env/qemu/user/tools/trigger_upgrade.py	manifests/pre-edit/env/qemu/user/tools/trigger_upgrade.py	2026-12-01T09:12:46Z
+rewrite	env/qemu/user/qemu_smoke.sh	manifests/pre-edit/env/qemu/user/qemu_smoke.sh.postmove2	2026-12-01T09:17:04Z
+rewrite	env/qemu/user/qemu_smoke.sh	manifests/pre-edit/env/qemu/user/qemu_smoke.sh.postmove3	2026-12-01T09:17:38Z
+rewrite	MIGRATION_PLAN.md	manifests/pre-edit/MIGRATION_PLAN.md	2026-12-01T09:18:56Z
+mv	MIGRATION_PLAN.md	docs/MIGRATION_PLAN.md	2026-12-01T09:18:56Z
+chmod	bin/mc02-env	664:755	2026-12-01T09:19:40Z
+chmod	bin/build-app	664:755	2026-12-01T09:19:40Z
+chmod	bin/test-app	664:755	2026-12-01T09:19:40Z
+chmod	bin/qemu-user	664:755	2026-12-01T09:19:40Z
+chmod	bin/qemu-system	664:755	2026-12-01T09:19:40Z
+chmod	bin/sdk-shell	664:755	2026-12-01T09:19:40Z
+chmod	migration/mv.sh	664:755	2026-12-01T09:19:40Z
+chmod	migration/rollback.sh	664:755	2026-12-01T09:19:40Z
+mkdir	manifests/pre-edit/bin		2026-12-01T09:20:00Z
+rewrite	bin/qemu-system	manifests/pre-edit/bin/qemu-system	2026-12-01T09:20:00Z
+chmod	bin/qemu-system	755:755	2026-12-01T09:20:00Z
+mkdir	attic/2026-12-01/usb-ncm-trial-residue/windows-compat		2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/f_ncm.o	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/f_ncm.o	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/usb_f_ncm.mod.o	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/usb_f_ncm.mod.o	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/u_ether.o	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/u_ether.o	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/u_ether.mod.o	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/u_ether.mod.o	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/usb_f_ncm.o	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/usb_f_ncm.o	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/.usb_f_ncm.mod.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/.usb_f_ncm.mod.o.cmd	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/.usb_f_ncm.ko.cmd	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/.usb_f_ncm.ko.cmd	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/.u_ether.ko.cmd	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/.u_ether.ko.cmd	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/.usb_f_ncm.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/.usb_f_ncm.o.cmd	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/.u_ether.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/.u_ether.o.cmd	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/.f_ncm.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/.f_ncm.o.cmd	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/.u_ether.mod.o.cmd	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/.u_ether.mod.o.cmd	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/usb_f_ncm.mod.c	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/usb_f_ncm.mod.c	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/u_ether.mod.c	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/u_ether.mod.c	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/Module.symvers	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/Module.symvers	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/modules.order	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/modules.order	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/.tmp_versions	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/.tmp_versions	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/__pycache__	attic/2026-12-01/usb-ncm-trial-residue/windows-compat-__pycache__	2026-12-01T09:45:49Z
+mv	app/experiments/usb-ncm-trial/vendor-abi/persistent/__pycache__	attic/2026-12-01/usb-ncm-trial-residue/persistent-__pycache__	2026-12-01T09:45:49Z

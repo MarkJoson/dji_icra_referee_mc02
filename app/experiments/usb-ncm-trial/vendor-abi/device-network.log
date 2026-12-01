@@ -1,0 +1,48 @@
+boot=a2428d12-4ff6-44ac-9967-52fbb4b9cb06
+wifiapp=405
+ifindex=2
+carrier=1
+operstate=up
+statistics/rx_packets=0
+statistics/tx_packets=0
+statistics/rx_errors=0
+statistics/tx_errors=0
+udhcpd PID=4255
+DHCP log:
+DHCP lease:
+USB neighbor:
+before_arp
+carrier=1
+operstate=up
+statistics/rx_packets=0
+statistics/tx_packets=0
+statistics/rx_errors=0
+statistics/tx_errors=0
+ARPING to 192.168.77.2 from 192.168.77.1 via usb0
+Sent 3 probe(s) (3 broadcast(s))
+Received 0 reply (0 request(s), 0 broadcast(s))
+arping_status=1
+after_arp
+carrier=1
+operstate=up
+statistics/rx_packets=0
+statistics/tx_packets=3
+statistics/rx_errors=0
+statistics/tx_errors=0
+UDC=not attached
+wifiapp=405
+uptime=184.24 96.84
+crw-rw----    1 root     root      252,   0 Jan  1  1970 /dev/ttyGS0
+lrwxrwxrwx    1 root     root             0 Jan  1  1970 /tmp/mc02-gadget.LVzbYJ/usb_gadget/mc02/configs/c.2/acm.rmtool -> ../../../../usb_gadget/mc02/functions/acm.rmtool
+lrwxrwxrwx    1 root     root             0 Jan  1  1970 /tmp/mc02-gadget.LVzbYJ/usb_gadget/mc02/configs/c.2/ncm.usb0 -> ../../../../usb_gadget/mc02/functions/ncm.usb0
+serial owner:
+lrwx------    1 root     root            64 Jan  1 01:03 5 -> /dev/ttyGS0
+new kernel messages:
+[    4.310000] ci_hdrc ci_hdrc: ChipIdea HDRC found, lpm: 0; cap: bb000100 op: bb000140
+[    4.310000] ci_hdrc ci_hdrc: doesn't support host
+[    4.660000] usb0: HOST MAC 8a:48:89:fb:13:c7
+[    4.660000] usb0: MAC 82:f5:c7:d0:70:de
+DHCP log:
+DHCP lease bytes=0
+USB counters:
+  usb0:       0       0    0    0    0     0          0         0      270       3    0    0    0     0       0          0

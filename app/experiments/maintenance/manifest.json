@@ -1,0 +1,14 @@
+{
+  "file": "FQ1702_MC02_v07.00.00.18_Maintenance.encx",
+  "sha256": "bf549398eef0e530b110b2070240d09cbc8db44f5a34e105b27d5b8462b56030",
+  "bytes": 287760,
+  "components": [
+    7538,
+    66816,
+    213020
+  ],
+  "socat_version": "1.8.0.3",
+  "tcp_port": 60012,
+  "tcp_interface": "usb0",
+  "boot_hook": "wifi_only"
+}

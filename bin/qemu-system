@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Run the ar9342 system-model QEMU against the vendor SPI image.
+set -euo pipefail
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+source "$ROOT/env/env.sh"
+exec bash "$MC02_ENV/qemu/system/tools/run_ar9342.sh" "$@"

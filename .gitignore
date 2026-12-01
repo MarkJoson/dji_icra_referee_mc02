@@ -1,0 +1,61 @@
+# Layered workspace ignore rules (see MIGRATION_PLAN.md §3).
+# Already-tracked files stay tracked; this file controls new paths only.
+
+# Generated build output, logs and deletion staging
+build/
+logs/
+attic/
+*.core
+__pycache__/
+*.pyc
+
+# Third-party tools unpacked from fixed archives
+tools/toolchain/sdk/
+tools/host/usr/
+
+# QEMU build trees (sources are authoritative, builds are not)
+env/qemu/system/src/qemu-8.2.2/build/
+analysis/qemu/sys/src/qemu-8.2.2/build/
+
+# Large firmware blobs (recoverable from the tracked tarballs / manifests)
+env/firmware/device_flash/*/spi_flash_16MiB.bin
+env/firmware/device_flash/*.tar.gz
+
+# Migration safety archives (binary, verified by manifests/*.sha256)
+manifests/*.tar.zst
+
+# Old paths, until P7 removes the compatibility links and directory shells
+sdk/
+device_flash/
+rootfs_dump/
+analysis/rootfs_jffs2/
+analysis/qemu/sys/opt/
+analysis/qemu/sys/logs/
+rootfs/
+
+# Transitional root compatibility links (removed after the P7 soak)
+/golden
+/device_flash
+/rootfs_dump
+/sdk
+/src
+/include
+/rootfs
+
+# Large firmware/derived/tool trees: kept on disk, backed up under manifests/,
+# not versioned.  Text reports, patches and scripts remain tracked.
+env/firmware/*/
+env/analysis/kernel/vmlinux_out/
+env/analysis/kernel/*.bin
+env/analysis/kernel/*.lzma
+env/analysis/kernel/*.elf
+env/analysis/uboot/*.bin
+env/analysis/uboot/*.lzma
+env/qemu/system/src/qemu-8.2.2/
+env/qemu/system/src/*.orig.tar.xz
+env/qemu/system/assets/kernels/
+env/qemu/system/assets/*.elf
+env/qemu/user/min_rootfs/
+tools/re/ghidra/projects/
+manifests/pre-edit/
+manifests/*.err

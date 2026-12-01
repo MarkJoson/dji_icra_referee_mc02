@@ -1,0 +1,81 @@
+/:  Bus 001.Port 001: Dev 001, Class=root_hub, Driver=xhci_hcd/16p, 480M
+    |__ Port 005: Dev 002, If 0, Class=Hub, Driver=hub/4p, 480M
+        |__ Port 004: Dev 011, If 0, Class=Communications, Driver=cdc_acm, 480M
+        |__ Port 004: Dev 011, If 1, Class=CDC Data, Driver=cdc_acm, 480M
+        |__ Port 004: Dev 011, If 2, Class=Communications, Driver=cdc_ncm, 480M
+        |__ Port 004: Dev 011, If 3, Class=CDC Data, Driver=cdc_ncm, 480M
+    |__ Port 007: Dev 003, If 0, Class=Vendor Specific Class, Driver=pl2303, 12M
+    |__ Port 008: Dev 004, If 0, Class=Audio, Driver=snd-usb-audio, 480M
+    |__ Port 008: Dev 004, If 1, Class=Audio, Driver=snd-usb-audio, 480M
+Connection 'mc02-ncm-default-boot-test' (81389f71-7083-4576-881f-3761abea584b) successfully added.
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/37)
+IP4.ADDRESS[1]:                         192.168.77.2/30
+DHCP4.OPTION[3]:                        dhcp_server_identifier = 192.168.77.1
+DHCP4.OPTION[20]:                       requested_subnet_mask = 1
+DHCP4.OPTION[23]:                       subnet_mask = 255.255.255.252
+192.168.77.1 from 192.168.77.2 dev enx42c3f140ddc7 uid 1000 
+    cache 
+PING 192.168.77.1 (192.168.77.1) from 192.168.77.2 enx42c3f140ddc7: 1472(1500) bytes of data.
+1480 bytes from 192.168.77.1: icmp_seq=1 ttl=64 time=3.68 ms
+1480 bytes from 192.168.77.1: icmp_seq=2 ttl=64 time=1.62 ms
+1480 bytes from 192.168.77.1: icmp_seq=3 ttl=64 time=1.57 ms
+
+--- 192.168.77.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2003ms
+rtt min/avg/max/mdev = 1.572/2.289/3.680/0.983 ms
+a05e63a5-ecac-4da5-9c13-afa871807910
+62.63 17.04
+409
+ConfigFS gadget: /tmp/mc02-gadget.6NTJ0j/usb_gadget/mc02
+Network interface: usb0udhcpd (v1.22.1) started
+Sending OFFER of 192.168.77.2
+Sending ACK to 192.168.77.2
+c19916aff8f944b31a8afd5ac2bd4886  /etc/robomaster/bin/rm_init.sh
+2e2632d977297b3e4ac73147ca8db1f0  /etc/inittab
+usb_ssh_ok_no_oops
+    inet 192.168.1.9/24 brd 192.168.1.255 scope global wlan0
+wifiapp=409
+80.63 28.02
+WiFi SSH=192.168.1.9
+gadget.sh: OK
+network.sh: OK
+console-if-dual.sh: OK
+udhcpd.conf: OK
+u_ether.ko: OK
+usb_f_ncm.ko: OK
+usb-console.sh: OK
+ncm-rm_init.sh: OK
+ncm-inittab: OK
+trial-rm_init.sh: OK
+27d8311f5fe5a7da3eed649bca0e4909  /etc/robomaster/bin/rm_init.sh
+7b911589e7480180efa1e0c8025c7bc4  /etc/inittab
+
+Persistent boot after commit
+/:  Bus 001.Port 001: Dev 001, Class=root_hub, Driver=xhci_hcd/16p, 480M
+    |__ Port 005: Dev 002, If 0, Class=Hub, Driver=hub/4p, 480M
+        |__ Port 004: Dev 012, If 0, Class=Communications, Driver=cdc_acm, 480M
+        |__ Port 004: Dev 012, If 1, Class=CDC Data, Driver=cdc_acm, 480M
+        |__ Port 004: Dev 012, If 2, Class=Communications, Driver=cdc_ncm, 480M
+        |__ Port 004: Dev 012, If 3, Class=CDC Data, Driver=cdc_ncm, 480M
+    |__ Port 007: Dev 003, If 0, Class=Vendor Specific Class, Driver=pl2303, 12M
+    |__ Port 008: Dev 004, If 0, Class=Audio, Driver=snd-usb-audio, 480M
+    |__ Port 008: Dev 004, If 1, Class=Audio, Driver=snd-usb-audio, 480M
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/38)
+IP4.ADDRESS[1]:                         192.168.77.2/30
+DHCP4.OPTION[3]:                        dhcp_server_identifier = 192.168.77.1
+192.168.77.1 from 192.168.77.2 dev enx42c3f140ddc7 uid 1000 
+    cache 
+PING 192.168.77.1 (192.168.77.1) from 192.168.77.2 enx42c3f140ddc7: 1472(1500) bytes of data.
+1480 bytes from 192.168.77.1: icmp_seq=1 ttl=64 time=3.72 ms
+1480 bytes from 192.168.77.1: icmp_seq=2 ttl=64 time=1.58 ms
+1480 bytes from 192.168.77.1: icmp_seq=3 ttl=64 time=1.54 ms
+
+--- 192.168.77.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2003ms
+rtt min/avg/max/mdev = 1.536/2.276/3.718/1.019 ms
+059d38fc-efbf-47c7-92c1-a913483705fe
+80.22 18.69
+wifiapp=397
+WiFi IPv4=192.168.1.10/24
+persistent_usb_ssh_ok_no_oops
+WiFi SSH ok 059d38fc-efbf-47c7-92c1-a913483705fe

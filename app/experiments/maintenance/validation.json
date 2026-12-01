@@ -1,0 +1,11 @@
+{
+  "artifact": "FQ1702_MC02_v07.00.00.18_Maintenance.encx",
+  "sha256": "a9b625087bb8dc5e2d3fce5c0a3160a59ef3d63144dd9f9e8588869d89b81056",
+  "isolated_unit_tests": 15,
+  "network_integration": "passed",
+  "reproducible_rebuild": "passed",
+  "root_password_update": "123; hash verified with libcrypt; rollback tested",
+  "boot_behavior": "Wi-Fi-only attempt; preserve existing wireless managers",
+  "hardware_flashed": false,
+  "hardware_acceptance": "pending: offline/online USB upgrade, screen and application recovery, reboot Wi-Fi behavior"
+}

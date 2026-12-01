@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Run the app-level checks: ABI check on the release ELF, then the qemu user
+# harness smoke test.  Set MC02_SKIP_SMOKE=1 to run only the ABI check.
+set -euo pipefail
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+source "$ROOT/env/env.sh"
+
+python3 -I "$MC02_APP/scripts/abi_check.py" "$MC02_BUILD_APP/wifiapp_rel.elf"
+
+if [ "${MC02_SKIP_SMOKE:-0}" = 1 ]; then
+    exit 0
+fi
+exec bash "$MC02_ENV/qemu/user/qemu_smoke.sh"

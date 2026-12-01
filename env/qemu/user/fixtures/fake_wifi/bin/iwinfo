@@ -1,0 +1,9 @@
+#!/bin/sh
+cat <<'OUT'
+wlan0     ESSID: "TESTWIFI"
+          Access Point: 00:11:22:33:44:55
+          Mode: Master  Channel: 6  HT Mode: HT20
+          Tx-Power: 20 dBm  Link Quality: 65/70
+          Signal: -50 dBm  Noise: -95 dBm
+          Bit Rate: 130.0 MBit/s
+OUT

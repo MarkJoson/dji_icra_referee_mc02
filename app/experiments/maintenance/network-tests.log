@@ -1,0 +1,6 @@
+PASS: offline install returns; SSH key login and remote command work
+PASS: actual MIPS socat serves shell commands; four-session limit holds
+PASS: repeated install preserves keys and reuses live services
+PASS: unrelated port owner is preserved; no automatic service restart
+PASS: boot entry runs Wi-Fi only; TCP maintenance listener stays off
+NETWORK TESTS PASSED (isolated namespace, no real device)

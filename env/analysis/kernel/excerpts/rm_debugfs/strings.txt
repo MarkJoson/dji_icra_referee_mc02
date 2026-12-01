@@ -1,0 +1,34 @@
+     f0 rm_debugfs module init
+    108 rm_debugfs
+    118 host_mode
+    124 host_mode:%d
+    134 rm_debugfs module exit
+    14c license=Dual BSD/GPL
+    164 depends=
+    17c rm_debugfs
+    2c1 .symtab
+    2c9 .strtab
+    2d1 .shstrtab
+    2db .rel.text
+    2e5 .rodata.str1.4
+    2f4 .modinfo
+    2fd .data
+    303 .rel.gnu.linkonce.this_module
+    321 .bss
+    689 $LC0
+    68e $LC1
+    693 $LC2
+    698 $LC3
+    69d $LC4
+    6a2 $LC5
+    6a7 reg_dir
+    6af rm_debugfs_exit
+    6bf cleanup_module
+    6ce init_module
+    6da host_mode
+    6e4 rm_debugfs_root
+    6f4 __this_module
+    702 printk
+    709 debugfs_create_u32
+    71c ath79_reset_base
+    72d debugfs_create_dir

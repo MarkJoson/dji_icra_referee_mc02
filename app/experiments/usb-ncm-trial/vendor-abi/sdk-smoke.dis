@@ -1,0 +1,1681 @@
+
+/home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/build/usb-ncm-trial/u_ether.ko:     file format elf32-tradbigmips
+
+
+Disassembly of section .text:
+
+00000000 <gether_set_gadget-0x16c>:
+       0:	41636000 	di	v1
+       4:	30630001 	andi	v1,v1,0x1
+       8:	000000c0 	ehb
+       c:	8c8203c0 	lw	v0,960(a0)
+      10:	14400009 	bnez	v0,38 <gether_set_gadget-0x134>
+      14:	2402fff0 	li	v0,-16
+      18:	24a2fff1 	addiu	v0,a1,-15
+      1c:	2c4205dc 	sltiu	v0,v0,1500
+      20:	10400004 	beqz	v0,34 <gether_set_gadget-0x138>
+      24:	00000000 	nop
+      28:	ac85010c 	sw	a1,268(a0)
+      2c:	0800000e 	j	38 <gether_set_gadget-0x134>
+      30:	00001021 	move	v0,zero
+      34:	2402ffde 	li	v0,-34
+      38:	10600002 	beqz	v1,44 <gether_set_gadget-0x128>
+      3c:	41606000 	di
+      40:	41606020 	ei
+      44:	000000c0 	ehb
+      48:	03e00008 	jr	ra
+      4c:	00000000 	nop
+      50:	10c00044 	beqz	a2,164 <gether_set_gadget-0x8>
+      54:	00000000 	nop
+      58:	27bdffd8 	addiu	sp,sp,-40
+      5c:	afb10014 	sw	s1,20(sp)
+      60:	afb00010 	sw	s0,16(sp)
+      64:	afbf0024 	sw	ra,36(sp)
+      68:	afb40020 	sw	s4,32(sp)
+      6c:	afb3001c 	sw	s3,28(sp)
+      70:	afb20018 	sw	s2,24(sp)
+      74:	00a08821 	move	s1,a1
+      78:	8c850000 	lw	a1,0(a0)
+      7c:	00808021 	move	s0,a0
+      80:	24a5ffdc 	addiu	a1,a1,-36
+      84:	24a20024 	addiu	v0,a1,36
+      88:	12020006 	beq	s0,v0,a4 <gether_set_gadget-0xc8>
+      8c:	00c09021 	move	s2,a2
+      90:	10c0001a 	beqz	a2,fc <gether_set_gadget-0x70>
+      94:	24c6ffff 	addiu	a2,a2,-1
+      98:	8ca50024 	lw	a1,36(a1)
+      9c:	08000021 	j	84 <gether_set_gadget-0xe8>
+      a0:	24a5ffdc 	addiu	a1,a1,-36
+      a4:	12400013 	beqz	s2,f4 <gether_set_gadget-0x78>
+      a8:	02202021 	move	a0,s1
+      ac:	8e220008 	lw	v0,8(s1)
+      b0:	24050020 	li	a1,32
+      b4:	8c420008 	lw	v0,8(v0)
+      b8:	0040f809 	jalr	v0
+      bc:	2652ffff 	addiu	s2,s2,-1
+      c0:	14400006 	bnez	v0,dc <gether_set_gadget-0x90>
+      c4:	24430024 	addiu	v1,v0,36
+      c8:	8e020000 	lw	v0,0(s0)
+      cc:	14500009 	bne	v0,s0,f4 <gether_set_gadget-0x78>
+      d0:	00000000 	nop
+      d4:	08000051 	j	144 <gether_set_gadget-0x28>
+      d8:	2402fff4 	li	v0,-12
+      dc:	8e040000 	lw	a0,0(s0)
+      e0:	ac830004 	sw	v1,4(a0)
+      e4:	ac440024 	sw	a0,36(v0)
+      e8:	ac500028 	sw	s0,40(v0)
+      ec:	08000029 	j	a4 <gether_set_gadget-0xc8>
+      f0:	ae030000 	sw	v1,0(s0)
+      f4:	08000051 	j	144 <gether_set_gadget-0x28>
+      f8:	00001021 	move	v0,zero
+      fc:	3c130010 	lui	s3,0x10
+     100:	3c140020 	lui	s4,0x20
+     104:	26730100 	addiu	s3,s3,256
+     108:	26940200 	addiu	s4,s4,512
+     10c:	8cb20024 	lw	s2,36(a1)
+     110:	8ca20028 	lw	v0,40(a1)
+     114:	ae420004 	sw	v0,4(s2)
+     118:	ac520000 	sw	s2,0(v0)
+     11c:	acb30024 	sw	s3,36(a1)
+     120:	acb40028 	sw	s4,40(a1)
+     124:	8e220008 	lw	v0,8(s1)
+     128:	8c42000c 	lw	v0,12(v0)
+     12c:	0040f809 	jalr	v0
+     130:	02202021 	move	a0,s1
+     134:	1250ffef 	beq	s2,s0,f4 <gether_set_gadget-0x78>
+     138:	2645ffdc 	addiu	a1,s2,-36
+     13c:	08000044 	j	110 <gether_set_gadget-0x5c>
+     140:	8cb20024 	lw	s2,36(a1)
+     144:	8fbf0024 	lw	ra,36(sp)
+     148:	8fb40020 	lw	s4,32(sp)
+     14c:	8fb3001c 	lw	s3,28(sp)
+     150:	8fb20018 	lw	s2,24(sp)
+     154:	8fb10014 	lw	s1,20(sp)
+     158:	8fb00010 	lw	s0,16(sp)
+     15c:	03e00008 	jr	ra
+     160:	27bd0028 	addiu	sp,sp,40
+     164:	03e00008 	jr	ra
+     168:	2402fff4 	li	v0,-12
+
+0000016c <gether_set_gadget>:
+     16c:	ac8503c8 	sw	a1,968(a0)
+     170:	24a50028 	addiu	a1,a1,40
+     174:	03e00008 	jr	ra
+     178:	ac850238 	sw	a1,568(a0)
+
+0000017c <gether_set_qmult>:
+     17c:	03e00008 	jr	ra
+     180:	ac8503ec 	sw	a1,1004(a0)
+
+00000184 <gether_get_qmult>:
+     184:	03e00008 	jr	ra
+     188:	8c8203ec 	lw	v0,1004(a0)
+
+0000018c <gether_get_dev_addr>:
+     18c:	28c30012 	slti	v1,a2,18
+     190:	14600018 	bnez	v1,1f4 <gether_get_dev_addr+0x68>
+     194:	00000000 	nop
+     198:	27bdffd0 	addiu	sp,sp,-48
+     19c:	00801021 	move	v0,a0
+     1a0:	afbf002c 	sw	ra,44(sp)
+     1a4:	90430418 	lbu	v1,1048(v0)
+     1a8:	90470417 	lbu	a3,1047(v0)
+     1ac:	00a02021 	move	a0,a1
+     1b0:	afa30010 	sw	v1,16(sp)
+     1b4:	90430419 	lbu	v1,1049(v0)
+     1b8:	00c02821 	move	a1,a2
+     1bc:	3c060000 	lui	a2,0x0
+     1c0:	afa30014 	sw	v1,20(sp)
+     1c4:	9043041a 	lbu	v1,1050(v0)
+     1c8:	24c60000 	addiu	a2,a2,0
+     1cc:	afa30018 	sw	v1,24(sp)
+     1d0:	9043041b 	lbu	v1,1051(v0)
+     1d4:	afa3001c 	sw	v1,28(sp)
+     1d8:	9042041c 	lbu	v0,1052(v0)
+     1dc:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     1e0:	afa20020 	sw	v0,32(sp)
+     1e4:	8fbf002c 	lw	ra,44(sp)
+     1e8:	24020012 	li	v0,18
+     1ec:	03e00008 	jr	ra
+     1f0:	27bd0030 	addiu	sp,sp,48
+     1f4:	03e00008 	jr	ra
+     1f8:	2402ffea 	li	v0,-22
+
+000001fc <gether_get_host_addr_u8>:
+     1fc:	24820411 	addiu	v0,a0,1041
+     200:	24060006 	li	a2,6
+     204:	00a02021 	move	a0,a1
+     208:	08000000 	j	0 <gether_set_gadget-0x16c>
+     20c:	00402821 	move	a1,v0
+     210:	27bdffe0 	addiu	sp,sp,-32
+     214:	afb10018 	sw	s1,24(sp)
+     218:	afb00014 	sw	s0,20(sp)
+     21c:	00808821 	move	s1,a0
+     220:	00a08021 	move	s0,a1
+     224:	24a40004 	addiu	a0,a1,4
+     228:	3c050000 	lui	a1,0x0
+     22c:	24a50000 	addiu	a1,a1,0
+     230:	afbf001c 	sw	ra,28(sp)
+     234:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     238:	24060020 	li	a2,32
+     23c:	3c050000 	lui	a1,0x0
+     240:	26040024 	addiu	a0,s0,36
+     244:	24a50000 	addiu	a1,a1,0
+     248:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     24c:	24060020 	li	a2,32
+     250:	8e2203c8 	lw	v0,968(s1)
+     254:	26040044 	addiu	a0,s0,68
+     258:	24060020 	li	a2,32
+     25c:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     260:	8c450020 	lw	a1,32(v0)
+     264:	8e2203c8 	lw	v0,968(s1)
+     268:	8c450054 	lw	a1,84(v0)
+     26c:	14a00002 	bnez	a1,278 <gether_get_host_addr_u8+0x7c>
+     270:	26040064 	addiu	a0,s0,100
+     274:	8c450030 	lw	a1,48(v0)
+     278:	8fbf001c 	lw	ra,28(sp)
+     27c:	8fb10018 	lw	s1,24(sp)
+     280:	8fb00014 	lw	s0,20(sp)
+     284:	24060020 	li	a2,32
+     288:	08000000 	j	0 <gether_set_gadget-0x16c>
+     28c:	27bd0020 	addiu	sp,sp,32
+     290:	27bdffe8 	addiu	sp,sp,-24
+     294:	afbf0014 	sw	ra,20(sp)
+     298:	afb00010 	sw	s0,16(sp)
+     29c:	8ca3002c 	lw	v1,44(a1)
+     2a0:	2402ff7d 	li	v0,-131
+     2a4:	8ca60020 	lw	a2,32(a1)
+     2a8:	1062000e 	beq	v1,v0,2e4 <gether_get_host_addr_u8+0xe8>
+     2ac:	8c900000 	lw	s0,0(a0)
+     2b0:	10600008 	beqz	v1,2d4 <gether_get_host_addr_u8+0xd8>
+     2b4:	8e020004 	lw	v0,4(s0)
+     2b8:	2404ff71 	li	a0,-143
+     2bc:	1064000a 	beq	v1,a0,2e8 <gether_get_host_addr_u8+0xec>
+     2c0:	00000000 	nop
+     2c4:	8c430094 	lw	v1,148(v0)
+     2c8:	24630001 	addiu	v1,v1,1
+     2cc:	080000b9 	j	2e4 <gether_get_host_addr_u8+0xe8>
+     2d0:	ac430094 	sw	v1,148(v0)
+     2d4:	8c44008c 	lw	a0,140(v0)
+     2d8:	8cc30050 	lw	v1,80(a2)
+     2dc:	00831821 	addu	v1,a0,v1
+     2e0:	ac43008c 	sw	v1,140(v0)
+     2e4:	8e020004 	lw	v0,4(s0)
+     2e8:	8c430084 	lw	v1,132(v0)
+     2ec:	24630001 	addiu	v1,v1,1
+     2f0:	ac430084 	sw	v1,132(v0)
+     2f4:	8e03000c 	lw	v1,12(s0)
+     2f8:	24a20024 	addiu	v0,a1,36
+     2fc:	ac620004 	sw	v0,4(v1)
+     300:	aca30024 	sw	v1,36(a1)
+     304:	2603000c 	addiu	v1,s0,12
+     308:	aca30028 	sw	v1,40(a1)
+     30c:	ae02000c 	sw	v0,12(s0)
+     310:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     314:	00c02021 	move	a0,a2
+     318:	2602001c 	addiu	v0,s0,28
+     31c:	c0430000 	ll	v1,0(v0)
+     320:	2463ffff 	addiu	v1,v1,-1
+     324:	e0430000 	sc	v1,0(v0)
+     328:	1060fffc 	beqz	v1,31c <gether_get_host_addr_u8+0x120>
+     32c:	00000000 	nop
+     330:	8e020004 	lw	v0,4(s0)
+     334:	8c43002c 	lw	v1,44(v0)
+     338:	7c630080 	ext	v1,v1,0x2,0x1
+     33c:	1460000f 	bnez	v1,37c <gether_get_host_addr_u8+0x180>
+     340:	8fbf0014 	lw	ra,20(sp)
+     344:	8c4301cc 	lw	v1,460(v0)
+     348:	2462003c 	addiu	v0,v1,60
+     34c:	c0450000 	ll	a1,0(v0)
+     350:	7ca40000 	ext	a0,a1,0x0,0x1
+     354:	7c050004 	ins	a1,zero,0x0,0x1
+     358:	e0450000 	sc	a1,0(v0)
+     35c:	10a0fffb 	beqz	a1,34c <gether_get_host_addr_u8+0x150>
+     360:	00000000 	nop
+     364:	10800005 	beqz	a0,37c <gether_get_host_addr_u8+0x180>
+     368:	8fbf0014 	lw	ra,20(sp)
+     36c:	8fb00010 	lw	s0,16(sp)
+     370:	8c640004 	lw	a0,4(v1)
+     374:	08000000 	j	0 <gether_set_gadget-0x16c>
+     378:	27bd0018 	addiu	sp,sp,24
+     37c:	8fb00010 	lw	s0,16(sp)
+     380:	03e00008 	jr	ra
+     384:	27bd0018 	addiu	sp,sp,24
+     388:	27bdffd8 	addiu	sp,sp,-40
+     38c:	afb20018 	sw	s2,24(sp)
+     390:	afbf0024 	sw	ra,36(sp)
+     394:	afb40020 	sw	s4,32(sp)
+     398:	afb3001c 	sw	s3,28(sp)
+     39c:	afb10014 	sw	s1,20(sp)
+     3a0:	afb00010 	sw	s0,16(sp)
+     3a4:	00809021 	move	s2,a0
+     3a8:	8c8401cc 	lw	a0,460(a0)
+     3ac:	2403ffff 	li	v1,-1
+     3b0:	1480000a 	bnez	a0,3dc <gether_get_host_addr_u8+0x1e0>
+     3b4:	2482003c 	addiu	v0,a0,60
+     3b8:	3c040000 	lui	a0,0x0
+     3bc:	24840000 	addiu	a0,a0,0
+     3c0:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     3c4:	24050785 	li	a1,1925
+     3c8:	3c040000 	lui	a0,0x0
+     3cc:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     3d0:	24840000 	addiu	a0,a0,0
+     3d4:	080000fc 	j	3f0 <gether_get_host_addr_u8+0x1f4>
+     3d8:	00000000 	nop
+     3dc:	c0440000 	ll	a0,0(v0)
+     3e0:	7c640004 	ins	a0,v1,0x0,0x1
+     3e4:	e0440000 	sc	a0,0(v0)
+     3e8:	1080fffc 	beqz	a0,3dc <gether_get_host_addr_u8+0x1e0>
+     3ec:	00000000 	nop
+     3f0:	41716000 	di	s1
+     3f4:	32310001 	andi	s1,s1,0x1
+     3f8:	000000c0 	ehb
+     3fc:	8e5003c0 	lw	s0,960(s2)
+     400:	12000024 	beqz	s0,494 <gether_get_host_addr_u8+0x298>
+     404:	00000000 	nop
+     408:	8e020084 	lw	v0,132(s0)
+     40c:	10400003 	beqz	v0,41c <gether_get_host_addr_u8+0x220>
+     410:	00000000 	nop
+     414:	0040f809 	jalr	v0
+     418:	02002021 	move	a0,s0
+     41c:	8e04005c 	lw	a0,92(s0)
+     420:	8e020060 	lw	v0,96(s0)
+     424:	8c53001c 	lw	s3,28(v0)
+     428:	8c820008 	lw	v0,8(a0)
+     42c:	8c420004 	lw	v0,4(v0)
+     430:	0040f809 	jalr	v0
+     434:	8c94001c 	lw	s4,28(a0)
+     438:	8e040060 	lw	a0,96(s0)
+     43c:	8c820008 	lw	v0,8(a0)
+     440:	8c420004 	lw	v0,4(v0)
+     444:	0040f809 	jalr	v0
+     448:	00000000 	nop
+     44c:	8e42002c 	lw	v0,44(s2)
+     450:	7c420080 	ext	v0,v0,0x2,0x1
+     454:	1440000f 	bnez	v0,494 <gether_get_host_addr_u8+0x298>
+     458:	00000000 	nop
+     45c:	8e02005c 	lw	v0,92(s0)
+     460:	ac54001c 	sw	s4,28(v0)
+     464:	8e020060 	lw	v0,96(s0)
+     468:	ac53001c 	sw	s3,28(v0)
+     46c:	8e04005c 	lw	a0,92(s0)
+     470:	8c820008 	lw	v0,8(a0)
+     474:	8c420000 	lw	v0,0(v0)
+     478:	0040f809 	jalr	v0
+     47c:	8c85001c 	lw	a1,28(a0)
+     480:	8e040060 	lw	a0,96(s0)
+     484:	8c820008 	lw	v0,8(a0)
+     488:	8c420000 	lw	v0,0(v0)
+     48c:	0040f809 	jalr	v0
+     490:	8c85001c 	lw	a1,28(a0)
+     494:	12200002 	beqz	s1,4a0 <gether_get_host_addr_u8+0x2a4>
+     498:	41606000 	di
+     49c:	41606020 	ei
+     4a0:	000000c0 	ehb
+     4a4:	8fbf0024 	lw	ra,36(sp)
+     4a8:	8fb40020 	lw	s4,32(sp)
+     4ac:	8fb3001c 	lw	s3,28(sp)
+     4b0:	8fb20018 	lw	s2,24(sp)
+     4b4:	8fb10014 	lw	s1,20(sp)
+     4b8:	8fb00010 	lw	s0,16(sp)
+     4bc:	00001021 	move	v0,zero
+     4c0:	03e00008 	jr	ra
+     4c4:	27bd0028 	addiu	sp,sp,40
+     4c8:	27bdffc8 	addiu	sp,sp,-56
+     4cc:	afb2001c 	sw	s2,28(sp)
+     4d0:	afb10018 	sw	s1,24(sp)
+     4d4:	afbf0034 	sw	ra,52(sp)
+     4d8:	afb70030 	sw	s7,48(sp)
+     4dc:	afb6002c 	sw	s6,44(sp)
+     4e0:	afb50028 	sw	s5,40(sp)
+     4e4:	afb40024 	sw	s4,36(sp)
+     4e8:	afb30020 	sw	s3,32(sp)
+     4ec:	afb00014 	sw	s0,20(sp)
+     4f0:	00809021 	move	s2,a0
+     4f4:	00a08821 	move	s1,a1
+     4f8:	8c970050 	lw	s7,80(a0)
+     4fc:	41636000 	di	v1
+     500:	30630001 	andi	v1,v1,0x1
+     504:	000000c0 	ehb
+     508:	8ca403c0 	lw	a0,960(a1)
+     50c:	10800004 	beqz	a0,520 <gether_get_host_addr_u8+0x324>
+     510:	00000000 	nop
+     514:	8c93005c 	lw	s3,92(a0)
+     518:	0800014a 	j	528 <gether_get_host_addr_u8+0x32c>
+     51c:	94840066 	lhu	a0,102(a0)
+     520:	00002021 	move	a0,zero
+     524:	00009821 	move	s3,zero
+     528:	10600002 	beqz	v1,534 <gether_get_host_addr_u8+0x338>
+     52c:	41606000 	di
+     530:	41606020 	ei
+     534:	000000c0 	ehb
+     538:	16600005 	bnez	s3,550 <gether_get_host_addr_u8+0x354>
+     53c:	00000000 	nop
+     540:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     544:	02402021 	move	a0,s2
+     548:	08000219 	j	864 <gether_get_host_addr_u8+0x668>
+     54c:	00001021 	move	v0,zero
+     550:	30820001 	andi	v0,a0,0x1
+     554:	14400017 	bnez	v0,5b4 <gether_get_host_addr_u8+0x3b8>
+     558:	00000000 	nop
+     55c:	8e4300b0 	lw	v1,176(s2)
+     560:	90650000 	lbu	a1,0(v1)
+     564:	30a20001 	andi	v0,a1,0x1
+     568:	10400012 	beqz	v0,5b4 <gether_get_host_addr_u8+0x3b8>
+     56c:	00000000 	nop
+     570:	90660001 	lbu	a2,1(v1)
+     574:	90620002 	lbu	v0,2(v1)
+     578:	00c21024 	and	v0,a2,v0
+     57c:	00a22824 	and	a1,a1,v0
+     580:	90620003 	lbu	v0,3(v1)
+     584:	00a22824 	and	a1,a1,v0
+     588:	90620004 	lbu	v0,4(v1)
+     58c:	00a22824 	and	a1,a1,v0
+     590:	90620005 	lbu	v0,5(v1)
+     594:	24030008 	li	v1,8
+     598:	00a22824 	and	a1,a1,v0
+     59c:	38a500ff 	xori	a1,a1,0xff
+     5a0:	24020002 	li	v0,2
+     5a4:	0045180b 	movn	v1,v0,a1
+     5a8:	00642024 	and	a0,v1,a0
+     5ac:	1080ffe4 	beqz	a0,540 <gether_get_host_addr_u8+0x344>
+     5b0:	00000000 	nop
+     5b4:	41746000 	di	s4
+     5b8:	32940001 	andi	s4,s4,0x1
+     5bc:	000000c0 	ehb
+     5c0:	8e3003cc 	lw	s0,972(s1)
+     5c4:	263503cc 	addiu	s5,s1,972
+     5c8:	16150007 	bne	s0,s5,5e8 <gether_get_host_addr_u8+0x3ec>
+     5cc:	00000000 	nop
+     5d0:	12800002 	beqz	s4,5dc <gether_get_host_addr_u8+0x3e0>
+     5d4:	41606000 	di
+     5d8:	41606020 	ei
+     5dc:	000000c0 	ehb
+     5e0:	08000219 	j	864 <gether_get_host_addr_u8+0x668>
+     5e4:	24020010 	li	v0,16
+     5e8:	8e030004 	lw	v1,4(s0)
+     5ec:	8e040000 	lw	a0,0(s0)
+     5f0:	3c020010 	lui	v0,0x10
+     5f4:	24420100 	addiu	v0,v0,256
+     5f8:	ac830004 	sw	v1,4(a0)
+     5fc:	ac640000 	sw	a0,0(v1)
+     600:	ae020000 	sw	v0,0(s0)
+     604:	3c020020 	lui	v0,0x20
+     608:	24420200 	addiu	v0,v0,512
+     60c:	ae020004 	sw	v0,4(s0)
+     610:	8e2203cc 	lw	v0,972(s1)
+     614:	14550013 	bne	v0,s5,664 <gether_get_host_addr_u8+0x468>
+     618:	2616ffdc 	addiu	s6,s0,-36
+     61c:	8e2501cc 	lw	a1,460(s1)
+     620:	2404ffff 	li	a0,-1
+     624:	14a0000a 	bnez	a1,650 <gether_get_host_addr_u8+0x454>
+     628:	24a3003c 	addiu	v1,a1,60
+     62c:	3c040000 	lui	a0,0x0
+     630:	24840000 	addiu	a0,a0,0
+     634:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     638:	24050785 	li	a1,1925
+     63c:	3c040000 	lui	a0,0x0
+     640:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     644:	24840000 	addiu	a0,a0,0
+     648:	08000199 	j	664 <gether_get_host_addr_u8+0x468>
+     64c:	00000000 	nop
+     650:	c0620000 	ll	v0,0(v1)
+     654:	7c820004 	ins	v0,a0,0x0,0x1
+     658:	e0620000 	sc	v0,0(v1)
+     65c:	1040fffc 	beqz	v0,650 <gether_get_host_addr_u8+0x454>
+     660:	00000000 	nop
+     664:	12800002 	beqz	s4,670 <gether_get_host_addr_u8+0x474>
+     668:	41606000 	di
+     66c:	41606020 	ei
+     670:	000000c0 	ehb
+     674:	8e2203f4 	lw	v0,1012(s1)
+     678:	10400012 	beqz	v0,6c4 <gether_get_host_addr_u8+0x4c8>
+     67c:	02e01021 	move	v0,s7
+     680:	41746000 	di	s4
+     684:	32940001 	andi	s4,s4,0x1
+     688:	000000c0 	ehb
+     68c:	8e2403c0 	lw	a0,960(s1)
+     690:	10800005 	beqz	a0,6a8 <gether_get_host_addr_u8+0x4ac>
+     694:	00000000 	nop
+     698:	8e2203f4 	lw	v0,1012(s1)
+     69c:	0040f809 	jalr	v0
+     6a0:	02402821 	move	a1,s2
+     6a4:	00409021 	move	s2,v0
+     6a8:	12800002 	beqz	s4,6b4 <gether_get_host_addr_u8+0x4b8>
+     6ac:	41606000 	di
+     6b0:	41606020 	ei
+     6b4:	000000c0 	ehb
+     6b8:	1240004c 	beqz	s2,7ec <gether_get_host_addr_u8+0x5f0>
+     6bc:	00000000 	nop
+     6c0:	8e420050 	lw	v0,80(s2)
+     6c4:	8e4300b0 	lw	v1,176(s2)
+     6c8:	ae12fffc 	sw	s2,-4(s0)
+     6cc:	ae03ffdc 	sw	v1,-36(s0)
+     6d0:	3c030000 	lui	v1,0x0
+     6d4:	24630290 	addiu	v1,v1,656
+     6d8:	ae03fff8 	sw	v1,-8(s0)
+     6dc:	8e2403c0 	lw	a0,960(s1)
+     6e0:	9085006c 	lbu	a1,108(a0)
+     6e4:	10a0000b 	beqz	a1,714 <gether_get_host_addr_u8+0x518>
+     6e8:	8e03fff4 	lw	v1,-12(s0)
+     6ec:	8c840074 	lw	a0,116(a0)
+     6f0:	14440009 	bne	v0,a0,718 <gether_get_host_addr_u8+0x51c>
+     6f4:	24040001 	li	a0,1
+     6f8:	96640014 	lhu	a0,20(s3)
+     6fc:	0044001a 	div	zero,v0,a0
+     700:	00002810 	mfhi	a1
+     704:	14a00004 	bnez	a1,718 <gether_get_host_addr_u8+0x51c>
+     708:	24040001 	li	a0,1
+     70c:	080001c7 	j	71c <gether_get_host_addr_u8+0x520>
+     710:	7c037384 	ins	v1,zero,0xe,0x1
+     714:	24040001 	li	a0,1
+     718:	7c837384 	ins	v1,a0,0xe,0x1
+     71c:	ae03fff4 	sw	v1,-12(s0)
+     720:	8e03fff4 	lw	v1,-12(s0)
+     724:	30634000 	andi	v1,v1,0x4000
+     728:	10600009 	beqz	v1,750 <gether_get_host_addr_u8+0x554>
+     72c:	00000000 	nop
+     730:	92230410 	lbu	v1,1040(s1)
+     734:	14600006 	bnez	v1,750 <gether_get_host_addr_u8+0x554>
+     738:	00000000 	nop
+     73c:	96630014 	lhu	v1,20(s3)
+     740:	0043001a 	div	zero,v0,v1
+     744:	00002010 	mfhi	a0
+     748:	2c830001 	sltiu	v1,a0,1
+     74c:	00431021 	addu	v0,v0,v1
+     750:	ae02ffe0 	sw	v0,-32(s0)
+     754:	8e2203c8 	lw	v0,968(s1)
+     758:	8c430014 	lw	v1,20(v0)
+     75c:	2c630003 	sltiu	v1,v1,3
+     760:	1460000e 	bnez	v1,79c <gether_get_host_addr_u8+0x5a0>
+     764:	24030003 	li	v1,3
+     768:	8c420010 	lw	v0,16(v0)
+     76c:	10430003 	beq	v0,v1,77c <gether_get_host_addr_u8+0x580>
+     770:	24040005 	li	a0,5
+     774:	14440006 	bne	v0,a0,790 <gether_get_host_addr_u8+0x594>
+     778:	00001821 	move	v1,zero
+     77c:	8e2303dc 	lw	v1,988(s1)
+     780:	8e2203ec 	lw	v0,1004(s1)
+     784:	0062001b 	divu	zero,v1,v0
+     788:	00002010 	mfhi	a0
+     78c:	0004182b 	sltu	v1,zero,a0
+     790:	8e02fff4 	lw	v0,-12(s0)
+     794:	7c627bc4 	ins	v0,v1,0xf,0x1
+     798:	ae02fff4 	sw	v0,-12(s0)
+     79c:	8e620008 	lw	v0,8(s3)
+     7a0:	02602021 	move	a0,s3
+     7a4:	02c02821 	move	a1,s6
+     7a8:	8c420010 	lw	v0,16(v0)
+     7ac:	0040f809 	jalr	v0
+     7b0:	24060020 	li	a2,32
+     7b4:	1440000b 	bnez	v0,7e4 <gether_get_host_addr_u8+0x5e8>
+     7b8:	3c020000 	lui	v0,0x0
+     7bc:	8c420000 	lw	v0,0(v0)
+     7c0:	263103dc 	addiu	s1,s1,988
+     7c4:	ae22fe04 	sw	v0,-508(s1)
+     7c8:	c2220000 	ll	v0,0(s1)
+     7cc:	24420001 	addiu	v0,v0,1
+     7d0:	e2220000 	sc	v0,0(s1)
+     7d4:	14400023 	bnez	v0,864 <gether_get_host_addr_u8+0x668>
+     7d8:	00001021 	move	v0,zero
+     7dc:	080001f2 	j	7c8 <gether_get_host_addr_u8+0x5cc>
+     7e0:	00000000 	nop
+     7e4:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     7e8:	02402021 	move	a0,s2
+     7ec:	8e2203c4 	lw	v0,964(s1)
+     7f0:	8c43009c 	lw	v1,156(v0)
+     7f4:	24630001 	addiu	v1,v1,1
+     7f8:	ac43009c 	sw	v1,156(v0)
+     7fc:	41626000 	di	v0
+     800:	30420001 	andi	v0,v0,0x1
+     804:	000000c0 	ehb
+     808:	8e2303cc 	lw	v1,972(s1)
+     80c:	1075000c 	beq	v1,s5,840 <gether_get_host_addr_u8+0x644>
+     810:	00000000 	nop
+     814:	8e2303cc 	lw	v1,972(s1)
+     818:	ac700004 	sw	s0,4(v1)
+     81c:	ae030000 	sw	v1,0(s0)
+     820:	ae150004 	sw	s5,4(s0)
+     824:	ae3003cc 	sw	s0,972(s1)
+     828:	10400002 	beqz	v0,834 <gether_get_host_addr_u8+0x638>
+     82c:	41606000 	di
+     830:	41606020 	ei
+     834:	000000c0 	ehb
+     838:	08000219 	j	864 <gether_get_host_addr_u8+0x668>
+     83c:	00001021 	move	v0,zero
+     840:	8e2301cc 	lw	v1,460(s1)
+     844:	2463003c 	addiu	v1,v1,60
+     848:	c0640000 	ll	a0,0(v1)
+     84c:	7c040004 	ins	a0,zero,0x0,0x1
+     850:	e0640000 	sc	a0,0(v1)
+     854:	1480ffef 	bnez	a0,814 <gether_get_host_addr_u8+0x618>
+     858:	00000000 	nop
+     85c:	08000212 	j	848 <gether_get_host_addr_u8+0x64c>
+     860:	00000000 	nop
+     864:	8fbf0034 	lw	ra,52(sp)
+     868:	8fb70030 	lw	s7,48(sp)
+     86c:	8fb6002c 	lw	s6,44(sp)
+     870:	8fb50028 	lw	s5,40(sp)
+     874:	8fb40024 	lw	s4,36(sp)
+     878:	8fb30020 	lw	s3,32(sp)
+     87c:	8fb2001c 	lw	s2,28(sp)
+     880:	8fb10018 	lw	s1,24(sp)
+     884:	8fb00014 	lw	s0,20(sp)
+     888:	03e00008 	jr	ra
+     88c:	27bd0038 	addiu	sp,sp,56
+
+00000890 <gether_disconnect>:
+     890:	27bdffd8 	addiu	sp,sp,-40
+     894:	afb10014 	sw	s1,20(sp)
+     898:	afbf0024 	sw	ra,36(sp)
+     89c:	afb40020 	sw	s4,32(sp)
+     8a0:	afb3001c 	sw	s3,28(sp)
+     8a4:	afb20018 	sw	s2,24(sp)
+     8a8:	afb00010 	sw	s0,16(sp)
+     8ac:	8c900058 	lw	s0,88(a0)
+     8b0:	1600000c 	bnez	s0,8e4 <gether_disconnect+0x54>
+     8b4:	00808821 	move	s1,a0
+     8b8:	8fbf0024 	lw	ra,36(sp)
+     8bc:	8fb40020 	lw	s4,32(sp)
+     8c0:	8fb3001c 	lw	s3,28(sp)
+     8c4:	8fb20018 	lw	s2,24(sp)
+     8c8:	8fb10014 	lw	s1,20(sp)
+     8cc:	8fb00010 	lw	s0,16(sp)
+     8d0:	3c040000 	lui	a0,0x0
+     8d4:	24840000 	addiu	a0,a0,0
+     8d8:	2405045d 	li	a1,1117
+     8dc:	08000000 	j	0 <gether_set_gadget-0x16c>
+     8e0:	27bd0028 	addiu	sp,sp,40
+     8e4:	8e020004 	lw	v0,4(s0)
+     8e8:	8c4201cc 	lw	v0,460(v0)
+     8ec:	1440000a 	bnez	v0,918 <gether_disconnect+0x88>
+     8f0:	2442003c 	addiu	v0,v0,60
+     8f4:	3c040000 	lui	a0,0x0
+     8f8:	24840000 	addiu	a0,a0,0
+     8fc:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     900:	24050785 	li	a1,1925
+     904:	3c040000 	lui	a0,0x0
+     908:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     90c:	24840000 	addiu	a0,a0,0
+     910:	0800024c 	j	930 <gether_disconnect+0xa0>
+     914:	00000000 	nop
+     918:	2403ffff 	li	v1,-1
+     91c:	c0440000 	ll	a0,0(v0)
+     920:	7c640004 	ins	a0,v1,0x0,0x1
+     924:	e0440000 	sc	a0,0(v0)
+     928:	1080fffc 	beqz	a0,91c <gether_disconnect+0x8c>
+     92c:	00000000 	nop
+     930:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     934:	8e040004 	lw	a0,4(s0)
+     938:	8e24005c 	lw	a0,92(s1)
+     93c:	8c820008 	lw	v0,8(a0)
+     940:	8c420004 	lw	v0,4(v0)
+     944:	0040f809 	jalr	v0
+     948:	00000000 	nop
+     94c:	3c130010 	lui	s3,0x10
+     950:	3c140020 	lui	s4,0x20
+     954:	2612000c 	addiu	s2,s0,12
+     958:	26730100 	addiu	s3,s3,256
+     95c:	26940200 	addiu	s4,s4,512
+     960:	8e05000c 	lw	a1,12(s0)
+     964:	10b2000e 	beq	a1,s2,9a0 <gether_disconnect+0x110>
+     968:	00000000 	nop
+     96c:	8ca20004 	lw	v0,4(a1)
+     970:	8ca30000 	lw	v1,0(a1)
+     974:	ac620004 	sw	v0,4(v1)
+     978:	ac430000 	sw	v1,0(v0)
+     97c:	acb30000 	sw	s3,0(a1)
+     980:	acb40004 	sw	s4,4(a1)
+     984:	8e24005c 	lw	a0,92(s1)
+     988:	8c820008 	lw	v0,8(a0)
+     98c:	8c42000c 	lw	v0,12(v0)
+     990:	0040f809 	jalr	v0
+     994:	24a5ffdc 	addiu	a1,a1,-36
+     998:	08000259 	j	964 <gether_disconnect+0xd4>
+     99c:	8e05000c 	lw	a1,12(s0)
+     9a0:	8e22005c 	lw	v0,92(s1)
+     9a4:	ac400000 	sw	zero,0(v0)
+     9a8:	8e22005c 	lw	v0,92(s1)
+     9ac:	ac40001c 	sw	zero,28(v0)
+     9b0:	8e240060 	lw	a0,96(s1)
+     9b4:	8c820008 	lw	v0,8(a0)
+     9b8:	8c420004 	lw	v0,4(v0)
+     9bc:	0040f809 	jalr	v0
+     9c0:	00000000 	nop
+     9c4:	3c130010 	lui	s3,0x10
+     9c8:	3c140020 	lui	s4,0x20
+     9cc:	26120014 	addiu	s2,s0,20
+     9d0:	26730100 	addiu	s3,s3,256
+     9d4:	26940200 	addiu	s4,s4,512
+     9d8:	8e050014 	lw	a1,20(s0)
+     9dc:	10b2000e 	beq	a1,s2,a18 <gether_disconnect+0x188>
+     9e0:	00000000 	nop
+     9e4:	8ca20004 	lw	v0,4(a1)
+     9e8:	8ca30000 	lw	v1,0(a1)
+     9ec:	ac620004 	sw	v0,4(v1)
+     9f0:	ac430000 	sw	v1,0(v0)
+     9f4:	acb30000 	sw	s3,0(a1)
+     9f8:	acb40004 	sw	s4,4(a1)
+     9fc:	8e240060 	lw	a0,96(s1)
+     a00:	8c820008 	lw	v0,8(a0)
+     a04:	8c42000c 	lw	v0,12(v0)
+     a08:	0040f809 	jalr	v0
+     a0c:	24a5ffdc 	addiu	a1,a1,-36
+     a10:	08000277 	j	9dc <gether_disconnect+0x14c>
+     a14:	8e050014 	lw	a1,20(s0)
+     a18:	8e220060 	lw	v0,96(s1)
+     a1c:	ac400000 	sw	zero,0(v0)
+     a20:	8e220060 	lw	v0,96(s1)
+     a24:	ac40001c 	sw	zero,28(v0)
+     a28:	ae000030 	sw	zero,48(s0)
+     a2c:	ae000038 	sw	zero,56(s0)
+     a30:	ae000034 	sw	zero,52(s0)
+     a34:	ae000000 	sw	zero,0(s0)
+     a38:	8fbf0024 	lw	ra,36(sp)
+     a3c:	8fb40020 	lw	s4,32(sp)
+     a40:	8fb3001c 	lw	s3,28(sp)
+     a44:	8fb20018 	lw	s2,24(sp)
+     a48:	8fb10014 	lw	s1,20(sp)
+     a4c:	8fb00010 	lw	s0,16(sp)
+     a50:	03e00008 	jr	ra
+     a54:	27bd0028 	addiu	sp,sp,40
+
+00000a58 <gether_setup_name_default>:
+     a58:	27bdffe0 	addiu	sp,sp,-32
+     a5c:	24050001 	li	a1,1
+     a60:	24060001 	li	a2,1
+     a64:	afb10014 	sw	s1,20(sp)
+     a68:	00808821 	move	s1,a0
+     a6c:	24040060 	li	a0,96
+     a70:	afb00010 	sw	s0,16(sp)
+     a74:	afbf001c 	sw	ra,28(sp)
+     a78:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     a7c:	afb20018 	sw	s2,24(sp)
+     a80:	00408021 	move	s0,v0
+     a84:	1200003e 	beqz	s0,b80 <gether_setup_name_default+0x128>
+     a88:	2402fff4 	li	v0,-12
+     a8c:	2402ffe0 	li	v0,-32
+     a90:	ae0203fc 	sw	v0,1020(s0)
+     a94:	26020400 	addiu	v0,s0,1024
+     a98:	ae020400 	sw	v0,1024(s0)
+     a9c:	ae020404 	sw	v0,1028(s0)
+     aa0:	3c020000 	lui	v0,0x0
+     aa4:	2442169c 	addiu	v0,v0,5788
+     aa8:	ae020408 	sw	v0,1032(s0)
+     aac:	260203cc 	addiu	v0,s0,972
+     ab0:	ae0203cc 	sw	v0,972(s0)
+     ab4:	ae0203d0 	sw	v0,976(s0)
+     ab8:	260203d4 	addiu	v0,s0,980
+     abc:	ae0203d4 	sw	v0,980(s0)
+     ac0:	ae0203d8 	sw	v0,984(s0)
+     ac4:	260203e0 	addiu	v0,s0,992
+     ac8:	ae0203e0 	sw	v0,992(s0)
+     acc:	ae0203e4 	sw	v0,996(s0)
+     ad0:	3c060000 	lui	a2,0x0
+     ad4:	24020005 	li	v0,5
+     ad8:	02203821 	move	a3,s1
+     adc:	24c60000 	addiu	a2,a2,0
+     ae0:	02002021 	move	a0,s0
+     ae4:	24050010 	li	a1,16
+     ae8:	ae0003e8 	sw	zero,1000(s0)
+     aec:	ae1003c4 	sw	s0,964(s0)
+     af0:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     af4:	ae0203ec 	sw	v0,1004(s0)
+     af8:	26040417 	addiu	a0,s0,1047
+     afc:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     b00:	24050006 	li	a1,6
+     b04:	92020417 	lbu	v0,1047(s0)
+     b08:	2412fffe 	li	s2,-2
+     b0c:	3c110000 	lui	s1,0x0
+     b10:	00521024 	and	v0,v0,s2
+     b14:	34420002 	ori	v0,v0,0x2
+     b18:	3c050000 	lui	a1,0x0
+     b1c:	26240000 	addiu	a0,s1,0
+     b20:	24a50000 	addiu	a1,a1,0
+     b24:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     b28:	a2020417 	sb	v0,1047(s0)
+     b2c:	26040411 	addiu	a0,s0,1041
+     b30:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     b34:	24050006 	li	a1,6
+     b38:	92020411 	lbu	v0,1041(s0)
+     b3c:	3c050000 	lui	a1,0x0
+     b40:	26240000 	addiu	a0,s1,0
+     b44:	00529024 	and	s2,v0,s2
+     b48:	36520002 	ori	s2,s2,0x2
+     b4c:	a2120411 	sb	s2,1041(s0)
+     b50:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     b54:	24a50000 	addiu	a1,a1,0
+     b58:	3c020000 	lui	v0,0x0
+     b5c:	24420000 	addiu	v0,v0,0
+     b60:	ae0200e8 	sw	v0,232(s0)
+     b64:	3c020000 	lui	v0,0x0
+     b68:	244200a0 	addiu	v0,v0,160
+     b6c:	ae0200ec 	sw	v0,236(s0)
+     b70:	3c020000 	lui	v0,0x0
+     b74:	24420000 	addiu	v0,v0,0
+     b78:	ae020268 	sw	v0,616(s0)
+     b7c:	02001021 	move	v0,s0
+     b80:	8fbf001c 	lw	ra,28(sp)
+     b84:	8fb20018 	lw	s2,24(sp)
+     b88:	8fb10014 	lw	s1,20(sp)
+     b8c:	8fb00010 	lw	s0,16(sp)
+     b90:	03e00008 	jr	ra
+     b94:	27bd0020 	addiu	sp,sp,32
+     b98:	27bdffc8 	addiu	sp,sp,-56
+     b9c:	afb2001c 	sw	s2,28(sp)
+     ba0:	afb10018 	sw	s1,24(sp)
+     ba4:	afb00014 	sw	s0,20(sp)
+     ba8:	afbf0034 	sw	ra,52(sp)
+     bac:	afb70030 	sw	s7,48(sp)
+     bb0:	afb6002c 	sw	s6,44(sp)
+     bb4:	afb50028 	sw	s5,40(sp)
+     bb8:	afb40024 	sw	s4,36(sp)
+     bbc:	afb30020 	sw	s3,32(sp)
+     bc0:	00808821 	move	s1,a0
+     bc4:	00a08021 	move	s0,a1
+     bc8:	1480000a 	bnez	a0,bf4 <gether_setup_name_default+0x19c>
+     bcc:	00009021 	move	s2,zero
+     bd0:	02002021 	move	a0,s0
+     bd4:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     bd8:	24050006 	li	a1,6
+     bdc:	92020000 	lbu	v0,0(s0)
+     be0:	304200fe 	andi	v0,v0,0xfe
+     be4:	34420002 	ori	v0,v0,0x2
+     be8:	a2020000 	sb	v0,0(s0)
+     bec:	08000327 	j	c9c <gether_setup_name_default+0x244>
+     bf0:	24020001 	li	v0,1
+     bf4:	2414002e 	li	s4,46
+     bf8:	2415003a 	li	s5,58
+     bfc:	24160006 	li	s6,6
+     c00:	82220000 	lb	v0,0(s1)
+     c04:	10540003 	beq	v0,s4,c14 <gether_setup_name_default+0x1bc>
+     c08:	00000000 	nop
+     c0c:	14550002 	bne	v0,s5,c18 <gether_setup_name_default+0x1c0>
+     c10:	00000000 	nop
+     c14:	26310001 	addiu	s1,s1,1
+     c18:	82240000 	lb	a0,0(s1)
+     c1c:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     c20:	26330002 	addiu	s3,s1,2
+     c24:	82240001 	lb	a0,1(s1)
+     c28:	0040b821 	move	s7,v0
+     c2c:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     c30:	0017b900 	sll	s7,s7,0x4
+     c34:	02e21025 	or	v0,s7,v0
+     c38:	02121821 	addu	v1,s0,s2
+     c3c:	26520001 	addiu	s2,s2,1
+     c40:	12560003 	beq	s2,s6,c50 <gether_setup_name_default+0x1f8>
+     c44:	a0620000 	sb	v0,0(v1)
+     c48:	08000300 	j	c00 <gether_setup_name_default+0x1a8>
+     c4c:	02608821 	move	s1,s3
+     c50:	92030000 	lbu	v1,0(s0)
+     c54:	30640001 	andi	a0,v1,0x1
+     c58:	1480000d 	bnez	a0,c90 <gether_setup_name_default+0x238>
+     c5c:	00001021 	move	v0,zero
+     c60:	92020001 	lbu	v0,1(s0)
+     c64:	92040002 	lbu	a0,2(s0)
+     c68:	00621025 	or	v0,v1,v0
+     c6c:	00441025 	or	v0,v0,a0
+     c70:	92040003 	lbu	a0,3(s0)
+     c74:	00441025 	or	v0,v0,a0
+     c78:	92040004 	lbu	a0,4(s0)
+     c7c:	00441025 	or	v0,v0,a0
+     c80:	92040005 	lbu	a0,5(s0)
+     c84:	00441025 	or	v0,v0,a0
+     c88:	304200ff 	andi	v0,v0,0xff
+     c8c:	0002102b 	sltu	v0,zero,v0
+     c90:	1040ffd0 	beqz	v0,bd4 <gether_setup_name_default+0x17c>
+     c94:	02002021 	move	a0,s0
+     c98:	00001021 	move	v0,zero
+     c9c:	8fbf0034 	lw	ra,52(sp)
+     ca0:	8fb70030 	lw	s7,48(sp)
+     ca4:	8fb6002c 	lw	s6,44(sp)
+     ca8:	8fb50028 	lw	s5,40(sp)
+     cac:	8fb40024 	lw	s4,36(sp)
+     cb0:	8fb30020 	lw	s3,32(sp)
+     cb4:	8fb2001c 	lw	s2,28(sp)
+     cb8:	8fb10018 	lw	s1,24(sp)
+     cbc:	8fb00014 	lw	s0,20(sp)
+     cc0:	03e00008 	jr	ra
+     cc4:	27bd0038 	addiu	sp,sp,56
+
+00000cc8 <gether_setup_name>:
+     cc8:	27bdffd0 	addiu	sp,sp,-48
+     ccc:	afb50028 	sw	s5,40(sp)
+     cd0:	afb30020 	sw	s3,32(sp)
+     cd4:	afb10018 	sw	s1,24(sp)
+     cd8:	00809821 	move	s3,a0
+     cdc:	00a08821 	move	s1,a1
+     ce0:	00c0a821 	move	s5,a2
+     ce4:	24040060 	li	a0,96
+     ce8:	24050001 	li	a1,1
+     cec:	24060001 	li	a2,1
+     cf0:	afb40024 	sw	s4,36(sp)
+     cf4:	afb00014 	sw	s0,20(sp)
+     cf8:	afbf002c 	sw	ra,44(sp)
+     cfc:	afb2001c 	sw	s2,28(sp)
+     d00:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     d04:	00e0a021 	move	s4,a3
+     d08:	1040005a 	beqz	v0,e74 <gether_setup_name+0x1ac>
+     d0c:	00408021 	move	s0,v0
+     d10:	2402ffe0 	li	v0,-32
+     d14:	ae0203fc 	sw	v0,1020(s0)
+     d18:	26020400 	addiu	v0,s0,1024
+     d1c:	ae020400 	sw	v0,1024(s0)
+     d20:	ae020404 	sw	v0,1028(s0)
+     d24:	3c020000 	lui	v0,0x0
+     d28:	2442169c 	addiu	v0,v0,5788
+     d2c:	ae020408 	sw	v0,1032(s0)
+     d30:	260203cc 	addiu	v0,s0,972
+     d34:	ae0203cc 	sw	v0,972(s0)
+     d38:	ae0203d0 	sw	v0,976(s0)
+     d3c:	260203d4 	addiu	v0,s0,980
+     d40:	ae0203d4 	sw	v0,980(s0)
+     d44:	ae0203d8 	sw	v0,984(s0)
+     d48:	260203e0 	addiu	v0,s0,992
+     d4c:	ae0203e0 	sw	v0,992(s0)
+     d50:	ae0203e4 	sw	v0,996(s0)
+     d54:	8fa20040 	lw	v0,64(sp)
+     d58:	8fa70044 	lw	a3,68(sp)
+     d5c:	3c060000 	lui	a2,0x0
+     d60:	02002021 	move	a0,s0
+     d64:	24050010 	li	a1,16
+     d68:	24c60000 	addiu	a2,a2,0
+     d6c:	ae0003e8 	sw	zero,1000(s0)
+     d70:	ae1003c4 	sw	s0,964(s0)
+     d74:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     d78:	ae0203ec 	sw	v0,1004(s0)
+     d7c:	8e05019c 	lw	a1,412(s0)
+     d80:	02202021 	move	a0,s1
+     d84:	0c0002e6 	jal	b98 <gether_setup_name_default+0x140>
+     d88:	26720028 	addiu	s2,s3,40
+     d8c:	10400008 	beqz	v0,db0 <gether_setup_name+0xe8>
+     d90:	26110411 	addiu	s1,s0,1041
+     d94:	3c050000 	lui	a1,0x0
+     d98:	3c060000 	lui	a2,0x0
+     d9c:	02402021 	move	a0,s2
+     da0:	24a50000 	addiu	a1,a1,0
+     da4:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     da8:	24c60000 	addiu	a2,a2,0
+     dac:	26110411 	addiu	s1,s0,1041
+     db0:	02a02021 	move	a0,s5
+     db4:	0c0002e6 	jal	b98 <gether_setup_name_default+0x140>
+     db8:	02202821 	move	a1,s1
+     dbc:	10400006 	beqz	v0,dd8 <gether_setup_name+0x110>
+     dc0:	3c050000 	lui	a1,0x0
+     dc4:	3c060000 	lui	a2,0x0
+     dc8:	02402021 	move	a0,s2
+     dcc:	24a50000 	addiu	a1,a1,0
+     dd0:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     dd4:	24c60000 	addiu	a2,a2,0
+     dd8:	12800004 	beqz	s4,dec <gether_setup_name+0x124>
+     ddc:	02802021 	move	a0,s4
+     de0:	02202821 	move	a1,s1
+     de4:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     de8:	24060006 	li	a2,6
+     dec:	3c020000 	lui	v0,0x0
+     df0:	24420000 	addiu	v0,v0,0
+     df4:	ae0200e8 	sw	v0,232(s0)
+     df8:	3c020000 	lui	v0,0x0
+     dfc:	244200a0 	addiu	v0,v0,160
+     e00:	ae0200ec 	sw	v0,236(s0)
+     e04:	3c020000 	lui	v0,0x0
+     e08:	24420000 	addiu	v0,v0,0
+     e0c:	ae120238 	sw	s2,568(s0)
+     e10:	ae1303c8 	sw	s3,968(s0)
+     e14:	ae020268 	sw	v0,616(s0)
+     e18:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     e1c:	02002021 	move	a0,s0
+     e20:	04410005 	bgez	v0,e38 <gether_setup_name+0x170>
+     e24:	00409021 	move	s2,v0
+     e28:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     e2c:	02002021 	move	a0,s0
+     e30:	0800039e 	j	e78 <gether_setup_name+0x1b0>
+     e34:	02401021 	move	v0,s2
+     e38:	8e0503c4 	lw	a1,964(s0)
+     e3c:	8e06019c 	lw	a2,412(s0)
+     e40:	3c040000 	lui	a0,0x0
+     e44:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     e48:	24840000 	addiu	a0,a0,0
+     e4c:	8e0503c4 	lw	a1,964(s0)
+     e50:	3c040000 	lui	a0,0x0
+     e54:	24840000 	addiu	a0,a0,0
+     e58:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     e5c:	02203021 	move	a2,s1
+     e60:	02002021 	move	a0,s0
+     e64:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     e68:	261203c0 	addiu	s2,s0,960
+     e6c:	0800039e 	j	e78 <gether_setup_name+0x1b0>
+     e70:	02401021 	move	v0,s2
+     e74:	2402fff4 	li	v0,-12
+     e78:	8fbf002c 	lw	ra,44(sp)
+     e7c:	8fb50028 	lw	s5,40(sp)
+     e80:	8fb40024 	lw	s4,36(sp)
+     e84:	8fb30020 	lw	s3,32(sp)
+     e88:	8fb2001c 	lw	s2,28(sp)
+     e8c:	8fb10018 	lw	s1,24(sp)
+     e90:	8fb00014 	lw	s0,20(sp)
+     e94:	03e00008 	jr	ra
+     e98:	27bd0030 	addiu	sp,sp,48
+
+00000e9c <gether_set_dev_addr>:
+     e9c:	27bdffd8 	addiu	sp,sp,-40
+     ea0:	afb10020 	sw	s1,32(sp)
+     ea4:	00808821 	move	s1,a0
+     ea8:	00a02021 	move	a0,a1
+     eac:	afb0001c 	sw	s0,28(sp)
+     eb0:	afbf0024 	sw	ra,36(sp)
+     eb4:	0c0002e6 	jal	b98 <gether_setup_name_default+0x140>
+     eb8:	27a50010 	addiu	a1,sp,16
+     ebc:	14400007 	bnez	v0,edc <gether_set_dev_addr+0x40>
+     ec0:	00408021 	move	s0,v0
+     ec4:	26240417 	addiu	a0,s1,1047
+     ec8:	27a50010 	addiu	a1,sp,16
+     ecc:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     ed0:	24060006 	li	a2,6
+     ed4:	080003b9 	j	ee4 <gether_set_dev_addr+0x48>
+     ed8:	8fbf0024 	lw	ra,36(sp)
+     edc:	2410ffea 	li	s0,-22
+     ee0:	8fbf0024 	lw	ra,36(sp)
+     ee4:	02001021 	move	v0,s0
+     ee8:	8fb10020 	lw	s1,32(sp)
+     eec:	8fb0001c 	lw	s0,28(sp)
+     ef0:	03e00008 	jr	ra
+     ef4:	27bd0028 	addiu	sp,sp,40
+
+00000ef8 <gether_set_host_addr>:
+     ef8:	27bdffd8 	addiu	sp,sp,-40
+     efc:	afb10020 	sw	s1,32(sp)
+     f00:	00808821 	move	s1,a0
+     f04:	00a02021 	move	a0,a1
+     f08:	afb0001c 	sw	s0,28(sp)
+     f0c:	afbf0024 	sw	ra,36(sp)
+     f10:	0c0002e6 	jal	b98 <gether_setup_name_default+0x140>
+     f14:	27a50010 	addiu	a1,sp,16
+     f18:	14400007 	bnez	v0,f38 <gether_set_host_addr+0x40>
+     f1c:	00408021 	move	s0,v0
+     f20:	26240411 	addiu	a0,s1,1041
+     f24:	27a50010 	addiu	a1,sp,16
+     f28:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     f2c:	24060006 	li	a2,6
+     f30:	080003d0 	j	f40 <gether_set_host_addr+0x48>
+     f34:	8fbf0024 	lw	ra,36(sp)
+     f38:	2410ffea 	li	s0,-22
+     f3c:	8fbf0024 	lw	ra,36(sp)
+     f40:	02001021 	move	v0,s0
+     f44:	8fb10020 	lw	s1,32(sp)
+     f48:	8fb0001c 	lw	s0,28(sp)
+     f4c:	03e00008 	jr	ra
+     f50:	27bd0028 	addiu	sp,sp,40
+
+00000f54 <gether_get_host_addr_cdc>:
+     f54:	27bdffe8 	addiu	sp,sp,-24
+     f58:	28c2000d 	slti	v0,a2,13
+     f5c:	afb00010 	sw	s0,16(sp)
+     f60:	afbf0014 	sw	ra,20(sp)
+     f64:	00a08021 	move	s0,a1
+     f68:	1440000c 	bnez	v0,f9c <gether_get_host_addr_cdc+0x48>
+     f6c:	00c02821 	move	a1,a2
+     f70:	00803821 	move	a3,a0
+     f74:	3c060000 	lui	a2,0x0
+     f78:	02002021 	move	a0,s0
+     f7c:	24c60000 	addiu	a2,a2,0
+     f80:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     f84:	24e70411 	addiu	a3,a3,1041
+     f88:	8fbf0014 	lw	ra,20(sp)
+     f8c:	02002021 	move	a0,s0
+     f90:	8fb00010 	lw	s0,16(sp)
+     f94:	08000000 	j	0 <gether_set_gadget-0x16c>
+     f98:	27bd0018 	addiu	sp,sp,24
+     f9c:	8fbf0014 	lw	ra,20(sp)
+     fa0:	8fb00010 	lw	s0,16(sp)
+     fa4:	2402ffea 	li	v0,-22
+     fa8:	03e00008 	jr	ra
+     fac:	27bd0018 	addiu	sp,sp,24
+
+00000fb0 <gether_get_ifname>:
+     fb0:	27bdffd8 	addiu	sp,sp,-40
+     fb4:	afb10020 	sw	s1,32(sp)
+     fb8:	00808821 	move	s1,a0
+     fbc:	afb0001c 	sw	s0,28(sp)
+     fc0:	afa60010 	sw	a2,16(sp)
+     fc4:	afbf0024 	sw	ra,36(sp)
+     fc8:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     fcc:	00a08021 	move	s0,a1
+     fd0:	92230220 	lbu	v1,544(s1)
+     fd4:	24020001 	li	v0,1
+     fd8:	8fa60010 	lw	a2,16(sp)
+     fdc:	10620003 	beq	v1,v0,fec <gether_get_ifname+0x3c>
+     fe0:	02202821 	move	a1,s1
+     fe4:	3c050000 	lui	a1,0x0
+     fe8:	24a50000 	addiu	a1,a1,0
+     fec:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     ff0:	02002021 	move	a0,s0
+     ff4:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+     ff8:	00000000 	nop
+     ffc:	8fbf0024 	lw	ra,36(sp)
+    1000:	8fb10020 	lw	s1,32(sp)
+    1004:	02002021 	move	a0,s0
+    1008:	8fb0001c 	lw	s0,28(sp)
+    100c:	08000000 	j	0 <gether_set_gadget-0x16c>
+    1010:	27bd0028 	addiu	sp,sp,40
+
+00001014 <gether_cleanup>:
+    1014:	27bdffe8 	addiu	sp,sp,-24
+    1018:	afb00010 	sw	s0,16(sp)
+    101c:	afbf0014 	sw	ra,20(sp)
+    1020:	1080000a 	beqz	a0,104c <gether_cleanup+0x38>
+    1024:	00808021 	move	s0,a0
+    1028:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    102c:	8c840004 	lw	a0,4(a0)
+    1030:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    1034:	2604003c 	addiu	a0,s0,60
+    1038:	8fbf0014 	lw	ra,20(sp)
+    103c:	8e040004 	lw	a0,4(s0)
+    1040:	8fb00010 	lw	s0,16(sp)
+    1044:	08000000 	j	0 <gether_set_gadget-0x16c>
+    1048:	27bd0018 	addiu	sp,sp,24
+    104c:	8fbf0014 	lw	ra,20(sp)
+    1050:	8fb00010 	lw	s0,16(sp)
+    1054:	03e00008 	jr	ra
+    1058:	27bd0018 	addiu	sp,sp,24
+
+0000105c <gether_register_netdev>:
+    105c:	27bdffd0 	addiu	sp,sp,-48
+    1060:	afb00020 	sw	s0,32(sp)
+    1064:	afbf002c 	sw	ra,44(sp)
+    1068:	afb20028 	sw	s2,40(sp)
+    106c:	afb10024 	sw	s1,36(sp)
+    1070:	8c820238 	lw	v0,568(a0)
+    1074:	10400028 	beqz	v0,1118 <gether_register_netdev+0xbc>
+    1078:	00808021 	move	s0,a0
+    107c:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    1080:	00000000 	nop
+    1084:	04400026 	bltz	v0,1120 <gether_register_netdev+0xc4>
+    1088:	8fbf002c 	lw	ra,44(sp)
+    108c:	8e0503c4 	lw	a1,964(s0)
+    1090:	3c040000 	lui	a0,0x0
+    1094:	26060411 	addiu	a2,s0,1041
+    1098:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    109c:	24840000 	addiu	a0,a0,0
+    10a0:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    10a4:	02002021 	move	a0,s0
+    10a8:	96020110 	lhu	v0,272(s0)
+    10ac:	26120417 	addiu	s2,s0,1047
+    10b0:	27a40012 	addiu	a0,sp,18
+    10b4:	02402821 	move	a1,s2
+    10b8:	24060006 	li	a2,6
+    10bc:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    10c0:	a7a20010 	sh	v0,16(sp)
+    10c4:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    10c8:	00000000 	nop
+    10cc:	02002021 	move	a0,s0
+    10d0:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    10d4:	27a50010 	addiu	a1,sp,16
+    10d8:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    10dc:	00408821 	move	s1,v0
+    10e0:	12200007 	beqz	s1,1100 <gether_register_netdev+0xa4>
+    10e4:	3c040000 	lui	a0,0x0
+    10e8:	3c040000 	lui	a0,0x0
+    10ec:	24840000 	addiu	a0,a0,0
+    10f0:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    10f4:	02202821 	move	a1,s1
+    10f8:	08000447 	j	111c <gether_register_netdev+0xc0>
+    10fc:	02201021 	move	v0,s1
+    1100:	8e0503c4 	lw	a1,964(s0)
+    1104:	24840000 	addiu	a0,a0,0
+    1108:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    110c:	02403021 	move	a2,s2
+    1110:	08000447 	j	111c <gether_register_netdev+0xc0>
+    1114:	02201021 	move	v0,s1
+    1118:	2402ffea 	li	v0,-22
+    111c:	8fbf002c 	lw	ra,44(sp)
+    1120:	8fb20028 	lw	s2,40(sp)
+    1124:	8fb10024 	lw	s1,36(sp)
+    1128:	8fb00020 	lw	s0,32(sp)
+    112c:	03e00008 	jr	ra
+    1130:	27bd0030 	addiu	sp,sp,48
+    1134:	27bdffe8 	addiu	sp,sp,-24
+    1138:	afb00010 	sw	s0,16(sp)
+    113c:	afbf0014 	sw	ra,20(sp)
+    1140:	00808021 	move	s0,a0
+    1144:	24030001 	li	v1,1
+    1148:	2482004c 	addiu	v0,a0,76
+    114c:	c0440000 	ll	a0,0(v0)
+    1150:	00832825 	or	a1,a0,v1
+    1154:	e0450000 	sc	a1,0(v0)
+    1158:	10a0fffc 	beqz	a1,114c <gether_register_netdev+0xf0>
+    115c:	00000000 	nop
+    1160:	30820001 	andi	v0,a0,0x1
+    1164:	1440000f 	bnez	v0,11a4 <gether_register_netdev+0x148>
+    1168:	8fbf0014 	lw	ra,20(sp)
+    116c:	3c020000 	lui	v0,0x0
+    1170:	8c450000 	lw	a1,0(v0)
+    1174:	24040001 	li	a0,1
+    1178:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    117c:	2606003c 	addiu	a2,s0,60
+    1180:	14400008 	bnez	v0,11a4 <gether_register_netdev+0x148>
+    1184:	8fbf0014 	lw	ra,20(sp)
+    1188:	8e050004 	lw	a1,4(s0)
+    118c:	8fb00010 	lw	s0,16(sp)
+    1190:	3c040000 	lui	a0,0x0
+    1194:	24840000 	addiu	a0,a0,0
+    1198:	00003021 	move	a2,zero
+    119c:	08000000 	j	0 <gether_set_gadget-0x16c>
+    11a0:	27bd0018 	addiu	sp,sp,24
+    11a4:	8fb00010 	lw	s0,16(sp)
+    11a8:	03e00008 	jr	ra
+    11ac:	27bd0018 	addiu	sp,sp,24
+    11b0:	27bdffd0 	addiu	sp,sp,-48
+    11b4:	afb50028 	sw	s5,40(sp)
+    11b8:	afb2001c 	sw	s2,28(sp)
+    11bc:	afb00014 	sw	s0,20(sp)
+    11c0:	afbf002c 	sw	ra,44(sp)
+    11c4:	afb40024 	sw	s4,36(sp)
+    11c8:	afb30020 	sw	s3,32(sp)
+    11cc:	afb10018 	sw	s1,24(sp)
+    11d0:	00809021 	move	s2,a0
+    11d4:	00a08021 	move	s0,a1
+    11d8:	00c0a821 	move	s5,a2
+    11dc:	41626000 	di	v0
+    11e0:	30420001 	andi	v0,v0,0x1
+    11e4:	000000c0 	ehb
+    11e8:	8c830000 	lw	v1,0(a0)
+    11ec:	10600003 	beqz	v1,11fc <gether_register_netdev+0x1a0>
+    11f0:	00000000 	nop
+    11f4:	08000480 	j	1200 <gether_register_netdev+0x1a4>
+    11f8:	8c730060 	lw	s3,96(v1)
+    11fc:	00009821 	move	s3,zero
+    1200:	10400002 	beqz	v0,120c <gether_register_netdev+0x1b0>
+    1204:	41606000 	di
+    1208:	41606020 	ei
+    120c:	000000c0 	ehb
+    1210:	12600048 	beqz	s3,1334 <gether_register_netdev+0x2d8>
+    1214:	2402ff7a 	li	v0,-134
+    1218:	8e420000 	lw	v0,0(s2)
+    121c:	8e430004 	lw	v1,4(s2)
+    1220:	96640014 	lhu	a0,20(s3)
+    1224:	8c74010c 	lw	s4,268(v1)
+    1228:	8c430068 	lw	v1,104(v0)
+    122c:	02831821 	addu	v1,s4,v1
+    1230:	24630021 	addiu	v1,v1,33
+    1234:	00641821 	addu	v1,v1,a0
+    1238:	0064001b 	divu	zero,v1,a0
+    123c:	0000a010 	mfhi	s4
+    1240:	0074a023 	subu	s4,v1,s4
+    1244:	9043006c 	lbu	v1,108(v0)
+    1248:	10600005 	beqz	v1,1260 <gether_register_netdev+0x204>
+    124c:	26840002 	addiu	a0,s4,2
+    1250:	8c420070 	lw	v0,112(v0)
+    1254:	0282182b 	sltu	v1,s4,v0
+    1258:	0043a00b 	movn	s4,v0,v1
+    125c:	26840002 	addiu	a0,s4,2
+    1260:	02a02821 	move	a1,s5
+    1264:	00003021 	move	a2,zero
+    1268:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    126c:	2407ffff 	li	a3,-1
+    1270:	14400007 	bnez	v0,1290 <gether_register_netdev+0x234>
+    1274:	00408821 	move	s1,v0
+    1278:	0c00044d 	jal	1134 <gether_register_netdev+0xd8>
+    127c:	02402021 	move	a0,s2
+    1280:	1620001b 	bnez	s1,12f0 <gether_register_netdev+0x294>
+    1284:	2413fff4 	li	s3,-12
+    1288:	080004be 	j	12f8 <gether_register_netdev+0x29c>
+    128c:	00000000 	nop
+    1290:	8c4200b0 	lw	v0,176(v0)
+    1294:	8e2300a4 	lw	v1,164(s1)
+    1298:	02602021 	move	a0,s3
+    129c:	24420002 	addiu	v0,v0,2
+    12a0:	24630002 	addiu	v1,v1,2
+    12a4:	ae2200b0 	sw	v0,176(s1)
+    12a8:	ae2300a4 	sw	v1,164(s1)
+    12ac:	ae020000 	sw	v0,0(s0)
+    12b0:	3c020000 	lui	v0,0x0
+    12b4:	244216e4 	addiu	v0,v0,5860
+    12b8:	ae140004 	sw	s4,4(s0)
+    12bc:	ae02001c 	sw	v0,28(s0)
+    12c0:	ae110020 	sw	s1,32(s0)
+    12c4:	8e620008 	lw	v0,8(s3)
+    12c8:	02002821 	move	a1,s0
+    12cc:	8c420010 	lw	v0,16(v0)
+    12d0:	0040f809 	jalr	v0
+    12d4:	02a03021 	move	a2,s5
+    12d8:	00409821 	move	s3,v0
+    12dc:	2402fff4 	li	v0,-12
+    12e0:	1262ffe5 	beq	s3,v0,1278 <gether_register_netdev+0x21c>
+    12e4:	00000000 	nop
+    12e8:	12600012 	beqz	s3,1334 <gether_register_netdev+0x2d8>
+    12ec:	00001021 	move	v0,zero
+    12f0:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    12f4:	02202021 	move	a0,s1
+    12f8:	41626000 	di	v0
+    12fc:	30420001 	andi	v0,v0,0x1
+    1300:	000000c0 	ehb
+    1304:	8e440014 	lw	a0,20(s2)
+    1308:	26030024 	addiu	v1,s0,36
+    130c:	ac830004 	sw	v1,4(a0)
+    1310:	ae040024 	sw	a0,36(s0)
+    1314:	26440014 	addiu	a0,s2,20
+    1318:	ae040028 	sw	a0,40(s0)
+    131c:	ae430014 	sw	v1,20(s2)
+    1320:	10400002 	beqz	v0,132c <gether_register_netdev+0x2d0>
+    1324:	41606000 	di
+    1328:	41606020 	ei
+    132c:	000000c0 	ehb
+    1330:	02601021 	move	v0,s3
+    1334:	8fbf002c 	lw	ra,44(sp)
+    1338:	8fb50028 	lw	s5,40(sp)
+    133c:	8fb40024 	lw	s4,36(sp)
+    1340:	8fb30020 	lw	s3,32(sp)
+    1344:	8fb2001c 	lw	s2,28(sp)
+    1348:	8fb10018 	lw	s1,24(sp)
+    134c:	8fb00014 	lw	s0,20(sp)
+    1350:	03e00008 	jr	ra
+    1354:	27bd0030 	addiu	sp,sp,48
+    1358:	27bdffe0 	addiu	sp,sp,-32
+    135c:	afb20018 	sw	s2,24(sp)
+    1360:	afb00010 	sw	s0,16(sp)
+    1364:	afbf001c 	sw	ra,28(sp)
+    1368:	afb10014 	sw	s1,20(sp)
+    136c:	00808021 	move	s0,a0
+    1370:	00a09021 	move	s2,a1
+    1374:	41636000 	di	v1
+    1378:	30630001 	andi	v1,v1,0x1
+    137c:	000000c0 	ehb
+    1380:	24910014 	addiu	s1,a0,20
+    1384:	8e020014 	lw	v0,20(s0)
+    1388:	1051001b 	beq	v0,s1,13f8 <gether_register_netdev+0x39c>
+    138c:	2445ffdc 	addiu	a1,v0,-36
+    1390:	8c470004 	lw	a3,4(v0)
+    1394:	8c480000 	lw	t0,0(v0)
+    1398:	ad070004 	sw	a3,4(t0)
+    139c:	ace80000 	sw	t0,0(a3)
+    13a0:	ac420000 	sw	v0,0(v0)
+    13a4:	ac420004 	sw	v0,4(v0)
+    13a8:	10600002 	beqz	v1,13b4 <gether_register_netdev+0x358>
+    13ac:	41606000 	di
+    13b0:	41606020 	ei
+    13b4:	000000c0 	ehb
+    13b8:	02002021 	move	a0,s0
+    13bc:	0c00046c 	jal	11b0 <gether_register_netdev+0x154>
+    13c0:	02403021 	move	a2,s2
+    13c4:	04410007 	bgez	v0,13e4 <gether_register_netdev+0x388>
+    13c8:	8fbf001c 	lw	ra,28(sp)
+    13cc:	8fb20018 	lw	s2,24(sp)
+    13d0:	8fb10014 	lw	s1,20(sp)
+    13d4:	02002021 	move	a0,s0
+    13d8:	8fb00010 	lw	s0,16(sp)
+    13dc:	0800044d 	j	1134 <gether_register_netdev+0xd8>
+    13e0:	27bd0020 	addiu	sp,sp,32
+    13e4:	41636000 	di	v1
+    13e8:	30630001 	andi	v1,v1,0x1
+    13ec:	000000c0 	ehb
+    13f0:	080004e2 	j	1388 <gether_register_netdev+0x32c>
+    13f4:	8e020014 	lw	v0,20(s0)
+    13f8:	10600002 	beqz	v1,1404 <gether_register_netdev+0x3a8>
+    13fc:	41606000 	di
+    1400:	41606020 	ei
+    1404:	000000c0 	ehb
+    1408:	8fbf001c 	lw	ra,28(sp)
+    140c:	8fb20018 	lw	s2,24(sp)
+    1410:	8fb10014 	lw	s1,20(sp)
+    1414:	8fb00010 	lw	s0,16(sp)
+    1418:	03e00008 	jr	ra
+    141c:	27bd0020 	addiu	sp,sp,32
+    1420:	27bdffe8 	addiu	sp,sp,-24
+    1424:	afb00010 	sw	s0,16(sp)
+    1428:	afbf0014 	sw	ra,20(sp)
+    142c:	0c0004d6 	jal	1358 <gether_register_netdev+0x2fc>
+    1430:	00808021 	move	s0,a0
+    1434:	8e020004 	lw	v0,4(s0)
+    1438:	ae00001c 	sw	zero,28(s0)
+    143c:	8c4301cc 	lw	v1,460(v0)
+    1440:	2462003c 	addiu	v0,v1,60
+    1444:	c0450000 	ll	a1,0(v0)
+    1448:	7ca40000 	ext	a0,a1,0x0,0x1
+    144c:	7c050004 	ins	a1,zero,0x0,0x1
+    1450:	e0450000 	sc	a1,0(v0)
+    1454:	10a0fffb 	beqz	a1,1444 <gether_register_netdev+0x3e8>
+    1458:	00000000 	nop
+    145c:	10800005 	beqz	a0,1474 <gether_register_netdev+0x418>
+    1460:	8fbf0014 	lw	ra,20(sp)
+    1464:	8fb00010 	lw	s0,16(sp)
+    1468:	8c640004 	lw	a0,4(v1)
+    146c:	08000000 	j	0 <gether_set_gadget-0x16c>
+    1470:	27bd0018 	addiu	sp,sp,24
+    1474:	8fb00010 	lw	s0,16(sp)
+    1478:	03e00008 	jr	ra
+    147c:	27bd0018 	addiu	sp,sp,24
+    1480:	27bdffe8 	addiu	sp,sp,-24
+    1484:	afb00010 	sw	s0,16(sp)
+    1488:	afbf0014 	sw	ra,20(sp)
+    148c:	8c8203c4 	lw	v0,964(a0)
+    1490:	00808021 	move	s0,a0
+    1494:	8c42002c 	lw	v0,44(v0)
+    1498:	7c420080 	ext	v0,v0,0x2,0x1
+    149c:	14400003 	bnez	v0,14ac <gether_register_netdev+0x450>
+    14a0:	248403c0 	addiu	a0,a0,960
+    14a4:	0c000508 	jal	1420 <gether_register_netdev+0x3c4>
+    14a8:	240500d0 	li	a1,208
+    14ac:	41606000 	di
+    14b0:	000000c0 	ehb
+    14b4:	8e0403c0 	lw	a0,960(s0)
+    14b8:	10800006 	beqz	a0,14d4 <gether_register_netdev+0x478>
+    14bc:	00000000 	nop
+    14c0:	8c820080 	lw	v0,128(a0)
+    14c4:	10400003 	beqz	v0,14d4 <gether_register_netdev+0x478>
+    14c8:	00000000 	nop
+    14cc:	0040f809 	jalr	v0
+    14d0:	00000000 	nop
+    14d4:	41606020 	ei
+    14d8:	000000c0 	ehb
+    14dc:	8fbf0014 	lw	ra,20(sp)
+    14e0:	8fb00010 	lw	s0,16(sp)
+    14e4:	00001021 	move	v0,zero
+    14e8:	03e00008 	jr	ra
+    14ec:	27bd0018 	addiu	sp,sp,24
+
+000014f0 <gether_connect>:
+    14f0:	27bdffd8 	addiu	sp,sp,-40
+    14f4:	afb00014 	sw	s0,20(sp)
+    14f8:	afbf0024 	sw	ra,36(sp)
+    14fc:	afb30020 	sw	s3,32(sp)
+    1500:	afb2001c 	sw	s2,28(sp)
+    1504:	afb10018 	sw	s1,24(sp)
+    1508:	8c910058 	lw	s1,88(a0)
+    150c:	1220005b 	beqz	s1,167c <gether_connect+0x18c>
+    1510:	00808021 	move	s0,a0
+    1514:	8c82005c 	lw	v0,92(a0)
+    1518:	ac510000 	sw	s1,0(v0)
+    151c:	8c84005c 	lw	a0,92(a0)
+    1520:	8c820008 	lw	v0,8(a0)
+    1524:	8c420000 	lw	v0,0(v0)
+    1528:	0040f809 	jalr	v0
+    152c:	8c85001c 	lw	a1,28(a0)
+    1530:	1440004e 	bnez	v0,166c <gether_connect+0x17c>
+    1534:	00409021 	move	s2,v0
+    1538:	8e020060 	lw	v0,96(s0)
+    153c:	ac510000 	sw	s1,0(v0)
+    1540:	8e040060 	lw	a0,96(s0)
+    1544:	8c820008 	lw	v0,8(a0)
+    1548:	8c420000 	lw	v0,0(v0)
+    154c:	0040f809 	jalr	v0
+    1550:	8c85001c 	lw	a1,28(a0)
+    1554:	14400040 	bnez	v0,1658 <gether_connect+0x168>
+    1558:	00409021 	move	s2,v0
+    155c:	8e220008 	lw	v0,8(s1)
+    1560:	8e23002c 	lw	v1,44(s1)
+    1564:	8c440014 	lw	a0,20(v0)
+    1568:	2c840003 	sltiu	a0,a0,3
+    156c:	14800008 	bnez	a0,1590 <gether_connect+0xa0>
+    1570:	24130002 	li	s3,2
+    1574:	8c420010 	lw	v0,16(v0)
+    1578:	24040003 	li	a0,3
+    157c:	10440003 	beq	v0,a0,158c <gether_connect+0x9c>
+    1580:	24040005 	li	a0,5
+    1584:	14440002 	bne	v0,a0,1590 <gether_connect+0xa0>
+    1588:	00000000 	nop
+    158c:	00039840 	sll	s3,v1,0x1
+    1590:	8e05005c 	lw	a1,92(s0)
+    1594:	2624000c 	addiu	a0,s1,12
+    1598:	0c000014 	jal	50 <gether_set_gadget-0x11c>
+    159c:	02603021 	move	a2,s3
+    15a0:	04400006 	bltz	v0,15bc <gether_connect+0xcc>
+    15a4:	00409021 	move	s2,v0
+    15a8:	8e050060 	lw	a1,96(s0)
+    15ac:	26240014 	addiu	a0,s1,20
+    15b0:	0c000014 	jal	50 <gether_set_gadget-0x11c>
+    15b4:	02603021 	move	a2,s3
+    15b8:	00409021 	move	s2,v0
+    15bc:	16400021 	bnez	s2,1644 <gether_connect+0x154>
+    15c0:	00000000 	nop
+    15c4:	92020064 	lbu	v0,100(s0)
+    15c8:	a2220050 	sb	v0,80(s1)
+    15cc:	8e020068 	lw	v0,104(s0)
+    15d0:	ae220030 	sw	v0,48(s1)
+    15d4:	8e02007c 	lw	v0,124(s0)
+    15d8:	ae220038 	sw	v0,56(s1)
+    15dc:	8e020078 	lw	v0,120(s0)
+    15e0:	ae220034 	sw	v0,52(s1)
+    15e4:	8e220004 	lw	v0,4(s1)
+    15e8:	ae300000 	sw	s0,0(s1)
+    15ec:	8c42002c 	lw	v0,44(v0)
+    15f0:	30420001 	andi	v0,v0,0x1
+    15f4:	10400003 	beqz	v0,1604 <gether_connect+0x114>
+    15f8:	00000000 	nop
+    15fc:	08000582 	j	1608 <gether_connect+0x118>
+    1600:	8e020080 	lw	v0,128(s0)
+    1604:	8e020084 	lw	v0,132(s0)
+    1608:	10400003 	beqz	v0,1618 <gether_connect+0x128>
+    160c:	00000000 	nop
+    1610:	0040f809 	jalr	v0
+    1614:	02002021 	move	a0,s0
+    1618:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    161c:	8e240004 	lw	a0,4(s1)
+    1620:	8e220004 	lw	v0,4(s1)
+    1624:	8c42002c 	lw	v0,44(v0)
+    1628:	30420001 	andi	v0,v0,0x1
+    162c:	10400011 	beqz	v0,1674 <gether_connect+0x184>
+    1630:	02202021 	move	a0,s1
+    1634:	0c000508 	jal	1420 <gether_register_netdev+0x3c4>
+    1638:	24050020 	li	a1,32
+    163c:	080005a0 	j	1680 <gether_connect+0x190>
+    1640:	8e220004 	lw	v0,4(s1)
+    1644:	8e040060 	lw	a0,96(s0)
+    1648:	8c820008 	lw	v0,8(a0)
+    164c:	8c420004 	lw	v0,4(v0)
+    1650:	0040f809 	jalr	v0
+    1654:	00000000 	nop
+    1658:	8e04005c 	lw	a0,92(s0)
+    165c:	8c820008 	lw	v0,8(a0)
+    1660:	8c420004 	lw	v0,4(v0)
+    1664:	0040f809 	jalr	v0
+    1668:	00000000 	nop
+    166c:	06400004 	bltz	s2,1680 <gether_connect+0x190>
+    1670:	02401021 	move	v0,s2
+    1674:	080005a0 	j	1680 <gether_connect+0x190>
+    1678:	8e220004 	lw	v0,4(s1)
+    167c:	2402ffea 	li	v0,-22
+    1680:	8fbf0024 	lw	ra,36(sp)
+    1684:	8fb30020 	lw	s3,32(sp)
+    1688:	8fb2001c 	lw	s2,28(sp)
+    168c:	8fb10018 	lw	s1,24(sp)
+    1690:	8fb00014 	lw	s0,20(sp)
+    1694:	03e00008 	jr	ra
+    1698:	27bd0028 	addiu	sp,sp,40
+    169c:	24820010 	addiu	v0,a0,16
+    16a0:	c0450000 	ll	a1,0(v0)
+    16a4:	7ca30000 	ext	v1,a1,0x0,0x1
+    16a8:	7c050004 	ins	a1,zero,0x0,0x1
+    16ac:	e0450000 	sc	a1,0(v0)
+    16b0:	10a0fffb 	beqz	a1,16a0 <gether_connect+0x1b0>
+    16b4:	00000000 	nop
+    16b8:	10600008 	beqz	v1,16dc <gether_connect+0x1ec>
+    16bc:	00000000 	nop
+    16c0:	8c82ffc8 	lw	v0,-56(a0)
+    16c4:	8c42002c 	lw	v0,44(v0)
+    16c8:	30420001 	andi	v0,v0,0x1
+    16cc:	10400003 	beqz	v0,16dc <gether_connect+0x1ec>
+    16d0:	2484ffc4 	addiu	a0,a0,-60
+    16d4:	080004d6 	j	1358 <gether_register_netdev+0x2fc>
+    16d8:	240500d0 	li	a1,208
+    16dc:	03e00008 	jr	ra
+    16e0:	00000000 	nop
+    16e4:	27bdffd0 	addiu	sp,sp,-48
+    16e8:	afb2001c 	sw	s2,28(sp)
+    16ec:	afbf002c 	sw	ra,44(sp)
+    16f0:	afb50028 	sw	s5,40(sp)
+    16f4:	afb40024 	sw	s4,36(sp)
+    16f8:	afb30020 	sw	s3,32(sp)
+    16fc:	afb10018 	sw	s1,24(sp)
+    1700:	afb00014 	sw	s0,20(sp)
+    1704:	8cb1002c 	lw	s1,44(a1)
+    1708:	2402ff7e 	li	v0,-130
+    170c:	00a09021 	move	s2,a1
+    1710:	8cb30020 	lw	s3,32(a1)
+    1714:	12220053 	beq	s1,v0,1864 <gether_connect+0x374>
+    1718:	8c900000 	lw	s0,0(a0)
+    171c:	2a22ff7f 	slti	v0,s1,-129
+    1720:	10400008 	beqz	v0,1744 <gether_connect+0x254>
+    1724:	2402ffb1 	li	v0,-79
+    1728:	2402ff71 	li	v0,-143
+    172c:	1222004f 	beq	s1,v0,186c <gether_connect+0x37c>
+    1730:	2402ff7d 	li	v0,-131
+    1734:	1222004d 	beq	s1,v0,186c <gether_connect+0x37c>
+    1738:	00000000 	nop
+    173c:	08000624 	j	1890 <gether_connect+0x3a0>
+    1740:	8e020004 	lw	v0,4(s0)
+    1744:	1222004d 	beq	s1,v0,187c <gether_connect+0x38c>
+    1748:	00000000 	nop
+    174c:	1620004f 	bnez	s1,188c <gether_connect+0x39c>
+    1750:	02602021 	move	a0,s3
+    1754:	8ca50030 	lw	a1,48(a1)
+    1758:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    175c:	26140020 	addiu	s4,s0,32
+    1760:	8e020038 	lw	v0,56(s0)
+    1764:	10400015 	beqz	v0,17bc <gether_connect+0x2cc>
+    1768:	02802021 	move	a0,s4
+    176c:	41756000 	di	s5
+    1770:	32b50001 	andi	s5,s5,0x1
+    1774:	000000c0 	ehb
+    1778:	8e040000 	lw	a0,0(s0)
+    177c:	10800006 	beqz	a0,1798 <gether_connect+0x2a8>
+    1780:	02602821 	move	a1,s3
+    1784:	8e020038 	lw	v0,56(s0)
+    1788:	0040f809 	jalr	v0
+    178c:	02803021 	move	a2,s4
+    1790:	080005e9 	j	17a4 <gether_connect+0x2b4>
+    1794:	00408821 	move	s1,v0
+    1798:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    179c:	02602021 	move	a0,s3
+    17a0:	2411ff7a 	li	s1,-134
+    17a4:	12a00002 	beqz	s5,17b0 <gether_connect+0x2c0>
+    17a8:	41606000 	di
+    17ac:	41606020 	ei
+    17b0:	000000c0 	ehb
+    17b4:	080005fe 	j	17f8 <gether_connect+0x308>
+    17b8:	00000000 	nop
+    17bc:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    17c0:	02602821 	move	a1,s3
+    17c4:	080005fe 	j	17f8 <gether_connect+0x308>
+    17c8:	00000000 	nop
+    17cc:	06210010 	bgez	s1,1810 <gether_connect+0x320>
+    17d0:	8e050004 	lw	a1,4(s0)
+    17d4:	8ca20090 	lw	v0,144(a1)
+    17d8:	02602021 	move	a0,s3
+    17dc:	24420001 	addiu	v0,v0,1
+    17e0:	aca20090 	sw	v0,144(a1)
+    17e4:	8e020004 	lw	v0,4(s0)
+    17e8:	8c4300a8 	lw	v1,168(v0)
+    17ec:	24630001 	addiu	v1,v1,1
+    17f0:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    17f4:	ac4300a8 	sw	v1,168(v0)
+    17f8:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    17fc:	02802021 	move	a0,s4
+    1800:	1440fff2 	bnez	v0,17cc <gether_connect+0x2dc>
+    1804:	00409821 	move	s3,v0
+    1808:	0800062b 	j	18ac <gether_connect+0x3bc>
+    180c:	8e020004 	lw	v0,4(s0)
+    1810:	8e620050 	lw	v0,80(s3)
+    1814:	2442fff2 	addiu	v0,v0,-14
+    1818:	2c4205e1 	sltiu	v0,v0,1505
+    181c:	1040ffed 	beqz	v0,17d4 <gether_connect+0x2e4>
+    1820:	00000000 	nop
+    1824:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    1828:	02602021 	move	a0,s3
+    182c:	a6620066 	sh	v0,102(s3)
+    1830:	8e020004 	lw	v0,4(s0)
+    1834:	8c430080 	lw	v1,128(v0)
+    1838:	24630001 	addiu	v1,v1,1
+    183c:	ac430080 	sw	v1,128(v0)
+    1840:	8e020004 	lw	v0,4(s0)
+    1844:	8e630050 	lw	v1,80(s3)
+    1848:	8c440088 	lw	a0,136(v0)
+    184c:	00831821 	addu	v1,a0,v1
+    1850:	ac430088 	sw	v1,136(v0)
+    1854:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    1858:	02602021 	move	a0,s3
+    185c:	080005fe 	j	17f8 <gether_connect+0x308>
+    1860:	00408821 	move	s1,v0
+    1864:	0c00044d 	jal	1134 <gether_register_netdev+0xd8>
+    1868:	02002021 	move	a0,s0
+    186c:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    1870:	02602021 	move	a0,s3
+    1874:	0800062f 	j	18bc <gether_connect+0x3cc>
+    1878:	00000000 	nop
+    187c:	8e020004 	lw	v0,4(s0)
+    1880:	8c4300ac 	lw	v1,172(v0)
+    1884:	24630001 	addiu	v1,v1,1
+    1888:	ac4300ac 	sw	v1,172(v0)
+    188c:	8e020004 	lw	v0,4(s0)
+    1890:	8c430090 	lw	v1,144(v0)
+    1894:	24630001 	addiu	v1,v1,1
+    1898:	12600003 	beqz	s3,18a8 <gether_connect+0x3b8>
+    189c:	ac430090 	sw	v1,144(v0)
+    18a0:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    18a4:	02602021 	move	a0,s3
+    18a8:	8e020004 	lw	v0,4(s0)
+    18ac:	8c42002c 	lw	v0,44(v0)
+    18b0:	30420001 	andi	v0,v0,0x1
+    18b4:	1440000a 	bnez	v0,18e0 <gether_connect+0x3f0>
+    18b8:	00000000 	nop
+    18bc:	8e030014 	lw	v1,20(s0)
+    18c0:	26420024 	addiu	v0,s2,36
+    18c4:	ac620004 	sw	v0,4(v1)
+    18c8:	ae430024 	sw	v1,36(s2)
+    18cc:	26030014 	addiu	v1,s0,20
+    18d0:	ae430028 	sw	v1,40(s2)
+    18d4:	ae020014 	sw	v0,20(s0)
+    18d8:	08000645 	j	1914 <gether_connect+0x424>
+    18dc:	8fbf002c 	lw	ra,44(sp)
+    18e0:	1240000c 	beqz	s2,1914 <gether_connect+0x424>
+    18e4:	8fbf002c 	lw	ra,44(sp)
+    18e8:	8fb50028 	lw	s5,40(sp)
+    18ec:	8fb40024 	lw	s4,36(sp)
+    18f0:	8fb30020 	lw	s3,32(sp)
+    18f4:	8fb10018 	lw	s1,24(sp)
+    18f8:	02002021 	move	a0,s0
+    18fc:	02402821 	move	a1,s2
+    1900:	8fb00014 	lw	s0,20(sp)
+    1904:	8fb2001c 	lw	s2,28(sp)
+    1908:	24060020 	li	a2,32
+    190c:	0800046c 	j	11b0 <gether_register_netdev+0x154>
+    1910:	27bd0030 	addiu	sp,sp,48
+    1914:	8fb50028 	lw	s5,40(sp)
+    1918:	8fb40024 	lw	s4,36(sp)
+    191c:	8fb30020 	lw	s3,32(sp)
+    1920:	8fb2001c 	lw	s2,28(sp)
+    1924:	8fb10018 	lw	s1,24(sp)
+    1928:	8fb00014 	lw	s0,20(sp)
+    192c:	03e00008 	jr	ra
+    1930:	27bd0030 	addiu	sp,sp,48
+
+00001934 <gether_get_host_addr>:
+    1934:	28c30012 	slti	v1,a2,18
+    1938:	14600018 	bnez	v1,199c <gether_get_host_addr+0x68>
+    193c:	00000000 	nop
+    1940:	27bdffd0 	addiu	sp,sp,-48
+    1944:	00801021 	move	v0,a0
+    1948:	afbf002c 	sw	ra,44(sp)
+    194c:	90430412 	lbu	v1,1042(v0)
+    1950:	90470411 	lbu	a3,1041(v0)
+    1954:	00a02021 	move	a0,a1
+    1958:	afa30010 	sw	v1,16(sp)
+    195c:	90430413 	lbu	v1,1043(v0)
+    1960:	00c02821 	move	a1,a2
+    1964:	3c060000 	lui	a2,0x0
+    1968:	afa30014 	sw	v1,20(sp)
+    196c:	90430414 	lbu	v1,1044(v0)
+    1970:	24c60000 	addiu	a2,a2,0
+    1974:	afa30018 	sw	v1,24(sp)
+    1978:	90430415 	lbu	v1,1045(v0)
+    197c:	afa3001c 	sw	v1,28(sp)
+    1980:	90420416 	lbu	v0,1046(v0)
+    1984:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+    1988:	afa20020 	sw	v0,32(sp)
+    198c:	8fbf002c 	lw	ra,44(sp)
+    1990:	24020012 	li	v0,18
+    1994:	03e00008 	jr	ra
+    1998:	27bd0030 	addiu	sp,sp,48
+    199c:	03e00008 	jr	ra
+    19a0:	2402ffea 	li	v0,-22
+	...

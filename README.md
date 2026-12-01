@@ -1,55 +1,58 @@
-# MC02 wifiapp 全局重编译工程
+# MC02 分层工作区（rebuild_mc02）
 
-目标：把 `FQ1702_MC02_v07.00.00.18_20211122.encx` 中的 `wifiapp` 重建为可编译工程，保持原 ABI/布局，产出可回写的 `.encx`。
+本工作区按 **环境层 / 应用层 / 工具层** 组织，用于复现 DJI RoboMaster MC02
+（AR9342，Linux 3.10.49）的固件状态、重建 `wifiapp` 并分析 `rm_deamon` 升级链。
+边界规则见 [`docs/LAYERING.md`](docs/LAYERING.md)，完整清单见
+[`docs/INVENTORY.md`](docs/INVENTORY.md)，技术总结见
+[`docs/SUMMARY.md`](docs/SUMMARY.md)。
 
-## 不可动摇的约束（全部来自 golden/wifiapp.elf）
+```
+env/     设备状态：只读固件、rootfs、内核/U-Boot 资料、两套 QEMU
+app/     wifiapp / rm_deamon：源码、ABI、构建、升级链分析、实验
+tools/   第三方工具：OpenWrt SDK、qemu-host、Ghidra、binutils/gdb
+bin/     稳定入口      build/ 构建产物（gitignored）      logs/ 日志（gitignored）
+manifests/ 哈希、迁移映射与迁移前快照      attic/ 删除候选暂存
+```
 
-- MIPS32r2 **大端**、o32、PIC/CPIC（`e_flags=0x70001005`）；
-- **Soft float**（`.gnu.attributes`）；
-- uClibc + `/lib/ld-uClibc.so.0` + `__uClibc_main`；
-- EXEC、基址 `0x400000`、入口 `__start@0x412000`；
-- 节布局固定（见 `golden/abi_readelf_-SW.txt`），内部绝对指针只依赖 118 条重定位；
-- 导出 1722 个 dynsym（`-rdynamic`）。
+## 快速入口
 
-## 目录
+```bash
+bin/mc02-env                 # 打印 source 指令
+eval "$(bin/mc02-env)"       # 把 MC02_* 变量载入当前 shell
+bin/build-app                # 重建 wifiapp_rel.elf / wifiapp_qemu.elf
+bin/test-app                 # ABI 检查 + qemu user smoke
+bin/qemu-user --timeout 45   # 真实 rootfs + loader + wifiapp 全链路
+bin/qemu-system --timeout 45 # ar9342 整机模型
+bin/sdk-shell                # 带交叉工具链的 shell
+```
 
-- `golden/`：原始密文、解密 blob、ELF、ABI 全集、数据节、哈希。**只读**。
-- `src/`：重建源码。`src/decomp/` 现在是 25 个模块聚类容器（`cluster_NN_*.c`），
-  **不直接编译**；每个原始函数仍按字节存放在容器中。`src/merge_units.tsv` 是唯一
-  权威映射，`src/merge_clusters.tsv` 是聚类规则，`src/lab_alias_map.tsv` 是 95 个
-  LAB 别名，`symbols.tsv` 为符号表。
-- `src/decomp_extra/cluster_extra_units.c`：95 个 alias 文本 + 8 个 standalone stub；
-  只有 8 个 stub 编译为 `extra_LAB_*.o`。
-- `src/decomp2_ghidra.tar.gz`：原始 Ghidra 参考树（1019 个 `.c` + `index.tsv`）归档。
-- `scripts/`：解密/重打包/ABI 检查/符号生成/rootfs 生成；聚类工具
-  `unit_source.py`、`extract_units.py`、`merge_decomp.py`、`finalize_merge.sh`、
-  `file_count_gate.py`；重命名工具 `apply_renames.py`、`rename_check.py`、
-  `rename_batch.sh`、`rename_residual.py`。
-- `docs/NAMING.md`、`docs/WAVE2_BRIEF.md`：命名约定与批量重命名工作流；
-  `docs/CLUSTERS.md`：容器格式、映射、抽取构建与编辑方法。
-- `src/rename_map.tsv`：最终重命名映射；`build/rename_batches/FINAL_STATUS.md`：结果与闸门。
-- `sdk/`：OpenWrt 14.07 ar71xx SDK（GCC 4.8.3 Linaro、uClibc 0.9.33.2）。
-- `rootfs/`：qemu 验证用最小 rootfs。
-- `build/`：编译中间产物；`build/merge_backup/` 保存合并前源码/脚本备份。
+单独运行（不经过 bin/）时，先 `source env/env.sh`；所有跨层路径都经
+`MC02_ROOT / MC02_ENV / MC02_APP / MC02_TOOLS / MC02_FIRMWARE / MC02_BUILD /
+MC02_LOGS` 取得，不再由 `dirname $0/..` 猜根目录。
 
-## 阶段与闸门
+## 关键位置
 
-1. 环境：SDK 工具链 hello-world 通过 `abi_check.py` 的 ABI 子集（BE/soft-float/uClibc/符号版本）。
-2. 骨架：linker script 还原布局；crt/`__start`/`main` 空实现；输出 ELF 过 ABI 闸门。
-3. 代码：按 `src/merge_units.tsv` 从聚类容器抽取 unit 后逐函数编译（原始对象名/flags
-   不变）；每批过编译 + ABI 闸门 + `qemu-mips` 冒烟。
-4. 运行：qemu 下 `strace` 过初始化、协议、socket；设备节点打桩。
-5. 回写：内层包头 → `pack_encx.py` → 实机，保留原包与串口恢复。
+| 内容 | 路径 |
+|---|---|
+| 只读设备固件（mtd0–mtd5、golden） | `env/firmware/` |
+| QEMU user harness（真实 loader/wifiapp） | `env/qemu/user/` |
+| QEMU ar9342 整机模型 | `env/qemu/system/` |
+| 内核/U-Boot 逆向资料 | `env/analysis/` |
+| wifiapp 源码与构建 | `app/src`、`app/scripts` |
+| golden 只读别名 | `app/golden` |
+| OpenWrt SDK（GCC 4.8/uClibc） | `tools/toolchain/sdk` |
+| Ghidra 工程与环境脚本 | `tools/re/` |
 
-## 规则
+## 基线留证
 
-- 任何阶段不过闸门不进入下一阶段；`golden/` 不修改。
-- 新增/修改先跑 `scripts/abi_check.py build/wifiapp.elf`。
-- 版本号抬高，`hardware_code=0x01000100`、`security_information=1` 不变。
-- 小改用二进制补丁，不必等全量重编译。
+- `manifests/firmware.sha256`：迁移前 2123 个固件文件哈希（旧路径，需按
+  `manifests/migration.ops.tsv` 映射后校验）。
+- `manifests/pre-build.sha256`：迁移前两枚 ELF 的哈希。
+- `manifests/migration.ops.tsv`：所有搬迁/建目录/软链/改权限/改文件操作，供
+  `migration/rollback.sh` 逆序回滚。
+- `manifests/pre-*.tar.zst`：迁移前文本、Ghidra 工程与固件的独立备份
+  （`*.sha256` 只验证，不替代备份）。
+- `logs/migration/pre-*`：迁移前 build / qemu-user / system 四套证据。
 
-## 当前状态
-
-见 `STATUS.md`：环境与布局闸门已通过，全量代码可编译、可链接、qemu 到达 `main`；
-2026-12-01 已完成语义重命名与聚类合并（25+1 个容器、维护文件 95 个），
-`bash scripts/rename_batch.sh --qemu --require-merged` 全绿。
+旧根路径（`golden/`、`device_flash/`、`rootfs_dump/`、`sdk/`、`src/`、
+`include/`、`rootfs/`）保留为兼容软链，过渡期后移除（见 `manifests/` 记录）。

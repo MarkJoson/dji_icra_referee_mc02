@@ -1,0 +1,80 @@
+     a6  !&%
+     ad `0!<
+    54d @ !$
+    771 Q(!|
+    78a 0!&R
+    9c9 @ !<
+    a93 0gpiofuncreg
+    aa0 write count is %d,*buf is 0x%x+++++++++++++
+    ad0 ###Unknown command: magic 0x%02X, number %d###
+    b00 hello,rm_oled
+    b10 rm_oled
+    b18 major = %d; minor = %d
+    b30 Err: create class failed.
+    b4c rm_oled initialized.
+    b64 goodbye,rm_oled
+    b78 oled_clk
+    b84 oled_sdi
+    b90 oled_dc
+    b98 oled_rst
+    ba4 oled_cs
+    bac license=GPL
+    bb8 license=Dual BSD/GPL
+    bd0 depends=
+   10a8 rm_oled_driver
+   11f1 .symtab
+   11f9 .strtab
+   1201 .shstrtab
+   120b .rel.text
+   1215 .rel.init.text
+   1224 .rodata.str1.4
+   1233 .modinfo
+   123c .rodata
+   1244 .rel.data
+   124e .rel.init.data
+   125d .rel.gnu.linkonce.this_module
+   127b .bss
+   1280 .sbss
+   18e1 $LC0
+   18e6 $LC1
+   18eb $LC2
+   18f0 $LC8
+   18f5 $LC3
+   18fa $LC4
+   18ff $LC5
+   1904 $LC6
+   1909 $LC7
+   190e LOGO_BMP
+   1917 OLED_RefreshGram
+   1928 cleanup_module
+   1937 init_module
+   1943 OLED_DrawPoint
+   1952 rm_oled_dev_write
+   1964 OLED_Clear
+   196f rm_oled_dev_read
+   1980 OLED_WriteByte
+   198f devnum
+   1996 rm_oled_exit
+   19a3 alloc_chrdev_region
+   19b7 __udelay
+   19c0 __class_create
+   19cf __this_module
+   19dd __iounmap
+   19e7 class_destroy
+   19f5 gpio_free
+   19ff __release_region
+   1a10 cdev_add
+   1a19 device_create
+   1a27 gpio_direction_output
+   1a3d gpio_set_value
+   1a4c printk
+   1a53 memset
+   1a5a __copy_user
+   1a66 unregister_chrdev_region
+   1a7f device_destroy
+   1a8e gpio_request
+   1a9b register_chrdev_region
+   1ab2 iomem_resource
+   1ac1 cdev_init
+   1acb cdev_del
+   1ad4 __request_region

@@ -1,0 +1,4 @@
+00010090	OK	FUN_00010090
+000102f4	OK	init_module
+000103cc	OK	cleanup_module
+# ok=3 fail=0

@@ -1,0 +1,213 @@
+openjdk version "25.0.5.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (560 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt (UnixSystemTrustKeyStoreUtil)  
+INFO  Loaded 120 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+INFO  Loaded 117 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (1079 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Swift/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/robomaster/Research/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Opening existing project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_Modules (HeadlessAnalyzer)  
+INFO  Opening project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_Modules (HeadlessProject)  
+INFO  REPORT: Processing project file: /nart.out (HeadlessAnalyzer)  
+INFO  ANALYZING all memory and code: /nart.out (HeadlessAnalyzer)  
+INFO  Packed database cache: /var/tmp/robomaster-ghidra/packed-db-cache (PackedDatabaseCache)  
+INFO  Applied data type archive: generic_clib (ApplyDataArchiveAnalyzer)  
+INFO  No functions detected that make variadic function calls with format strings containing format specifiers (FormatStringAnalyzer)  
+INFO  -----------------------------------------------------
+    ASCII Strings                              0.238 secs
+    Apply Data Archives                        0.193 secs
+    Call Convention ID                         0.015 secs
+    Call-Fixup Installer                       0.008 secs
+    Create Address Tables                      0.403 secs
+    Create Function                            0.002 secs
+    Data Reference                             0.199 secs
+    Decompiler Switch Analysis                 4.291 secs
+    Demangler GNU                              0.032 secs
+    Disassemble Entry Points                   0.074 secs
+    Embedded Media                             0.026 secs
+    External Entry References                  0.001 secs
+    Function ID                                0.012 secs
+    Function Start Search                      0.055 secs
+    MIPS Constant Reference Analyzer           1.812 secs
+    MIPS Symbol                                0.074 secs
+    MIPS UnAlligned Instruction Fix            0.160 secs
+    Non-Returning Functions - Discovered       0.349 secs
+    Reference                                  0.249 secs
+    Shared Return Calls                        0.151 secs
+    Source Language Support                    0.002 secs
+    Stack                                      0.270 secs
+    Subroutine References                      0.229 secs
+    Subroutine References - One Time           0.000 secs
+    Variadic Function Signature Override       0.121 secs
+-----------------------------------------------------
+     Total Time   8 secs
+-----------------------------------------------------
+ (AutoAnalysisManager)  
+INFO  REPORT: Analysis succeeded for file: /nart.out (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: DecompileStringRefs.java '-console' 'nart.art' '-help'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/robomaster/Research/ghidra_scripts/DecompileStringRefs.java (HeadlessAnalyzer)  
+##### STRING 00513ba4 : nart.art
+   xref 00400258 in FUN_00400210 @ 00400210
+
+void FUN_00400210(int param_1,int param_2)
+
+{
+  int iVar1;
+  char *pcVar2;
+  int iVar3;
+  undefined4 *puVar4;
+  int iVar5;
+  undefined4 uVar6;
+  undefined1 auStack_438 [1023];
+  undefined1 local_39;
+  int local_38;
+  int local_34;
+  undefined *local_30;
+  
+  local_34 = 0;
+  FUN_00437e58(1);
+  FUN_0048b420(auStack_438,s_nart_art_00513ba4);
+  local_39 = 0;
+  local_38 = -1;
+  uVar6 = 0;
+  iVar3 = 1;
+  do {
+    while( true ) {
+      if (param_1 <= iVar3) {
+        FUN_00437e58(uVar6);
+        if (local_34 == 0) {
+          if (-1 < local_38) goto LAB_00400510;
+          local_38 = 0x956;
+          goto LAB_00400510;
+        }
+        if (local_34 != 1) {
+          FUN_00487a60(s_Only_instance_0_and_1_are_suppor_00513c78);
+          uVar6 = 1;
+          goto LAB_00400508;
+        }
+        if (-1 < local_38) goto LAB_00400510;
+        local_38 = 0x957;
+        goto LAB_00400510;
+      }
+      puVar4 = (undefined4 *)(param_2 + iVar3 * 4);
+      iVar1 = FUN_00482dd4(*puVar4,s__port_00513bb0);
+      iVar5 = iVar3 + 1;
+      if (iVar1 == 0) break;
+      if (iVar5 < param_1) {
+        FUN_00489c00(puVar4[1],&DAT_004d715c,&local_38);
+        iVar3 = iVar5;
+      }
+LAB_004004a0:
+      iVar3 = iVar3 + 1;
+    }
+    iVar1 = FUN_00482dd4(*puVar4,s__console_00513bb8);
+    if (iVar1 != 0) {
+      uVar6 = 1;
+      goto LAB_004004a0;
+    }
+    iVar1 = FUN_00482dd4(*puVar4,s__instance_00513bc4);
+    if (iVar1 == 0) {
+      local_30 = &DAT_00510000;
+      iVar1 = FUN_00482dd4(*puVar4,s__start_00513bd8);
+      if (iVar1 != 0) {
+        if (param_1 + -1 <= iVar3) {
+          pcVar2 = local_30 + 0x3bd8;
+          goto LAB_00400410;
+        }
+        FUN_00487c70(auStack_438,0x3ff,s_bad_address__s_004d94d4 + 0xc,puVar4[1]);
+        local_39 = 0;
+        iVar3 = iVar5;
+        goto LAB_004004a0;
+      }
+      local_30 = &DAT_00510000;
+      iVar1 = FUN_00482dd4(*puVar4,&DAT_00513be0);
+      if (iVar1 == 0) {
+        iVar1 = FUN_00482dd4(*puVar4,s__help_00513c08);
+        if (iVar1 != 0) {
+          FUN_00417e18(0x3f4,s__console_00513bb8);
+          FUN_00417e18(0x3f4,s__log__log_file_name__00513c10);
+          FUN_00417e18(0x3f4,s__port__port_number__00513c28);
+          FUN_00417e18(0x3f4,s__instance__device_index__00513c3c);
+          FUN_00417e18(0x3f4,s__start__startup_command_file__00513c58);
+          do {
+            uVar6 = 0;
+LAB_00400508:
+            FUN_0048d770(uVar6);
+LAB_00400510:
+            FUN_0042fdec();
+          } while( true );
+        }
+        FUN_00417e18(1000,*puVar4);
+      }
+      else {
+        if (param_1 + -1 <= iVar3) {
+          pcVar2 = local_30 + 0x3be0;
+          goto LAB_00400410;
+        }
+        puVar4 = (undefined4 *)(param_2 + iVar3 * 4 + 4);
+        iVar3 = FUN_00487990(*puVar4,&DAT_00513be8);
+        if (iVar3 == 0) {
+          FUN_00437dd0(s_Can_t_open_log_file__s__00513bec,*puVar4);
+          iVar3 = iVar5;
+        }
+        else {
+          FUN_00437e64(iVar3);
+          iVar3 = iVar5;
+        }
+      }
+    }
+    else if (iVar3 < param_1 + -1) {
+      FUN_00489c00(puVar4[1],&DAT_004d715c,&local_34);
+      iVar3 = iVar5;
+    }
+    else {
+      pcVar2 = s__instance_00513bc4;
+LAB_00400410:
+      FUN_00417e18(0x3e9,&DAT_00513bd0,pcVar2);
+    }
+    iVar3 = iVar3 + 1;
+  } while( true );
+}
+
+
+##### STRING 00513bb8 : -console
+   xref 004002d4 in FUN_00400210 @ 00400210
+   xref 00400434 in FUN_00400210 @ 00400210
+##### STRING 00513c08 : -help
+   xref 0040042c in FUN_00400210 @ 00400210
+INFO  ANALYZING changes made by post scripts: /nart.out (HeadlessAnalyzer)  
+INFO  REPORT: Post-analysis succeeded for file: /nart.out (HeadlessAnalyzer)  
+INFO  REPORT: Save succeeded for processed file: /nart.out (HeadlessAnalyzer)  

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Build wifiapp (release and qemu variants) from app/scripts/rebuild.sh.
+set -euo pipefail
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+source "$ROOT/env/env.sh"
+exec bash "$ROOT/app/scripts/rebuild.sh" "$@"

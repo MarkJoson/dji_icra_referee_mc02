@@ -1,0 +1,62 @@
+    709 @ !<
+    7d3 0bad arg,in the default!!
+    7f0 gpiofuncreg
+    7fc hello,rm_atsha204a
+    810 rm_atsha204a
+    820 major = %d; minor = %d
+    838 Err: create class failed.
+    854 rm_atsha204a initialized.
+    870 goodbye,rm_atsha204a
+    888 atsha204a_clk
+    898 atsha204a_sda
+    8a8 license=Dual BSD/GPL
+    8c0 depends=
+    974 rm_atsha204a_driver
+    ab1 .symtab
+    ab9 .strtab
+    ac1 .shstrtab
+    acb .rel.text
+    ad5 .rel.init.text
+    ae4 .rodata.str1.4
+    af3 .modinfo
+    afc .rel.data
+    b06 .rel.init.data
+    b15 .rel.gnu.linkonce.this_module
+    b33 .bss
+    b38 .sbss
+   10f1 $LC0
+   10f6 $LC1
+   10fb $LC7
+   1100 $LC2
+   1105 $LC3
+   110a $LC4
+   110f $LC5
+   1114 $LC6
+   1119 rm_atsha204a_dev_read
+   112f cleanup_module
+   113e init_module
+   114a rm_atsha204a_exit
+   115c rm_atsha204a_dev_write
+   1173 devnum
+   117a alloc_chrdev_region
+   118e __udelay
+   1197 __class_create
+   11a6 __this_module
+   11b4 __iounmap
+   11be class_destroy
+   11cc gpio_free
+   11d6 __release_region
+   11e7 cdev_add
+   11f0 device_create
+   11fe gpio_direction_output
+   1214 gpio_set_value
+   1223 printk
+   122a gpio_get_value
+   1239 unregister_chrdev_region
+   1252 device_destroy
+   1261 gpio_request
+   126e register_chrdev_region
+   1285 iomem_resource
+   1294 cdev_init
+   129e cdev_del
+   12a7 __request_region

@@ -1,0 +1,92 @@
+    35d F0!$B
+    3d1 `(!<
+    531   !$
+    545 @ !<
+    710 ***%s***
+    71c ***GPIO_IR_START_RCV***
+    738 **IR receive already on!!**
+    758 **GPIO_IR_STOP_RCV**
+    770 **IR receive already off!!**
+    790 ###Unknown command: magic 0x%02X, number %d###
+    7c0 ***Decode nec bit error 1! space_time:%d***
+    7f0 ***Decode nec bit error 2! pulse_time:%d***
+    820 ***case IR_RCV_PAUSE***
+    83c ###Unknown Reiceive Status!!###
+    860 gpio_ir
+    868 ##register_chrdev_region:failed##
+    88c ##cdev_add:Error %d adding cdev
+    8b0 rm_gpio_ir
+    8bc ###class_create:failed to create class!###
+    8e8 gpio_ir_in
+    8f4 ###gpio_request ERROR: can't request %d pin for input###
+    930 ###kfifo_alloc ir_rcv_fifo ERROR###
+    958 **gpio_ir_in_pin:%d**
+    970 **gpio_ir module initiation OK**
+    994 **gpio_ir module exit**
+    9b0 gpio_ir_ioctl
+    9c0 gpio_ir_in_pin
+    a40 license=Dual BSD/GPL
+    a55 parmtype=gpio_ir_in_pin:int
+    a74 depends=
+    aac rm_ir_driver
+    bf1 .symtab
+    bf9 .strtab
+    c01 .shstrtab
+    c0b .rel.text
+    c15 .rodata.str1.4
+    c24 .rel.rodata
+    c30 .modinfo
+    c39 .rel__param
+    c45 .data
+    c4b .rel.gnu.linkonce.this_module
+    c69 .bss
+    c6e .sbss
+   12cd $LC0
+   12d2 $LC1
+   12d7 $LC2
+   12dc $LC3
+   12e1 $LC4
+   12e6 $LC5
+   12eb $LC8
+   12f0 $LC6
+   12f5 $LC7
+   12fa $LC9
+   12ff $LC10
+   1305 $LC11
+   130b $LC12
+   1311 $LC13
+   1317 $LC14
+   131d $LC15
+   1323 $LC16
+   1329 $LC17
+   132f $LC18
+   1335 $LC19
+   133b $LC20
+   1341 cleanup_module
+   1350 init_module
+   135c gpio_ir_exit
+   1369 __class_create
+   1378 __this_module
+   1386 __kfifo_in
+   1391 class_destroy
+   139f hrtimer_init
+   13ac gpio_free
+   13b6 __kfifo_free
+   13c3 hrtimer_start
+   13d1 cdev_add
+   13da device_create
+   13e8 printk
+   13ef gpio_direction_input
+   1404 memset
+   140b gpio_get_value
+   141a unregister_chrdev_region
+   1433 device_destroy
+   1442 gpio_request
+   144f hrtimer_cancel
+   145e hrtimer_forward
+   146e register_chrdev_region
+   1485 __kfifo_alloc
+   1493 param_ops_int
+   14a1 __kfifo_out
+   14ad cdev_init
+   14b7 cdev_del

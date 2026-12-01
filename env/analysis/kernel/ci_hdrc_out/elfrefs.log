@@ -1,0 +1,248 @@
+openjdk version "25.0.5.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (561 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt (UnixSystemTrustKeyStoreUtil)  
+INFO  Loaded 120 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+INFO  Loaded 117 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (1117 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 96 extension points (47 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Swift/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/robomaster/Research/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Creating project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_CiElf (HeadlessAnalyzer)  
+INFO  Creating project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_CiElf (DefaultProject)  
+INFO  REPORT: Processing input files:  (HeadlessAnalyzer)  
+INFO       project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_CiElf (HeadlessAnalyzer)  
+INFO  IMPORTING: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/rootfs_dump/20261130-175320/lib/modules/3.10.49/ci_hdrc.ko (HeadlessAnalyzer)  
+INFO  Using Loader: Executable and Linking Format (ELF) (ProgramLoader)  
+INFO  Using Language/Compiler: MIPS:BE:32:default:default (ProgramLoader)  
+INFO  Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64] (ProgramLoader)  
+INFO  Additional info:
+Loading file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/rootfs_dump/20261130-175320/lib/modules/3.10.49/ci_hdrc.ko?MD5=a7b850c15ad646ef52a2eb498a0694c4...
+Created %got.text block required for relocation processing (gp=0x1dff0)
+Created %got.init.text block required for relocation processing (gp=0x2dff0)
+Created %got.exit.text block required for relocation processing (gp=0x3dff0)
+------------------------------------------------
+
+ (ProgramLoader)  
+INFO  IMPORTING: Loaded 0 additional files (HeadlessAnalyzer)  
+INFO  ANALYZING all memory and code: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/rootfs_dump/20261130-175320/lib/modules/3.10.49/ci_hdrc.ko (HeadlessAnalyzer)  
+INFO  Unable to find DWARF information, skipping DWARF analysis (DWARFAnalyzer)  
+INFO  Packed database cache: /var/tmp/robomaster-ghidra/packed-db-cache (PackedDatabaseCache)  
+INFO  Applied data type archive: generic_clib (ApplyDataArchiveAnalyzer)  
+INFO  -----------------------------------------------------
+    ASCII Strings                              0.143 secs
+    Apply Data Archives                        0.330 secs
+    Call Convention ID                         0.001 secs
+    Call-Fixup Installer                       0.002 secs
+    Create Address Tables                      0.004 secs
+    Create Address Tables - One Time           0.008 secs
+    Create Function                            0.030 secs
+    DWARF                                      0.001 secs
+    Data Reference                             0.009 secs
+    Decompiler Switch Analysis                 0.668 secs
+    Demangler GNU                              0.011 secs
+    Disassemble                                0.068 secs
+    Disassemble Entry Points                   0.045 secs
+    Embedded Media                             0.001 secs
+    External Entry References                  0.000 secs
+    Function ID                                0.013 secs
+    Function Start Search                      0.010 secs
+    MIPS Constant Reference Analyzer           0.104 secs
+    MIPS Symbol                                0.002 secs
+    MIPS UnAlligned Instruction Fix            0.003 secs
+    Non-Returning Functions - Discovered       0.004 secs
+    Non-Returning Functions - Known            0.000 secs
+    Reference                                  0.013 secs
+    Shared Return Calls                        0.008 secs
+    Source Language Support                    0.001 secs
+    Stack                                      0.070 secs
+    Subroutine References                      0.008 secs
+    Subroutine References - One Time           0.000 secs
+    Variadic Function Signature Override       0.444 secs
+-----------------------------------------------------
+     Total Time   2 secs
+-----------------------------------------------------
+ (AutoAnalysisManager)  
+INFO  REPORT: Analysis succeeded for file: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/rootfs_dump/20261130-175320/lib/modules/3.10.49/ci_hdrc.ko (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: DecompileStringRefs.java 'doesn't support host' 'no supported roles'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/robomaster/Research/ghidra_scripts/DecompileStringRefs.java (HeadlessAnalyzer)  
+##### STRING 00013c2c : doesn't support host\n
+   xref 0001052c in FUN_000102f8 @ 000102f8
+
+uint FUN_000102f8(int param_1)
+
+{
+  bool bVar1;
+  int *piVar2;
+  uint uVar3;
+  int *piVar4;
+  int iVar5;
+  char *pcVar6;
+  int iVar7;
+  
+  iVar7 = param_1 + 0x10;
+  if (*(int *)(param_1 + 0x58) == 0) {
+    pcVar6 = "platform data missing\n";
+LAB_000104c0:
+    dev_err(iVar7,pcVar6);
+    return 0xffffffed;
+  }
+  piVar2 = (int *)platform_get_resource(param_1,0x200,0);
+  uVar3 = devm_ioremap_resource(iVar7,piVar2);
+  if (0xfffff000 < uVar3) {
+    return uVar3;
+  }
+  piVar4 = (int *)devm_kzalloc(iVar7,0xc70,0xd0);
+  if (piVar4 == (int *)0x0) {
+    dev_err(iVar7,"can\'t allocate device\n");
+    return 0xfffffff4;
+  }
+  *piVar4 = iVar7;
+  iVar5 = *(int *)(param_1 + 0x58);
+  piVar4[0x316] = iVar5;
+  if (*(int *)(iVar5 + 0xc) == 0) {
+    *(undefined1 *)(piVar4 + 0x318) = 1;
+  }
+  else {
+    piVar4[0x319] = *(int *)(iVar5 + 0xc);
+  }
+  piVar4[4] = uVar3;
+  piVar4[3] = uVar3;
+  iVar5 = uVar3 + *(int *)(iVar5 + 4);
+  piVar4[4] = iVar5;
+  uVar3 = ioread32(iVar5);
+  piVar4[5] = iVar5 + (uVar3 & 0xff);
+  FUN_00010210(piVar4,0);
+  uVar3 = ioread32(*(undefined4 *)(piVar4[7] + 4));
+  uVar3 = (uVar3 & 0x20000) >> 0x11;
+  piVar4[1] = uVar3;
+  FUN_00010210(piVar4,uVar3 != 0);
+  piVar4[6] = (piVar4[5] - piVar4[3]) + 0x22U >> 2;
+  uVar3 = ioread32(*(undefined4 *)(piVar4[7] + 8));
+  uVar3 = (uVar3 & 0x1f) << 1;
+  piVar4[0x4f] = uVar3;
+  if (0x20 < uVar3) {
+    pcVar6 = "can\'t initialize hardware\n";
+    goto LAB_000104c0;
+  }
+  dev_printk(&_LC3,*piVar4,"ChipIdea HDRC found, lpm: %d; cap: %p op: %p\n",piVar4[1],piVar4[4],
+             piVar4[5]);
+  piVar4[2] = *piVar2;
+  iVar5 = platform_get_irq(param_1,0);
+  piVar4[8] = iVar5;
+  if (iVar5 < 0) {
+    pcVar6 = "missing IRQ\n";
+    goto LAB_000104c0;
+  }
+  piVar4[0xd] = -0x20;
+  piVar4[0xe] = (int)(piVar4 + 0xe);
+  piVar4[0xf] = (int)(piVar4 + 0xe);
+  piVar4[0x10] = (int)FUN_00010840;
+  iVar5 = __alloc_workqueue_key("ci_otg",10,1,0,0);
+  piVar4[0x11] = iVar5;
+  if (iVar5 == 0) {
+    pcVar6 = "can\'t create workqueue\n";
+    goto LAB_000104c0;
+  }
+  _dev_info(iVar7,"doesn\'t support host\n");
+  iVar5 = ci_hdrc_gadget_init(piVar4);
+  if (iVar5 != 0) {
+    _dev_info(iVar7,"doesn\'t support gadget\n");
+  }
+  if (piVar4[9] == 0) {
+    if (piVar4[10] == 0) {
+      dev_err(iVar7,"no supported roles\n");
+      uVar3 = 0xffffffed;
+      goto LAB_000106fc;
+    }
+LAB_000105a0:
+    uVar3 = (uint)(piVar4[9] == 0);
+  }
+  else {
+    if (piVar4[10] == 0) goto LAB_000105a0;
+    *(undefined1 *)(piVar4 + 0xc) = 1;
+    __udelay(2000);
+    uVar3 = ioread32(*(undefined4 *)(piVar4[7] + 0x2c));
+    uVar3 = (uVar3 & 0x1ff) >> 8;
+  }
+  piVar4[0xb] = uVar3;
+  uVar3 = piVar4[0xb];
+  if (((uVar3 < 2) && ((undefined4 *)piVar4[uVar3 + 9] != (undefined4 *)0x0)) &&
+     (iVar5 = (**(code **)piVar4[uVar3 + 9])(piVar4), iVar5 == 0)) {
+    piVar4[0xb] = uVar3;
+    dev_set_drvdata(iVar7,piVar4);
+    uVar3 = request_threaded_irq(piVar4[8],FUN_00010744,0,0x80,*(undefined4 *)piVar4[0x316],piVar4);
+    if (uVar3 == 0) {
+      if (*(char *)(piVar4 + 0xc) != '\0') {
+        uVar3 = ioread32(*(undefined4 *)(piVar4[7] + 0x2c));
+        iowrite32(uVar3 & 0xfeffffff | 0x1000000,*(undefined4 *)(piVar4[7] + 0x2c));
+      }
+      uVar3 = dbg_create_files(piVar4);
+      if (uVar3 == 0) {
+        return 0;
+      }
+      free_irq(piVar4[8],piVar4);
+    }
+    iVar7 = piVar4[0xb];
+    if (iVar7 != 2) {
+      piVar4[0xb] = 2;
+      (**(code **)(piVar4[iVar7 + 9] + 4))(piVar4);
+    }
+  }
+  else {
+    uVar3 = piVar4[0xb];
+    bVar1 = true;
+    if (uVar3 < 2) {
+      bVar1 = piVar4[uVar3 + 9] == 0;
+    }
+    if (bVar1) {
+      trap(0xc);
+    }
+    dev_err(iVar7,"can\'t start %s role\n",*(undefined4 *)(piVar4[uVar3 + 9] + 0xc));
+    uVar3 = 0xffffffed;
+  }
+LAB_000106fc:
+  flush_workqueue(piVar4[0x11]);
+  destroy_workqueue(piVar4[0x11]);
+  return uVar3;
+}
+
+
+##### STRING 00013c5c : no supported roles\n
+   xref 00010568 in FUN_000102f8 @ 000102f8
+INFO  ANALYZING changes made by post scripts: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/rootfs_dump/20261130-175320/lib/modules/3.10.49/ci_hdrc.ko (HeadlessAnalyzer)  
+INFO  REPORT: Post-analysis succeeded for file: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/rootfs_dump/20261130-175320/lib/modules/3.10.49/ci_hdrc.ko (HeadlessAnalyzer)  
+INFO  /ci_hdrc.ko: file created (robomaster) (LocalFileSystem)  
+INFO  REPORT: Save succeeded for: /ci_hdrc.ko (RM_CiElf:/ci_hdrc.ko) (HeadlessAnalyzer)  
+INFO  REPORT: Import succeeded (HeadlessAnalyzer)  

@@ -1,0 +1,10 @@
+405
+ip_link_up_status=0
+2: usb0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    inet 192.168.77.1/30 scope global usb0
+       valid_lft forever preferred_lft forever
+carrier=1
+operstate=up
+statistics/rx_packets=0
+statistics/tx_packets=0
+405

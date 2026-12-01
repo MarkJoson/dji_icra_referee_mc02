@@ -1,0 +1,672 @@
+openjdk version "25.0.5.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (546 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt (UnixSystemTrustKeyStoreUtil)  
+INFO  Loaded 120 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+INFO  Loaded 117 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (1528 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 96 extension points (47 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Swift/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/robomaster/Research/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Opening existing project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_Modules (HeadlessAnalyzer)  
+INFO  Opening project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_Modules (HeadlessProject)  
+INFO  REPORT: Processing input files:  (HeadlessAnalyzer)  
+INFO       project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_Modules (HeadlessAnalyzer)  
+INFO  IMPORTING: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/rootfs_jffs2/art/nart.out (HeadlessAnalyzer)  
+INFO  Successfully applied "-loader-baseAddr" to "Base Address" (old: "null", new: "0x400000") (ProgramLoader)  
+INFO  Using Loader: Raw Binary (ProgramLoader)  
+INFO  Using Language/Compiler: MIPS:BE:32:default:default (ProgramLoader)  
+INFO  Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64] (ProgramLoader)  
+INFO  IMPORTING: Loaded 0 additional files (HeadlessAnalyzer)  
+INFO  ANALYZING all memory and code: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/rootfs_jffs2/art/nart.out (HeadlessAnalyzer)  
+INFO  Packed database cache: /var/tmp/robomaster-ghidra/packed-db-cache (PackedDatabaseCache)  
+INFO  Applied data type archive: generic_clib (ApplyDataArchiveAnalyzer)  
+INFO  -----------------------------------------------------
+    ASCII Strings                              0.399 secs
+    Apply Data Archives                        0.215 secs
+    Call-Fixup Installer                       0.023 secs
+    Create Address Tables                      0.112 secs
+    Create Address Tables - One Time           0.327 secs
+    Create Function                            0.479 secs
+    Data Reference                             0.059 secs
+    Decompiler Switch Analysis                18.325 secs
+    Demangler GNU                              0.005 secs
+    Disassemble                                1.292 secs
+    Disassemble Entry Points                   0.001 secs
+    Embedded Media                             0.029 secs
+    External Entry References                  0.000 secs
+    Function ID                                0.014 secs
+    Function Start Search                      0.054 secs
+    Function Start Search delayed - One Time   0.001 secs
+    MIPS Constant Reference Analyzer           1.846 secs
+    MIPS Symbol                                0.000 secs
+    MIPS UnAlligned Instruction Fix            0.107 secs
+    Non-Returning Functions - Discovered       0.220 secs
+    Reference                                  0.260 secs
+    Shared Return Calls                        0.141 secs
+    Source Language Support                    0.001 secs
+    Stack                                      1.607 secs
+    Subroutine References                      0.210 secs
+    Subroutine References - One Time           0.000 secs
+-----------------------------------------------------
+     Total Time   25 secs
+-----------------------------------------------------
+ (AutoAnalysisManager)  
+INFO  REPORT: Analysis succeeded for file: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/rootfs_jffs2/art/nart.out (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: DecompileStringRefs.java 'caldata' 'Could not open flash' 'FlashCal'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/robomaster/Research/ghidra_scripts/DecompileStringRefs.java (HeadlessAnalyzer)  
+##### STRING 004a37d8 : /dev/caldata
+   xref 00405c68 in FUN_00405bf0 @ 00405bf0
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+uint FUN_00405bf0(void)
+
+{
+  char *pcVar1;
+  uint uVar2;
+  int iVar3;
+  int iVar4;
+  undefined4 uVar5;
+  undefined *puVar6;
+  byte bVar9;
+  undefined2 uVar8;
+  int iVar7;
+  char *pcVar10;
+  char *pcVar11;
+  undefined *puVar12;
+  int iVar13;
+  uint uVar14;
+  undefined *puVar15;
+  undefined1 auStack_ca0 [2048];
+  char local_4a0 [1088];
+  undefined1 local_60;
+  undefined1 local_5f;
+  undefined1 local_5e;
+  undefined1 local_5d;
+  int local_5c;
+  undefined1 auStack_58 [4];
+  undefined auStack_54 [4];
+  undefined1 auStack_50 [4];
+  undefined1 auStack_4c [4];
+  int local_48;
+  uint local_44;
+  uint local_40;
+  char local_3c [4];
+  char local_38 [4];
+  byte local_34;
+  byte local_33;
+  byte local_32;
+  undefined1 local_31;
+  undefined1 local_30;
+  undefined1 local_2f;
+  
+  FUN_0048aab8(&local_60,&DAT_004a3a70,4);
+  pcVar1 = (char *)FUN_004062f0();
+  uVar2 = FUN_00465e4c();
+  iVar3 = FUN_00405b24();
+  FUN_00466ad8();
+  FUN_0046692c(pcVar1);
+  if (iVar3 == 1) {
+    iVar3 = FUN_00400170(s__dev_caldata_004a37d8,2);
+    if (iVar3 < 0) {
+      FUN_00487a00(s_Could_not_open_flash_004a37e8);
+      uVar2 = 0xffffffff;
+    }
+    else {
+      FUN_00486a70(iVar3,_DAT_00876278 * 0x4000 + 0x1000,0);
+      iVar4 = FUN_00400150(iVar3,pcVar1,uVar2);
+      if (iVar4 < 1) {
+        FUN_00487a00(s_write_004a3800);
+LAB_004060e4:
+        uVar2 = 0xfffffffe;
+      }
+      else {
+        FUN_00400190(iVar3);
+      }
+    }
+    goto LAB_004062a4;
+  }
+  local_48 = 0;
+  local_44 = 0xffffffff;
+  local_40 = uVar2;
+  uVar5 = FUN_00462ebc(0);
+  FUN_00462ea0(0,iVar3);
+  puVar6 = (undefined *)FUN_0046663c(_DAT_005e1c20,local_4a0,uVar2);
+  puVar12 = puVar6;
+  if (puVar6 == (undefined *)0x0) {
+    puVar12 = (undefined *)0xffffffff;
+  }
+  FUN_00462ea0(_DAT_005e1c20,iVar3);
+  FUN_00462ea0(0,uVar5);
+  if ((((PTR_s_gain_entry_005305f4 != (undefined *)0x0) &&
+       (iVar3 = FUN_00466310(_DAT_005e1c20), iVar3 != 0)) || ((int)puVar12 < 0)) &&
+     (puVar12 = PTR_s_BB_rx_ocgain_46__005305f0, PTR_s_BB_rx_ocgain_46__005305f0 == (undefined *)0x0
+     )) {
+    puVar12 = (undefined *)FUN_004662a8(_DAT_005e1c20);
+  }
+  if (DAT_005305f8 == 0) {
+    iVar3 = FUN_00409fd0();
+    if (iVar3 < 0x40) {
+      iVar3 = 0x40;
+    }
+    if ((int)(puVar12 + (-6 - uVar2)) <= iVar3) goto LAB_00405db8;
+  }
+  else {
+LAB_00405db8:
+    if (DAT_0053078c == 0) {
+      for (iVar3 = 0; iVar4 = FUN_00465e54(), iVar3 < iVar4; iVar3 = iVar3 + 1) {
+        iVar4 = FUN_00465e5c(iVar3);
+        if ((iVar4 != 0) && ((int)uVar2 < 0x800)) {
+          FUN_00405260(pcVar1,uVar2,iVar4,*(undefined1 *)(iVar4 + 1),&local_48,&local_44,&local_40,
+                       auStack_ca0);
+        }
+      }
+    }
+    else {
+      for (uVar14 = 0; uVar14 < DAT_0053078c; uVar14 = uVar14 + 1) {
+        iVar3 = FUN_00465e88((&DAT_005305fc)[uVar14]);
+        if ((iVar3 != 0) && ((int)uVar2 < 0x800)) {
+          FUN_00405260(pcVar1,uVar2,iVar3,*(undefined1 *)(iVar3 + 1),&local_48,&local_44,&local_40,
+                       auStack_ca0);
+        }
+      }
+    }
+    if ((((PTR_s_gain_entry_005305f4 == (undefined *)0x0) ||
+         (iVar3 = FUN_00466310(_DAT_005e1c20), iVar3 == 0)) && (0 < (int)puVar6)) &&
+       (local_4a0[0] == *pcVar1)) {
+      FUN_00405260(pcVar1,uVar2,local_4a0,0,&local_48,&local_44,&local_40,auStack_ca0);
+    }
+  }
+  if ((int)uVar2 <= (int)local_40) {
+    local_48 = 0;
+    local_44 = 0;
+    local_40 = uVar2;
+    FUN_0048aab8(auStack_ca0,pcVar1,uVar2);
+  }
+  puVar15 = puVar12;
+  FUN_00417e18(0x1f42,local_48,local_44,local_40,puVar12);
+  uVar2 = local_40;
+  iVar3 = 4;
+  if ((0 < (int)local_40) || (puVar6 == (undefined *)0x0)) {
+    iVar4 = local_40 + 6;
+    do {
+      while( true ) {
+        while( true ) {
+          iVar7 = FUN_00409fd0();
+          uVar14 = local_40;
+          if (iVar7 < 0x40) {
+            iVar7 = 0x40;
+          }
+          if ((int)(puVar12 + (-6 - uVar2)) <= iVar7) {
+            iVar3 = FUN_00409fd0();
+            if (iVar3 < 0x40) {
+              iVar3 = 0x40;
+            }
+            FUN_00417e18(0x1f46,puVar12,(int)puVar12 - uVar14,iVar3,puVar15);
+            uVar2 = 0xffffffff;
+            goto LAB_004062a4;
+          }
+          iVar7 = FUN_00462ebc(_DAT_005e1c20);
+          iVar13 = 0;
+          if (iVar7 == 3) {
+            while (iVar7 = (int)puVar12 - iVar13, iVar13 < iVar4) {
+              FUN_00466198(_DAT_005e1c20,iVar7,local_3c,1);
+              iVar13 = iVar13 + 1;
+              if (local_3c[0] != '\0') {
+                FUN_00417e18(0x1f47,iVar7);
+                uVar2 = 0xfffffffb;
+                goto LAB_004062a4;
+              }
+            }
+          }
+          iVar3 = iVar3 + -1;
+          if (iVar3 == 0) {
+            FUN_00417e18(0x1f43);
+            goto LAB_004060e4;
+          }
+          FUN_00466198(_DAT_005e1c20,puVar12,local_3c,4);
+          bVar9 = FUN_0042eb80();
+          local_31 = FUN_0042eb88();
+          local_34 = (byte)local_44 & 0x1f | (byte)(local_48 << 5);
+          local_33 = (byte)((int)(local_40 & 0x7f0) >> 4) | (byte)((local_44 & 0x20) << 2);
+          local_32 = bVar9 & 0xf | (byte)(local_40 << 4);
+          iVar7 = FUN_00404f50(puVar12,&local_34,4);
+          if (iVar7 == 0) break;
+          FUN_00466198(_DAT_005e1c20,puVar12,local_38,4);
+          iVar7 = 0;
+          while (pcVar10 = local_38 + iVar7, pcVar11 = local_3c + iVar7, iVar7 = iVar7 + 1,
+                *pcVar10 != *pcVar11) {
+            if (iVar7 == 4) {
+              FUN_00417e18(0x1f44);
+              uVar2 = 0xffffffff;
+              goto LAB_004062a4;
+            }
+          }
+          local_60 = 0xff;
+          local_5f = 0xff;
+          local_5e = 0xff;
+          local_5d = 0xff;
+          FUN_00405104(puVar12,&local_60);
+          FUN_00466198(_DAT_005e1c20,puVar12,local_38,4);
+          puVar15 = auStack_54;
+          FUN_00466360(local_38,auStack_4c,auStack_50,&local_5c,puVar15,auStack_58);
+          if (local_5c < 0x400) {
+            FUN_00417e18(0x1f45);
+            uVar2 = 0xfffffffd;
+            goto LAB_004062a4;
+          }
+          puVar12 = puVar12 + -4;
+        }
+        iVar7 = FUN_00404f50(puVar12 + -4,auStack_ca0,uVar2);
+        iVar13 = (int)(puVar12 + -4) - uVar2;
+        puVar12 = (undefined *)(iVar13 + -2);
+        if (iVar7 == 0) break;
+        uVar14 = FUN_00466330(auStack_ca0,local_40);
+        local_30 = (undefined1)(~uVar14 & 0xffff);
+        local_2f = (undefined1)((~uVar14 & 0xffff) >> 8);
+        FUN_00404f50(iVar13,&local_30,2);
+      }
+      uVar8 = FUN_00466330(auStack_ca0,local_40);
+      local_30 = (undefined1)uVar8;
+      local_2f = (undefined1)((ushort)uVar8 >> 8);
+      iVar7 = FUN_00404f50(iVar13,&local_30,2);
+    } while (iVar7 != 0);
+    iVar3 = FUN_00466310(_DAT_005e1c20);
+    if (iVar3 != 0) {
+      FUN_00405104(puVar12,&local_60);
+    }
+  }
+  uVar2 = local_40;
+LAB_004062a4:
+  FUN_00466ad8();
+  FUN_0046692c(pcVar1);
+  return uVar2;
+}
+
+
+   xref 00404fa8 in FUN_00404f50 @ 00404f50
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+undefined4 FUN_00404f50(int param_1,char *param_2,int param_3)
+
+{
+  char cVar1;
+  int iVar2;
+  int iVar3;
+  int iVar4;
+  char *pcVar5;
+  char local_20 [8];
+  
+  iVar2 = FUN_00462ebc(_DAT_005e1c20);
+  if (iVar2 == 2) {
+    pcVar5 = param_2;
+    do {
+      iVar2 = param_1;
+      if (param_3 <= (int)pcVar5 - (int)param_2) {
+        return 0;
+      }
+      FUN_004046a0(iVar2,pcVar5,1);
+      FUN_00402bb0(iVar2,local_20,1);
+      cVar1 = *pcVar5;
+      pcVar5 = pcVar5 + 1;
+      param_1 = iVar2 + -1;
+    } while (local_20[0] == cVar1);
+  }
+  else {
+    if (iVar2 != 3) {
+      if (iVar2 != 1) {
+        return 0;
+      }
+      iVar2 = FUN_00400170(s__dev_caldata_004a37d8,2);
+      if (iVar2 < 0) {
+        FUN_00487a00(s_Could_not_open_flash_004a37e8);
+        return 1;
+      }
+      iVar4 = 0;
+      do {
+        if (param_3 <= iVar4) {
+          FUN_00400190(iVar2);
+          return 0;
+        }
+        FUN_00486a70(iVar2,param_1 - iVar4,0);
+        iVar3 = FUN_00400150(iVar2,param_2 + iVar4,1);
+        iVar4 = iVar4 + 1;
+      } while (0 < iVar3);
+      FUN_00487a00(s_write_004a3800);
+      return 0xffffffff;
+    }
+    pcVar5 = param_2;
+    do {
+      iVar2 = param_1;
+      if (param_3 <= (int)pcVar5 - (int)param_2) {
+        return 0;
+      }
+      FUN_00404818(iVar2,pcVar5,1);
+      FUN_00402be8(iVar2,local_20,1);
+      cVar1 = *pcVar5;
+      pcVar5 = pcVar5 + 1;
+      param_1 = iVar2 + -1;
+    } while (local_20[0] == cVar1);
+  }
+  FUN_00417e18(0x1f41,iVar2);
+  return 0xffffffff;
+}
+
+
+   xref 00465f50 in FUN_00465f18 @ 00465f18
+
+undefined4 FUN_00465f18(undefined4 param_1,int param_2,undefined4 param_3,int param_4)
+
+{
+  int iVar1;
+  int iVar2;
+  char *pcVar3;
+  
+  if (param_2 < 0) {
+    return 0;
+  }
+  if (0x3fff < param_2 + param_4) {
+    return 0;
+  }
+  iVar1 = FUN_00400170(s__dev_caldata_004a37d8,2);
+  if (iVar1 < 0) {
+    pcVar3 = s_Could_not_open_flash_004a37e8;
+  }
+  else {
+    FUN_00486a70(iVar1,param_2,0);
+    iVar2 = FUN_00400160(iVar1,param_3,param_4);
+    if (iVar2 == param_4) {
+      FUN_00400190(iVar1);
+      return 1;
+    }
+    pcVar3 = s_Read_00512790;
+  }
+  FUN_00487a00(pcVar3);
+  return 1;
+}
+
+
+   xref 00405158 in FUN_00405104 @ 00405104
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+undefined4 FUN_00405104(int param_1,int param_2)
+
+{
+  int iVar1;
+  int iVar2;
+  undefined4 uVar3;
+  int iVar4;
+  
+  iVar1 = FUN_00462ebc(_DAT_005e1c20);
+  if (iVar1 == 2) {
+    iVar4 = 0;
+    iVar1 = param_1;
+    do {
+      iVar2 = param_2 + iVar4;
+      iVar4 = iVar4 + 1;
+      FUN_004046a0(iVar1,iVar2,1);
+      iVar1 = param_1 - iVar4;
+    } while (iVar4 != 4);
+    uVar3 = 0;
+  }
+  else if (iVar1 == 3) {
+    iVar4 = 0;
+    iVar1 = param_1;
+    do {
+      iVar2 = param_2 + iVar4;
+      iVar4 = iVar4 + 1;
+      FUN_00404818(iVar1,iVar2,1);
+      iVar1 = param_1 - iVar4;
+    } while (iVar4 != 4);
+    uVar3 = 0;
+  }
+  else if (iVar1 == 1) {
+    iVar1 = FUN_00400170(s__dev_caldata_004a37d8,2);
+    iVar4 = 0;
+    if (iVar1 < 0) {
+      FUN_00487a00(s_Could_not_open_flash_004a37e8);
+      uVar3 = 1;
+    }
+    else {
+      do {
+        FUN_00486a70(iVar1,param_1 - iVar4,0);
+        iVar2 = FUN_00400150(iVar1,param_2 + iVar4,1);
+        iVar4 = iVar4 + 1;
+        if (iVar2 < 1) {
+          FUN_00487a00(s_write_004a3800);
+          return 0xffffffff;
+        }
+      } while (iVar4 != 4);
+      FUN_00400190(iVar1);
+      uVar3 = 0;
+    }
+  }
+  else {
+    uVar3 = 0xffffffff;
+  }
+  return uVar3;
+}
+
+
+   xref 00466748 in FUN_0046663c @ 0046663c
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+int FUN_0046663c(int param_1,char *param_2,int param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  
+  iVar1 = -1;
+  if (((_DAT_00876264 & 0xfffffffd) == 0) && (_DAT_005da7f4 != 0)) {
+    _DAT_0087626c = 2;
+    if (_DAT_00876260 == 0) {
+      _DAT_00876268 = FUN_004662a8();
+      iVar1 = FUN_004663c0(param_1,param_2,param_3,_DAT_00876268);
+      if (iVar1 < 0) {
+        if (_DAT_00876268 != 0x3ff) {
+          _DAT_00876268 = 0x3ff;
+          goto LAB_00466708;
+        }
+        goto LAB_00466718;
+      }
+    }
+    else {
+      _DAT_00876268 = _DAT_00876260;
+LAB_00466708:
+      iVar1 = FUN_004663c0(param_1,param_2,param_3,_DAT_00876268);
+      if (iVar1 < 0) {
+LAB_00466718:
+        _DAT_0087626c = 0;
+        _DAT_00876268 = 0;
+      }
+    }
+  }
+  if ((_DAT_00876264 < 2) && (iVar1 < 0)) {
+    _DAT_0087626c = 1;
+    _DAT_00876268 = 0;
+    iVar2 = FUN_00400170(s__dev_caldata_004a37d8,2);
+    if (iVar2 < 0) {
+      FUN_00487a00(s_Could_not_open_flash_004a37e8);
+LAB_004667c0:
+      iVar2 = -1;
+    }
+    else {
+      FUN_00486a70(iVar2,_DAT_00876278 * 0x4000 + 0x1000,0);
+      iVar1 = FUN_00400160(iVar2,param_2,param_3);
+      if (iVar1 != param_3) {
+        FUN_00487a00(s_Read_00512790);
+        FUN_00400190(iVar2);
+        goto LAB_004667c0;
+      }
+      FUN_00400190(iVar2);
+      if (param_3 < 0) {
+LAB_00466810:
+        iVar2 = iVar1;
+        if (-1 < iVar1) goto LAB_00466820;
+      }
+      else {
+        if (*param_2 != -1) {
+          iVar2 = -1;
+          if (*param_2 == '\0') goto LAB_00466818;
+          if ((byte)(param_2[1] - 1U) < 0xfe) goto LAB_00466810;
+        }
+        iVar2 = -1;
+      }
+    }
+LAB_00466818:
+    _DAT_0087626c = 0;
+    _DAT_00876268 = 0;
+    iVar1 = iVar2;
+  }
+LAB_00466820:
+  if ((_DAT_00876264 != 0) && (_DAT_00876264 != 3)) goto LAB_0046689c;
+  if (-1 < iVar1) {
+    return iVar1;
+  }
+  _DAT_0087626c = 3;
+  if (*(int *)(param_1 + 0x4e4) == 0x240) {
+LAB_00466878:
+    _DAT_00876268 = 0x1ff;
+  }
+  else {
+    _DAT_00876268 = 0x3ff;
+    if (*(int *)(param_1 + 0x4e4) == 0x200) {
+      if (*(ushort *)(param_1 + 0x4e8) < 3) goto LAB_00466878;
+      _DAT_00876268 = 0x3ff;
+    }
+  }
+  iVar1 = FUN_004663c0(param_1,param_2,param_3,_DAT_00876268);
+LAB_0046689c:
+  if (iVar1 < 0) {
+    _DAT_0087626c = 0;
+    _DAT_00876268 = 0;
+    iVar1 = FUN_00465e88(_DAT_005da7f0);
+    if ((iVar1 == 0) && (iVar1 = FUN_00465e88(2), iVar1 == 0)) {
+      iVar1 = 0x5da7f8;
+    }
+    thunk_FUN_0048aab8(param_2,iVar1,param_3);
+    iVar1 = 0;
+  }
+  return iVar1;
+}
+
+
+   xref 00404780 in FUN_004046a0 @ 004046a0
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+undefined4 FUN_004046a0(int param_1,int param_2,int param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  char *pcVar3;
+  undefined4 uVar4;
+  int iVar5;
+  uint uVar6;
+  ushort local_30 [6];
+  
+  uVar4 = 1;
+  if (0x3fff < (uint)(param_3 + param_1)) {
+    return 1;
+  }
+  if (_DAT_005dede0 == 2) {
+    iVar5 = FUN_00400170(s__dev_caldata_004a37d8,2);
+    if (iVar5 < 0) {
+      pcVar3 = s_Could_not_open_flash_004a37e8;
+    }
+    else {
+      FUN_00486a70(iVar5,param_1,0);
+      iVar1 = FUN_00400150(iVar5,param_2,param_3);
+      if (iVar1 == param_3) {
+        FUN_00400190(iVar5);
+        goto LAB_004047e4;
+      }
+      pcVar3 = s_write_004a3800;
+    }
+    FUN_00487a00(pcVar3);
+  }
+  else {
+    for (iVar5 = 0; iVar5 < param_3; iVar5 = iVar5 + 1) {
+      uVar6 = (iVar5 + param_1 & 0xffffU) >> 1;
+      iVar1 = FUN_00462f34(_DAT_005e1c20,uVar6,local_30);
+      iVar2 = (iVar5 + param_1 & 1U) << 3;
+      if (iVar1 == 0) {
+        return 1;
+      }
+      local_30[0] = ~(ushort)(0xff << iVar2) & local_30[0] |
+                    (ushort)*(byte *)(param_2 + iVar5) << iVar2;
+      iVar1 = FUN_00462fe8(_DAT_005e1c20,uVar6);
+      if (iVar1 == 0) {
+        return 1;
+      }
+    }
+LAB_004047e4:
+    uVar4 = 0;
+  }
+  return uVar4;
+}
+
+
+##### STRING 004a37e8 : Could not open flash\n
+   xref 00405c84 in FUN_00405bf0 @ 00405bf0
+   xref 00404fdc in FUN_00404f50 @ 00404f50
+   xref 00465f70 in FUN_00465f18 @ 00465f18
+   xref 0040517c in FUN_00405104 @ 00405104
+   xref 0046676c in FUN_0046663c @ 0046663c
+   xref 0040479c in FUN_004046a0 @ 004046a0
+##### STRING 004a3860 : FlashCal = %d\n
+   xref 00404bf8 in FUN_00404be8 @ 00404be8
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+undefined4 FUN_00404be8(void)
+
+{
+  _DAT_005dede0 = 2;
+  FUN_00437dd0(s_FlashCal____d_004a3860,2);
+  return 0;
+}
+
+
+INFO  ANALYZING changes made by post scripts: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/rootfs_jffs2/art/nart.out (HeadlessAnalyzer)  
+INFO  REPORT: Post-analysis succeeded for file: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/rootfs_jffs2/art/nart.out (HeadlessAnalyzer)  
+INFO  /nart.out: file created (robomaster) (LocalFileSystem)  
+INFO  REPORT: Save succeeded for: /nart.out (RM_Modules:/nart.out) (HeadlessAnalyzer)  
+INFO  REPORT: Import succeeded (HeadlessAnalyzer)  

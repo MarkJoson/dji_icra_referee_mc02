@@ -1,0 +1,87 @@
+MC02 kernel / USB NCM sk_buff ABI
+Stock kernel addresses verified on /proc/kallsyms. Raw kernel load address: 0x80060000.
+Stock skb_pull updates data at offset 168. Stock skb_put advances tail at offset 156.
+
+firmware_unpack/rebuild_mc02/analysis/kernel/vmlinux.bin:     file format binary
+
+
+Disassembly of section .data:
+
+8022e5a8 <.data+0x1ce5a8>:
+8022e5a8:	8c82004c 	lw	v0,76(a0)
+8022e5ac:	0045182b 	sltu	v1,v0,a1
+8022e5b0:	1460000a 	bnez	v1,0x8022e5dc
+8022e5b4:	00000000 	nop
+8022e5b8:	8c830050 	lw	v1,80(a0)
+8022e5bc:	00451023 	subu	v0,v0,a1
+8022e5c0:	ac82004c 	sw	v0,76(a0)
+8022e5c4:	0043102b 	sltu	v0,v0,v1
+8022e5c8:	00020336 	tne	zero,v0,0xc
+8022e5cc:	8c8200a8 	lw	v0,168(a0)
+8022e5d0:	00451021 	addu	v0,v0,a1
+8022e5d4:	03e00008 	jr	ra
+8022e5d8:	ac8200a8 	sw	v0,168(a0)
+8022e5dc:	03e00008 	jr	ra
+8022e5e0:	00001021 	move	v0,zero
+
+firmware_unpack/rebuild_mc02/analysis/kernel/vmlinux.bin:     file format binary
+
+
+Disassembly of section .data:
+
+8022e6c0 <.data+0x1ce6c0>:
+8022e6c0:	8c830050 	lw	v1,80(a0)
+8022e6c4:	8c82009c 	lw	v0,156(a0)
+8022e6c8:	0003182b 	sltu	v1,zero,v1
+8022e6cc:	00030336 	tne	zero,v1,0xc
+8022e6d0:	8c87004c 	lw	a3,76(a0)
+8022e6d4:	00451821 	addu	v1,v0,a1
+8022e6d8:	ac83009c 	sw	v1,156(a0)
+8022e6dc:	00e53821 	addu	a3,a3,a1
+8022e6e0:	ac87004c 	sw	a3,76(a0)
+8022e6e4:	8c8700a0 	lw	a3,160(a0)
+8022e6e8:	00e3182b 	sltu	v1,a3,v1
+8022e6ec:	10600006 	beqz	v1,0x8022e708
+
+Loaded u_ether test module: rx_submit uses data at offset 176 and tail at offset 164, then stores data in the USB request.
+
+firmware_unpack/rebuild_mc02/build/usb-ncm-trial/trace/u_ether.ko:     file format elf32-tradbigmips
+
+
+Disassembly of section .text:
+
+000012f8 <gether_register_netdev+0x230>:
+    12f8:	0c000000 	jal	0 <gether_set_gadget-0x16c>
+			12f8: R_MIPS_26	__alloc_skb
+    12fc:	2407ffff 	li	a3,-1
+    1300:	14400007 	bnez	v0,1320 <gether_register_netdev+0x258>
+    1304:	00408821 	move	s1,v0
+    1308:	0c000471 	jal	11c4 <gether_register_netdev+0xfc>
+			1308: R_MIPS_26	.text
+    130c:	02402021 	move	a0,s2
+    1310:	1620001b 	bnez	s1,1380 <gether_register_netdev+0x2b8>
+    1314:	2413fff4 	li	s3,-12
+    1318:	080004e2 	j	1388 <gether_register_netdev+0x2c0>
+			1318: R_MIPS_26	.text
+    131c:	00000000 	nop
+    1320:	8c4200b0 	lw	v0,176(v0)
+    1324:	8e2300a4 	lw	v1,164(s1)
+    1328:	02602021 	move	a0,s3
+    132c:	24420002 	addiu	v0,v0,2
+    1330:	24630002 	addiu	v1,v1,2
+    1334:	ae2200b0 	sw	v0,176(s1)
+    1338:	ae2300a4 	sw	v1,164(s1)
+    133c:	ae020000 	sw	v0,0(s0)
+    1340:	3c020000 	lui	v0,0x0
+			1340: R_MIPS_HI16	.text
+    1344:	24421774 	addiu	v0,v0,6004
+			1344: R_MIPS_LO16	.text
+    1348:	ae140004 	sw	s4,4(s0)
+    134c:	ae02001c 	sw	v0,28(s0)
+    1350:	ae110020 	sw	s1,32(s0)
+    1354:	8e620008 	lw	v0,8(s3)
+    1358:	02002821 	move	a1,s0
+    135c:	8c420010 	lw	v0,16(v0)
+    1360:	0040f809 	jalr	v0
+    1364:	02a03021 	move	a2,s5
+    1368:	00409821 	move	s3,v0

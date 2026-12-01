@@ -1,0 +1,179 @@
+    2d6 8C0E
+    2dd p !&
+    57d #UT$
+    8b2  !&s
+    949 @(!<
+    e6d @8!'
+    edf !0c@
+   134a (!$c
+   14f1  0!<
+   1599 @ !<
+   16c7  pHH
+   16d6  !$B
+   1e19  (!$
+   1eb9  (!$
+   244d @ !<
+   24f7 !A``
+   2528 A`` 
+   2685 C(!$c
+   2728 A`` 
+   2790 A`` 
+   2824 A`` 
+   287f +A`` 
+   29e0 cfiamd: erase timeout @ %p
+   29fc cfiamd: D5 erase timeout @ %p
+   2a1c cfiamd: erase mismatch @ %p
+   2a3c D5 timeout
+   2a48 mismatch
+   2a54 cfiamd: write timeout @ %p
+   2a70 cfiamd: write %s @ %p (%x != %x)
+   2a94 ptr is 0x%x
+   2aa4 flashPtr is 0x%x
+   2ab8 cfi.size is 0x%x
+   2acc cfi.type is 0x%x
+   2ae0 cfi.vpp is 0x%x
+   2af4 cfi.wb is 0x%x
+   2b04 cfi.top is 0x%x
+   2b18 cfi.eraseTimeoutMs is 0x%x
+   2b34 cfi.writeTimeoutUs is 0x%x
+   2b50 cfi.bBlocks is 0x%x
+   2b68 cfi.base is 0x%x
+   2b7c cfi.blockSize is 0x%x
+   2b94 base is 0x%x
+   2ba4 basePtr is 0x%x
+   2bb8 off is 0x%x
+   2bc8 i=0:fPtr=0x%x:fS=0x%x:ebSize=0x%x
+   2bec i=1:fPtr=0x%x:fS=0x%x:ebSize=0x%x
+   2c10 i=2:fPtr=0x%x:fS=0x%x:ebSize=0x%x
+   2c34 i is %x, cfi.ebNum is 0x%x
+   2c50 i is %x, cfi.ebSize is 0x%x
+   2c72 Could not find flash device!
+   2c94 memory allocation fail
+   2cac sysFlashConfigWrite: failed rc=%d
+   2cd0 DK:: Invalid client 
+   2ce8 DK:: get_cli_info failed, cli_id : %d 
+   2d10 DK::Push Event Failed 
+   2d28 DK::Event Type %d not supported 
+   2d4c DK :: Copy_from_user failed
+   2d6c DK:: Copy_from_user failed
+   2d88 DK::FWR  Unable to allocate memory Failed
+   2db4 DK:: dk_flash_write Failed
+   2dd0 DK::Unreconginzed ioctl command %d 
+   2dfc dk_dev_init::status after register_chrdev(dk) = %d
+   2e34 dk_uart
+   2e3c DK::Add client %d 
+   2e51 3DK:: unable to remap registers 
+   2e74 linuxdk
+   2e7d 3DK:: unable to request irq 
+   2e9c DK::Reg phy addr = %lx vir Addr = %lx 
+   2ec4 DK::Irq = %x 
+   2ed5 3DK:: unable to allocate contigous memory 
+   2f04 DK::Allocated 0x%x bytes memory 
+   2f28 DK::Using memory already allocated at %lx 
+   2f54 DK::memory vir Addr = %lx phy Addr = %lx 
+   2f80 DK:: Only %d clients supported 
+   2fa4 DK::Remove client 
+   2fb8 DK:: Invalid client in remove_client 
+   2fe0 DK::Free reg space phy=%lx vir=%lx 
+   3008 DK::Free irq = %x 
+   301c DK::Freeing memory at %lx 
+   3038 page order=%d
+   3048 DK::register_client:Device not found 
+   3070 DK::Regsitering client %d 
+   308c DK::register_client:Invalid client 
+   30b4 DK::register_client:Client alreay in use 
+   30e0 DK::Unregsitering client %d 
+   3100 DK::unregister_client:Invalid client 
+   3128 DK::unregister_client:Client not registered 
+   3158 DK::reg_read:Invalid client 
+   3178 DK::reg_write:Invalid client 
+   3198 DK::Reg write @ 0x%08lx : 0x%04x 
+   31bc DK::rtc_reg_read:Invalid client 
+   31e0 DK::cfg_read:Invalid client 
+   3200 DK::get_client_info:Invalid client 
+   3229 3 Base Phsycal address :0x%x
+   3249 3DK:: unable to add client 
+   3268 CHIP REV ID: %x
+   327c DK::Cannot register device 
+   329c Error in initializing wmac 
+   32bc DK::Ilegal event type found in ISR event queue!
+   32f0 DK::Unable to copy event in interrupt
+   3318 DK::Unable to remove event from ISR queue 
+   3344 DK::Unable to push event onto triggered queue
+   3374 DK:: Unable to allocate memory in createEvent()!
+   33a8 DK::Illegal pointer passed to copyEvent!
+   33d4 Error: Unable to allocate memory for new event!
+   3408 DK::illegal pointer passed to pushEvent()!
+   3434 DK::illegal pointer passed to removeEvent()
+   3464 DK::illegal pointer passed to checkForEvents()
+   349c license=GPL
+   34a8 depends=
+   3661 .symtab
+   3669 .strtab
+   3671 .shstrtab
+   367b .rel.text
+   3685 .rel.fixup
+   3690 .rel.init.text
+   369f .rel.exit.text
+   36ae .rel.rodata
+   36ba .rodata.str1.4
+   36c9 .rel__ex_table
+   36d8 .modinfo
+   36e1 .rel.data
+   36eb .rel.gnu.linkonce.this_module
+   3709 .sbss
+   370f .bss
+   4515 $LC0
+   451a $LC1
+   451f $LC2
+   4524 $LC5
+   4529 $LC3
+   452e $LC4
+   4533 $LC6
+   4538 $LC7
+   453d $LC8
+   4542 $LC9
+   4547 $LC10
+   454d $LC11
+   4553 $LC12
+   4559 $LC13
+   455f $LC14
+   4565 $LC15
+   456b $LC16
+   4571 $LC25
+   4577 $LC26
+   457d $LC17
+   4583 $LC18
+   4589 $LC19
+   458f $LC20
+   4595 $LC21
+   459b $LC22
+   45a1 $LC23
+   45a7 $LC24
+   45ad $LC27
+   45b3 $LC28
+   45b9 $LC29
+   4651 free_irq
+   465a __udelay
+   4663 __class_create
+   4672 __this_module
+   4680 __iounmap
+   468a remap_pfn_range
+   469a kfree
+   46a0 free_pages
+   46ab __release_region
+   46bc high_memory
+   46c8 __get_free_pages
+   46d9 kmem_cache_alloc
+   46ea __ioremap
+   46f4 request_threaded_irq
+   4709 device_create
+   4717 printk
+   471e memset
+   4725 __copy_user
+   4731 __register_chrdev
+   4743 iomem_resource
+   4752 mem_map
+   475a __kmalloc
+   4764 kmalloc_caches
+   4773 __unregister_chrdev

@@ -1,0 +1,44 @@
+
+Symbol table '.symtab' contains 41 entries:
+   Num:    Value  Size Type    Bind   Vis      Ndx Name
+     0: 00000000     0 NOTYPE  LOCAL  DEFAULT  UND 
+     1: 00000000     0 SECTION LOCAL  DEFAULT    1 .text
+     2: 00000000     0 SECTION LOCAL  DEFAULT    3 .text.unlikely
+     3: 00000000     0 SECTION LOCAL  DEFAULT    5 .init.text
+     4: 00000000     0 SECTION LOCAL  DEFAULT    9 .rodata
+     5: 00000000     0 SECTION LOCAL  DEFAULT   10 .rodata.str1.4
+     6: 00000000     0 SECTION LOCAL  DEFAULT   14 .data
+     7: 00000000     0 SECTION LOCAL  DEFAULT   16 .ref.data
+     8: 00000000     0 SECTION LOCAL  DEFAULT   20 .bss
+     9: 00000000     0 NOTYPE  LOCAL  DEFAULT   10 $LC0
+    10: 00000004     0 NOTYPE  LOCAL  DEFAULT   10 $LC1
+    11: 0000000c     0 NOTYPE  LOCAL  DEFAULT   10 $LC2
+    12: 00000014     0 NOTYPE  LOCAL  DEFAULT   10 $LC3
+    13: 00000018     0 NOTYPE  LOCAL  DEFAULT   10 $LC4
+    14: 00000038     0 NOTYPE  LOCAL  DEFAULT   10 $LC5
+    15: 00000048     0 NOTYPE  LOCAL  DEFAULT   10 $LC6
+    16: 00000058     0 NOTYPE  LOCAL  DEFAULT   10 $LC7
+    17: 00000000    12 FUNC    LOCAL  DEFAULT    7 cleanup_module
+    18: 000000fc   216 FUNC    LOCAL  DEFAULT    5 init_module
+    19: 00000000     0 SECTION LOCAL  DEFAULT    7 .exit.text
+    20: 00000000     0 SECTION LOCAL  DEFAULT   11 .modinfo
+    21: 00000000     0 SECTION LOCAL  DEFAULT   12 __param
+    22: 00000000     0 SECTION LOCAL  DEFAULT   18 .gnu.linkonce.this_module
+    23: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_remove_function
+    24: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND param_ops_uint
+    25: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND param_ops_ushort
+    26: 00000000   328 OBJECT  GLOBAL DEFAULT   18 __this_module
+    27: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_get_function_instance
+    28: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_add_config_only
+    29: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_string_ids_tab
+    30: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_get_function
+    31: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_composite_unregister
+    32: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_put_function
+    33: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_add_function
+    34: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_composite_probe
+    35: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND _dev_info
+    36: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_composite_overwrite_options
+    37: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_put_function_instance
+    38: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND param_ops_charp
+    39: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND usb_ep_autoconfig_reset
+    40: 00000000     0 NOTYPE  GLOBAL DEFAULT  UND param_ops_bool

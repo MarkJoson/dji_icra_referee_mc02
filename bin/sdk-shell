@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Start a shell with the OpenWrt SDK cross toolchain on PATH and STAGING_DIR set.
+set -euo pipefail
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+source "$ROOT/env/env.sh"
+
+SDK=$MC02_SDK
+TOOLCHAIN=$SDK/staging_dir/toolchain-mips_34kc_gcc-4.8-linaro_uClibc-0.9.33.2/bin
+[ -d "$TOOLCHAIN" ] || { echo "SDK toolchain missing: $TOOLCHAIN" >&2; exit 1; }
+export STAGING_DIR="$SDK/staging_dir"
+export PATH="$TOOLCHAIN:$PATH"
+exec bash --rcfile <(printf '. %q\n' "$MC02_ROOT/env/env.sh") "$@"

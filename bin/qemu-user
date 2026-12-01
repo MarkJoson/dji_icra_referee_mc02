@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Run the qemu user-mode full harness (real loader + wifiapp in a chroot).
+set -euo pipefail
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+source "$ROOT/env/env.sh"
+exec bash "$MC02_ENV/qemu/user/qemu_full.sh" "$@"

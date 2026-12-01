@@ -1,0 +1,4 @@
+qemu-mips: USB request buffer setup using a synthetic skb with stock MC02 offsets
+Exit bits: 1 = incorrect RX pointer/tail, 2 = incorrect TX pointer/length
+SDK: exit 3 (expected 3)
+MC02: exit 0 (expected 0)

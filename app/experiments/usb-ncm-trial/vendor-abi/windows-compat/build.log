@@ -1,0 +1,11 @@
+make: Entering directory '/home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/sdk/OpenWrt-SDK-ar71xx-for-linux-x86_64-gcc-4.8-linaro_uClibc-0.9.33.2/build_dir/target-mips_34kc_uClibc-0.9.33.2/linux-ar71xx_generic/linux-3.10.49'
+  CC [M]  /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/build/usb-ncm-trial/vendor-abi/windows-compat/u_ether.o
+  CC [M]  /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/build/usb-ncm-trial/vendor-abi/windows-compat/f_ncm.o
+  LD [M]  /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/build/usb-ncm-trial/vendor-abi/windows-compat/usb_f_ncm.o
+  Building modules, stage 2.
+  MODPOST 2 modules
+  CC      /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/build/usb-ncm-trial/vendor-abi/windows-compat/u_ether.mod.o
+  LD [M]  /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/build/usb-ncm-trial/vendor-abi/windows-compat/u_ether.ko
+  CC      /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/build/usb-ncm-trial/vendor-abi/windows-compat/usb_f_ncm.mod.o
+  LD [M]  /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/build/usb-ncm-trial/vendor-abi/windows-compat/usb_f_ncm.ko
+make: Leaving directory '/home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/sdk/OpenWrt-SDK-ar71xx-for-linux-x86_64-gcc-4.8-linaro_uClibc-0.9.33.2/build_dir/target-mips_34kc_uClibc-0.9.33.2/linux-ar71xx_generic/linux-3.10.49'

@@ -1,0 +1,55 @@
+before_usb0_cycle
+  usb0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+udhcpd (v1.22.1) started
+after_usb0_cycle
+2: usb0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    inet 192.168.77.1/30 scope global usb0
+       valid_lft forever preferred_lft forever
+  usb0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+udhcpd (v1.22.1) started
+397
+[  338.350000] configfs-gadget gadget: Wrong NDP SIGN
+[  338.460000] configfs-gadget gadget: Wrong NDP SIGN
+[  339.580000] configfs-gadget gadget: Wrong NDP SIGN
+[  339.580000] configfs-gadget gadget: Wrong NDP SIGN
+[  340.640000] configfs-gadget gadget: Wrong NDP SIGN
+[  340.640000] configfs-gadget gadget: Wrong NDP SIGN
+[  347.730000] configfs-gadget gadget: Wrong NDP SIGN
+[  352.730000] configfs-gadget gadget: Wrong NDP SIGN
+[  360.550000] configfs-gadget gadget: Wrong NDP SIGN
+[  369.750000] configfs-gadget gadget: Wrong NDP SIGN
+[  369.850000] configfs-gadget gadget: Wrong NDP SIGN
+[  370.980000] configfs-gadget gadget: Wrong NDP SIGN
+[  370.980000] configfs-gadget gadget: Wrong NDP SIGN
+[  373.070000] configfs-gadget gadget: Wrong NDP SIGN
+[  373.070000] configfs-gadget gadget: Wrong NDP SIGN
+[  377.430000] configfs-gadget gadget: Wrong NDP SIGN
+dc1f933d-db38-400d-bed2-82b15b110cf7
+75.31 37.10
+27d8311f5fe5a7da3eed649bca0e4909  /etc/robomaster/bin/rm_init.sh
+402
+1
+  usb0:   15403      98    0   38    0     0          0         0      888       3    0    0    0     0       0          0
+udhcpd (v1.22.1) started
+Sending OFFER of 192.168.77.2
+Sending ACK to 192.168.77.2
+SSH=192.168.1.11
+Sending ACK to 192.168.77.2
+ARPING to 192.168.77.2 from 192.168.77.1 via usb0
+Unicast reply from 192.168.77.2 [42:c3:f1:40:dd:c7] 1.151ms
+Unicast reply from 192.168.77.2 [42:c3:f1:40:dd:c7] 2.018ms
+Unicast reply from 192.168.77.2 [42:c3:f1:40:dd:c7] 603.914ms
+Sent 2 probe(s) (1 broadcast(s))
+Received 3 reply (0 request(s), 0 broadcast(s))
+ipv4_ping_from_mc02:
+PING 192.168.77.2 (192.168.77.2): 56 data bytes
+
+--- 192.168.77.2 ping statistics ---
+2 packets transmitted, 0 packets received, 100% packet loss
+wifiapp=402
+Sending ACK to 192.168.77.2
+    inet 192.168.1.11/24 brd 192.168.1.255 scope global wlan0
+402
+dd10b8fef846874a7a425b40e7db8ac7  /etc/robomaster/bin/mc02-usb-ncm/usb_f_ncm.ko
+f35f51f4056e746652f6a2411ae6331f  /etc/robomaster/backup/mc02-usb-ncm-windows-20261201/usb_f_ncm.original.ko
+windows_ncm_fix_committed

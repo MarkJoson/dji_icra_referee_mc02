@@ -1,0 +1,2107 @@
+
+firmware_unpack/rebuild_mc02/build/usb-ncm-trial/vendor-abi/f_ncm.o:     file format elf32-tradbigmips
+
+
+Disassembly of section .text:
+
+00000000 <ncm_get_alt>:
+       0:	90820088 	lbu	v0,136(a0)
+       4:	10a20005 	beq	a1,v0,1c <ncm_get_alt+0x1c>
+       8:	00000000 	nop
+       c:	8c82005c 	lw	v0,92(a0)
+      10:	8c420000 	lw	v0,0(v0)
+      14:	03e00008 	jr	ra
+      18:	0002102b 	sltu	v0,zero,v0
+      1c:	03e00008 	jr	ra
+      20:	00001021 	move	v0,zero
+
+00000024 <f_ncm_opts_attr_show>:
+      24:	8cb9000c 	lw	t9,12(a1)
+      28:	13200003 	beqz	t9,38 <f_ncm_opts_attr_show+0x14>
+      2c:	00000000 	nop
+      30:	03200008 	jr	t9
+      34:	00c02821 	move	a1,a2
+      38:	03e00008 	jr	ra
+      3c:	00001021 	move	v0,zero
+
+00000040 <f_ncm_opts_attr_store>:
+      40:	8cb90010 	lw	t9,16(a1)
+      44:	00c01021 	move	v0,a2
+      48:	13200003 	beqz	t9,58 <f_ncm_opts_attr_store+0x18>
+      4c:	00e03021 	move	a2,a3
+      50:	03200008 	jr	t9
+      54:	00402821 	move	a1,v0
+      58:	03e00008 	jr	ra
+      5c:	2402ffea 	li	v0,-22
+
+00000060 <ncm_free>:
+      60:	27bdffe0 	addiu	sp,sp,-32
+      64:	afbf001c 	sw	ra,28(sp)
+      68:	afb10018 	sw	s1,24(sp)
+      6c:	afb00014 	sw	s0,20(sp)
+      70:	0c000000 	jal	0 <ncm_get_alt>
+			70: R_MIPS_26	kfree
+      74:	8c900054 	lw	s0,84(a0)
+      78:	2611005c 	addiu	s1,s0,92
+      7c:	0c000000 	jal	0 <ncm_get_alt>
+			7c: R_MIPS_26	mutex_lock
+      80:	02202021 	move	a0,s1
+      84:	8e020068 	lw	v0,104(s0)
+      88:	02202021 	move	a0,s1
+      8c:	2442ffff 	addiu	v0,v0,-1
+      90:	ae020068 	sw	v0,104(s0)
+      94:	8fbf001c 	lw	ra,28(sp)
+      98:	8fb10018 	lw	s1,24(sp)
+      9c:	8fb00014 	lw	s0,20(sp)
+      a0:	08000000 	j	0 <ncm_get_alt>
+			a0: R_MIPS_26	mutex_unlock
+      a4:	27bd0020 	addiu	sp,sp,32
+
+000000a8 <ncm_ep0out_complete>:
+      a8:	8ca2002c 	lw	v0,44(a1)
+      ac:	8ca30020 	lw	v1,32(a1)
+      b0:	1440001b 	bnez	v0,120 <ncm_ep0out_complete+0x78>
+      b4:	aca00020 	sw	zero,32(a1)
+      b8:	8ca60030 	lw	a2,48(a1)
+      bc:	8ca20004 	lw	v0,4(a1)
+      c0:	14c20017 	bne	a2,v0,120 <ncm_ep0out_complete+0x78>
+      c4:	00000000 	nop
+      c8:	8ca20000 	lw	v0,0(a1)
+      cc:	90460001 	lbu	a2,1(v0)
+      d0:	90450002 	lbu	a1,2(v0)
+      d4:	00063200 	sll	a2,a2,0x8
+      d8:	00052c00 	sll	a1,a1,0x10
+      dc:	00c53025 	or	a2,a2,a1
+      e0:	90450000 	lbu	a1,0(v0)
+      e4:	00c53025 	or	a2,a2,a1
+      e8:	90450003 	lbu	a1,3(v0)
+      ec:	00052e00 	sll	a1,a1,0x18
+      f0:	00c51025 	or	v0,a2,a1
+      f4:	2c450800 	sltiu	a1,v0,2048
+      f8:	14a00009 	bnez	a1,120 <ncm_ep0out_complete+0x78>
+      fc:	3c050000 	lui	a1,0x0
+			fc: R_MIPS_HI16	.data
+     100:	8ca501d8 	lw	a1,472(a1)
+			100: R_MIPS_LO16	.data
+     104:	7c0528a0 	wsbh	a1,a1
+     108:	00252c02 	ror	a1,a1,0x10
+     10c:	00a2282b 	sltu	a1,a1,v0
+     110:	14a00003 	bnez	a1,120 <ncm_ep0out_complete+0x78>
+     114:	00000000 	nop
+     118:	03e00008 	jr	ra
+     11c:	ac620074 	sw	v0,116(v1)
+     120:	8c820008 	lw	v0,8(a0)
+     124:	8c590018 	lw	t9,24(v0)
+     128:	03200008 	jr	t9
+     12c:	24050001 	li	a1,1
+
+00000130 <ncm_do_notify>:
+     130:	27bdffe0 	addiu	sp,sp,-32
+     134:	afb00014 	sw	s0,20(sp)
+     138:	afbf001c 	sw	ra,28(sp)
+     13c:	afb10018 	sw	s1,24(sp)
+     140:	8c820014 	lw	v0,20(a0)
+     144:	8c91009c 	lw	s1,156(a0)
+     148:	00808021 	move	s0,a0
+     14c:	12200047 	beqz	s1,26c <ncm_do_notify+0x13c>
+     150:	8c45001c 	lw	a1,28(v0)
+     154:	908300a0 	lbu	v1,160(a0)
+     158:	24040001 	li	a0,1
+     15c:	10640007 	beq	v1,a0,17c <ncm_do_notify+0x4c>
+     160:	8e220000 	lw	v0,0(s1)
+     164:	10600041 	beqz	v1,26c <ncm_do_notify+0x13c>
+     168:	24040002 	li	a0,2
+     16c:	10640011 	beq	v1,a0,1b4 <ncm_do_notify+0x84>
+     170:	2403ffa1 	li	v1,-95
+     174:	0800008b 	j	22c <ncm_do_notify+0xfc>
+			174: R_MIPS_26	.text
+     178:	a0430000 	sb	v1,0(v0)
+     17c:	a0400001 	sb	zero,1(v0)
+     180:	920400a1 	lbu	a0,161(s0)
+     184:	10800003 	beqz	a0,194 <ncm_do_notify+0x64>
+     188:	00000000 	nop
+     18c:	08000066 	j	198 <ncm_do_notify+0x68>
+			18c: R_MIPS_26	.text
+     190:	a0430002 	sb	v1,2(v0)
+     194:	a0400002 	sb	zero,2(v0)
+     198:	24030008 	li	v1,8
+     19c:	a0400003 	sb	zero,3(v0)
+     1a0:	a0400006 	sb	zero,6(v0)
+     1a4:	a0400007 	sb	zero,7(v0)
+     1a8:	ae230004 	sw	v1,4(s1)
+     1ac:	08000089 	j	224 <ncm_do_notify+0xf4>
+			1ac: R_MIPS_26	.text
+     1b0:	a20000a0 	sb	zero,160(s0)
+     1b4:	2403002a 	li	v1,42
+     1b8:	a0430001 	sb	v1,1(v0)
+     1bc:	24030008 	li	v1,8
+     1c0:	a0430006 	sb	v1,6(v0)
+     1c4:	24030010 	li	v1,16
+     1c8:	a0400002 	sb	zero,2(v0)
+     1cc:	a0400003 	sb	zero,3(v0)
+     1d0:	a0400007 	sb	zero,7(v0)
+     1d4:	ae230004 	sw	v1,4(s1)
+     1d8:	8ca30000 	lw	v1,0(a1)
+     1dc:	8c650014 	lw	a1,20(v1)
+     1e0:	2ca50003 	sltiu	a1,a1,3
+     1e4:	14a00005 	bnez	a1,1fc <ncm_do_notify+0xcc>
+     1e8:	8e240000 	lw	a0,0(s1)
+     1ec:	8c650010 	lw	a1,16(v1)
+     1f0:	24030003 	li	v1,3
+     1f4:	10a30004 	beq	a1,v1,208 <ncm_do_notify+0xd8>
+     1f8:	00000000 	nop
+     1fc:	3c030094 	lui	v1,0x94
+     200:	08000083 	j	20c <ncm_do_notify+0xdc>
+			200: R_MIPS_26	.text
+     204:	24637000 	addiu	v1,v1,28672
+     208:	3c031964 	lui	v1,0x1964
+     20c:	7c0318a0 	wsbh	v1,v1
+     210:	00231c02 	ror	v1,v1,0x10
+     214:	ac830008 	sw	v1,8(a0)
+     218:	ac83000c 	sw	v1,12(a0)
+     21c:	24030001 	li	v1,1
+     220:	a20300a0 	sb	v1,160(s0)
+     224:	2403ffa1 	li	v1,-95
+     228:	a0430000 	sb	v1,0(v0)
+     22c:	92030088 	lbu	v1,136(s0)
+     230:	7c0318a0 	wsbh	v1,v1
+     234:	3063ffff 	andi	v1,v1,0xffff
+     238:	00032202 	srl	a0,v1,0x8
+     23c:	a0440004 	sb	a0,4(v0)
+     240:	a0430005 	sb	v1,5(v0)
+     244:	ae00009c 	sw	zero,156(s0)
+     248:	8e040098 	lw	a0,152(s0)
+     24c:	02202821 	move	a1,s1
+     250:	8c820008 	lw	v0,8(a0)
+     254:	8c420010 	lw	v0,16(v0)
+     258:	0040f809 	jalr	v0
+     25c:	24060020 	li	a2,32
+     260:	04410003 	bgez	v0,270 <ncm_do_notify+0x140>
+     264:	8fbf001c 	lw	ra,28(sp)
+     268:	ae11009c 	sw	s1,156(s0)
+     26c:	8fbf001c 	lw	ra,28(sp)
+     270:	8fb10018 	lw	s1,24(sp)
+     274:	8fb00014 	lw	s0,20(sp)
+     278:	03e00008 	jr	ra
+     27c:	27bd0020 	addiu	sp,sp,32
+
+00000280 <ncm_notify_complete>:
+     280:	27bdffe8 	addiu	sp,sp,-24
+     284:	8ca40020 	lw	a0,32(a1)
+     288:	afbf0014 	sw	ra,20(sp)
+     28c:	8ca2002c 	lw	v0,44(a1)
+     290:	2403ff71 	li	v1,-143
+     294:	10430003 	beq	v0,v1,2a4 <ncm_notify_complete+0x24>
+     298:	2403ff7d 	li	v1,-131
+     29c:	14430002 	bne	v0,v1,2a8 <ncm_notify_complete+0x28>
+     2a0:	00000000 	nop
+     2a4:	a08000a0 	sb	zero,160(a0)
+     2a8:	0c00004c 	jal	130 <ncm_do_notify>
+			2a8: R_MIPS_26	.text
+     2ac:	ac85009c 	sw	a1,156(a0)
+     2b0:	8fbf0014 	lw	ra,20(sp)
+     2b4:	03e00008 	jr	ra
+     2b8:	27bd0018 	addiu	sp,sp,24
+
+000002bc <ncm_unwrap_ntb>:
+     2bc:	27bdffb0 	addiu	sp,sp,-80
+     2c0:	afbe0048 	sw	s8,72(sp)
+     2c4:	afb1002c 	sw	s1,44(sp)
+     2c8:	afb00028 	sw	s0,40(sp)
+     2cc:	afbf004c 	sw	ra,76(sp)
+     2d0:	afb70044 	sw	s7,68(sp)
+     2d4:	afb60040 	sw	s6,64(sp)
+     2d8:	afb5003c 	sw	s5,60(sp)
+     2dc:	afb40038 	sw	s4,56(sp)
+     2e0:	afb30034 	sw	s3,52(sp)
+     2e4:	afb20030 	sw	s2,48(sp)
+     2e8:	8ca200a8 	lw	v0,168(a1)
+     2ec:	8c9600a4 	lw	s6,164(a0)
+     2f0:	0080f021 	move	s8,a0
+     2f4:	908400a8 	lbu	a0,168(a0)
+     2f8:	24110004 	li	s1,4
+     2fc:	00a08021 	move	s0,a1
+     300:	0004880a 	movz	s1,zero,a0
+     304:	90450001 	lbu	a1,1(v0)
+     308:	90440002 	lbu	a0,2(v0)
+     30c:	3c030000 	lui	v1,0x0
+			30c: R_MIPS_HI16	.data
+     310:	00052a00 	sll	a1,a1,0x8
+     314:	00042400 	sll	a0,a0,0x10
+     318:	00a42825 	or	a1,a1,a0
+     31c:	90440000 	lbu	a0,0(v0)
+     320:	afa60058 	sw	a2,88(sp)
+     324:	8c6601e4 	lw	a2,484(v1)
+			324: R_MIPS_LO16	.data
+     328:	00a42825 	or	a1,a1,a0
+     32c:	90440003 	lbu	a0,3(v0)
+     330:	7c0630a0 	wsbh	a2,a2
+     334:	00263402 	ror	a2,a2,0x10
+     338:	00042600 	sll	a0,a0,0x18
+     33c:	00a42825 	or	a1,a1,a0
+     340:	8ec40000 	lw	a0,0(s6)
+     344:	10a40018 	beq	a1,a0,3a8 <ncm_unwrap_ntb+0xec>
+     348:	3c050000 	lui	a1,0x0
+			348: R_MIPS_HI16	$LC0
+     34c:	8fc20014 	lw	v0,20(s8)
+     350:	8e06004c 	lw	a2,76(s0)
+     354:	8c42001c 	lw	v0,28(v0)
+     358:	24a50000 	addiu	a1,a1,0
+			358: R_MIPS_LO16	$LC0
+     35c:	8c440000 	lw	a0,0(v0)
+     360:	0c000000 	jal	0 <ncm_get_alt>
+			360: R_MIPS_26	_dev_info
+     364:	24840028 	addiu	a0,a0,40
+     368:	24020001 	li	v0,1
+     36c:	afa20010 	sw	v0,16(sp)
+     370:	8e0200a8 	lw	v0,168(s0)
+     374:	3c040000 	lui	a0,0x0
+			374: R_MIPS_HI16	$LC1
+     378:	3c050000 	lui	a1,0x0
+			378: R_MIPS_HI16	$LC2
+     37c:	afa20014 	sw	v0,20(sp)
+     380:	24020020 	li	v0,32
+     384:	afa20018 	sw	v0,24(sp)
+     388:	afa0001c 	sw	zero,28(sp)
+     38c:	24840000 	addiu	a0,a0,0
+			38c: R_MIPS_LO16	$LC1
+     390:	24a50000 	addiu	a1,a1,0
+			390: R_MIPS_LO16	$LC2
+     394:	24060001 	li	a2,1
+     398:	0c000000 	jal	0 <ncm_get_alt>
+			398: R_MIPS_26	print_hex_dump
+     39c:	24070020 	li	a3,32
+     3a0:	0800020d 	j	834 <ncm_unwrap_ntb+0x578>
+			3a0: R_MIPS_26	.text
+     3a4:	2411ffea 	li	s1,-22
+     3a8:	90480005 	lbu	t0,5(v0)
+     3ac:	90440004 	lbu	a0,4(v0)
+     3b0:	00084200 	sll	t0,t0,0x8
+     3b4:	01044025 	or	t0,t0,a0
+     3b8:	8ec40008 	lw	a0,8(s6)
+     3bc:	11040007 	beq	t0,a0,3dc <ncm_unwrap_ntb+0x120>
+     3c0:	3c050000 	lui	a1,0x0
+			3c0: R_MIPS_HI16	$LC3
+     3c4:	8fc20014 	lw	v0,20(s8)
+     3c8:	24a50000 	addiu	a1,a1,0
+			3c8: R_MIPS_LO16	$LC3
+     3cc:	8c42001c 	lw	v0,28(v0)
+     3d0:	8c440000 	lw	a0,0(v0)
+     3d4:	080001bb 	j	6ec <ncm_unwrap_ntb+0x430>
+			3d4: R_MIPS_26	.text
+     3d8:	24840028 	addiu	a0,a0,40
+     3dc:	8ec50018 	lw	a1,24(s6)
+     3e0:	24090001 	li	t1,1
+     3e4:	10a9000c 	beq	a1,t1,418 <ncm_unwrap_ntb+0x15c>
+     3e8:	90440009 	lbu	a0,9(v0)
+     3ec:	24090002 	li	t1,2
+     3f0:	14a900ec 	bne	a1,t1,7a4 <ncm_unwrap_ntb+0x4e8>
+     3f4:	00042200 	sll	a0,a0,0x8
+     3f8:	9049000a 	lbu	t1,10(v0)
+     3fc:	00094c00 	sll	t1,t1,0x10
+     400:	00892025 	or	a0,a0,t1
+     404:	90490008 	lbu	t1,8(v0)
+     408:	00892025 	or	a0,a0,t1
+     40c:	9049000b 	lbu	t1,11(v0)
+     410:	08000108 	j	420 <ncm_unwrap_ntb+0x164>
+			410: R_MIPS_26	.text
+     414:	00094e00 	sll	t1,t1,0x18
+     418:	90490008 	lbu	t1,8(v0)
+     41c:	00042200 	sll	a0,a0,0x8
+     420:	00892025 	or	a0,a0,t1
+     424:	00c4202b 	sltu	a0,a2,a0
+     428:	10800008 	beqz	a0,44c <ncm_unwrap_ntb+0x190>
+     42c:	24090001 	li	t1,1
+     430:	8fc20014 	lw	v0,20(s8)
+     434:	3c050000 	lui	a1,0x0
+			434: R_MIPS_HI16	$LC4
+     438:	24a50000 	addiu	a1,a1,0
+			438: R_MIPS_LO16	$LC4
+     43c:	8c42001c 	lw	v0,28(v0)
+     440:	8c440000 	lw	a0,0(v0)
+     444:	080001bb 	j	6ec <ncm_unwrap_ntb+0x430>
+			444: R_MIPS_26	.text
+     448:	24840028 	addiu	a0,a0,40
+     44c:	00052840 	sll	a1,a1,0x1
+     450:	24440008 	addiu	a0,v0,8
+     454:	00852021 	addu	a0,a0,a1
+     458:	8ec5001c 	lw	a1,28(s6)
+     45c:	10a9000c 	beq	a1,t1,490 <ncm_unwrap_ntb+0x1d4>
+     460:	90860001 	lbu	a2,1(a0)
+     464:	24090002 	li	t1,2
+     468:	14a900ce 	bne	a1,t1,7a4 <ncm_unwrap_ntb+0x4e8>
+     46c:	00063200 	sll	a2,a2,0x8
+     470:	90850002 	lbu	a1,2(a0)
+     474:	00052c00 	sll	a1,a1,0x10
+     478:	00c53025 	or	a2,a2,a1
+     47c:	90850000 	lbu	a1,0(a0)
+     480:	90840003 	lbu	a0,3(a0)
+     484:	00c53025 	or	a2,a2,a1
+     488:	08000126 	j	498 <ncm_unwrap_ntb+0x1dc>
+			488: R_MIPS_26	.text
+     48c:	00042600 	sll	a0,a0,0x18
+     490:	90840000 	lbu	a0,0(a0)
+     494:	00063200 	sll	a2,a2,0x8
+     498:	00c43025 	or	a2,a2,a0
+     49c:	30c40003 	andi	a0,a2,0x3
+     4a0:	10800009 	beqz	a0,4c8 <ncm_unwrap_ntb+0x20c>
+     4a4:	00c8402b 	sltu	t0,a2,t0
+     4a8:	11000007 	beqz	t0,4c8 <ncm_unwrap_ntb+0x20c>
+     4ac:	3c050000 	lui	a1,0x0
+			4ac: R_MIPS_HI16	$LC5
+     4b0:	8fc20014 	lw	v0,20(s8)
+     4b4:	24a50000 	addiu	a1,a1,0
+			4b4: R_MIPS_LO16	$LC5
+     4b8:	8c42001c 	lw	v0,28(v0)
+     4bc:	8c440000 	lw	a0,0(v0)
+     4c0:	08000199 	j	664 <ncm_unwrap_ntb+0x3a8>
+			4c0: R_MIPS_26	.text
+     4c4:	24840028 	addiu	a0,a0,40
+     4c8:	00461021 	addu	v0,v0,a2
+     4cc:	90450001 	lbu	a1,1(v0)
+     4d0:	90440002 	lbu	a0,2(v0)
+     4d4:	00052a00 	sll	a1,a1,0x8
+     4d8:	00042400 	sll	a0,a0,0x10
+     4dc:	00a42825 	or	a1,a1,a0
+     4e0:	90440000 	lbu	a0,0(v0)
+     4e4:	00a42825 	or	a1,a1,a0
+     4e8:	90440003 	lbu	a0,3(v0)
+     4ec:	00042600 	sll	a0,a0,0x18
+     4f0:	00a42825 	or	a1,a1,a0
+     4f4:	8fc400ac 	lw	a0,172(s8)
+     4f8:	10a40007 	beq	a1,a0,518 <ncm_unwrap_ntb+0x25c>
+     4fc:	3c050000 	lui	a1,0x0
+			4fc: R_MIPS_HI16	$LC6
+     500:	8fc20014 	lw	v0,20(s8)
+     504:	24a50000 	addiu	a1,a1,0
+			504: R_MIPS_LO16	$LC6
+     508:	8c42001c 	lw	v0,28(v0)
+     50c:	8c440000 	lw	a0,0(v0)
+     510:	080001bb 	j	6ec <ncm_unwrap_ntb+0x430>
+			510: R_MIPS_26	.text
+     514:	24840028 	addiu	a0,a0,40
+     518:	90460005 	lbu	a2,5(v0)
+     51c:	90440004 	lbu	a0,4(v0)
+     520:	8ed4000c 	lw	s4,12(s6)
+     524:	00063200 	sll	a2,a2,0x8
+     528:	00c43025 	or	a2,a2,a0
+     52c:	8ec40014 	lw	a0,20(s6)
+     530:	000428c0 	sll	a1,a0,0x3
+     534:	00b42821 	addu	a1,a1,s4
+     538:	00c5282b 	sltu	a1,a2,a1
+     53c:	14a00006 	bnez	a1,558 <ncm_unwrap_ntb+0x29c>
+     540:	00000000 	nop
+     544:	8ec50010 	lw	a1,16(s6)
+     548:	00c5001b 	divu	zero,a2,a1
+     54c:	00004010 	mfhi	t0
+     550:	11000008 	beqz	t0,574 <ncm_unwrap_ntb+0x2b8>
+     554:	00000000 	nop
+     558:	8fc20014 	lw	v0,20(s8)
+     55c:	3c050000 	lui	a1,0x0
+			55c: R_MIPS_HI16	$LC7
+     560:	24a50000 	addiu	a1,a1,0
+			560: R_MIPS_LO16	$LC7
+     564:	8c42001c 	lw	v0,28(v0)
+     568:	8c440000 	lw	a0,0(v0)
+     56c:	08000199 	j	664 <ncm_unwrap_ntb+0x3a8>
+			56c: R_MIPS_26	.text
+     570:	24840028 	addiu	a0,a0,40
+     574:	8ec90020 	lw	t1,32(s6)
+     578:	8ec50028 	lw	a1,40(s6)
+     57c:	24420006 	addiu	v0,v0,6
+     580:	00094840 	sll	t1,t1,0x1
+     584:	00494821 	addu	t1,v0,t1
+     588:	00052840 	sll	a1,a1,0x1
+     58c:	01254821 	addu	t1,t1,a1
+     590:	8ec50024 	lw	a1,36(s6)
+     594:	24020001 	li	v0,1
+     598:	00052840 	sll	a1,a1,0x1
+     59c:	01254821 	addu	t1,t1,a1
+     5a0:	1082000c 	beq	a0,v0,5d4 <ncm_unwrap_ntb+0x318>
+     5a4:	912a0001 	lbu	t2,1(t1)
+     5a8:	24020002 	li	v0,2
+     5ac:	1482007d 	bne	a0,v0,7a4 <ncm_unwrap_ntb+0x4e8>
+     5b0:	000a5200 	sll	t2,t2,0x8
+     5b4:	91220002 	lbu	v0,2(t1)
+     5b8:	00021400 	sll	v0,v0,0x10
+     5bc:	01425025 	or	t2,t2,v0
+     5c0:	91220000 	lbu	v0,0(t1)
+     5c4:	01425025 	or	t2,t2,v0
+     5c8:	91220003 	lbu	v0,3(t1)
+     5cc:	08000177 	j	5dc <ncm_unwrap_ntb+0x320>
+			5cc: R_MIPS_26	.text
+     5d0:	00021600 	sll	v0,v0,0x18
+     5d4:	91220000 	lbu	v0,0(t1)
+     5d8:	000a5200 	sll	t2,t2,0x8
+     5dc:	01421825 	or	v1,t2,v0
+     5e0:	00041040 	sll	v0,a0,0x1
+     5e4:	01224821 	addu	t1,t1,v0
+     5e8:	24050001 	li	a1,1
+     5ec:	1085000c 	beq	a0,a1,620 <ncm_unwrap_ntb+0x364>
+     5f0:	91280001 	lbu	t0,1(t1)
+     5f4:	24050002 	li	a1,2
+     5f8:	1485006a 	bne	a0,a1,7a4 <ncm_unwrap_ntb+0x4e8>
+     5fc:	00084200 	sll	t0,t0,0x8
+     600:	91240002 	lbu	a0,2(t1)
+     604:	00042400 	sll	a0,a0,0x10
+     608:	01044025 	or	t0,t0,a0
+     60c:	91240000 	lbu	a0,0(t1)
+     610:	01044025 	or	t0,t0,a0
+     614:	91240003 	lbu	a0,3(t1)
+     618:	0800018a 	j	628 <ncm_unwrap_ntb+0x36c>
+			618: R_MIPS_26	.text
+     61c:	00042600 	sll	a0,a0,0x18
+     620:	91240000 	lbu	a0,0(t1)
+     624:	00084200 	sll	t0,t0,0x8
+     628:	0122b821 	addu	s7,t1,v0
+     62c:	2622000e 	addiu	v0,s1,14
+     630:	0104a825 	or	s5,t0,a0
+     634:	00d4a023 	subu	s4,a2,s4
+     638:	afa20020 	sw	v0,32(sp)
+     63c:	8fa40020 	lw	a0,32(sp)
+     640:	02a4102b 	sltu	v0,s5,a0
+     644:	1040000b 	beqz	v0,674 <ncm_unwrap_ntb+0x3b8>
+     648:	3c050000 	lui	a1,0x0
+			648: R_MIPS_HI16	$LC8
+     64c:	8fc20014 	lw	v0,20(s8)
+     650:	24a50000 	addiu	a1,a1,0
+			650: R_MIPS_LO16	$LC8
+     654:	8c42001c 	lw	v0,28(v0)
+     658:	02a03021 	move	a2,s5
+     65c:	8c440000 	lw	a0,0(v0)
+     660:	24840028 	addiu	a0,a0,40
+     664:	0c000000 	jal	0 <ncm_get_alt>
+			664: R_MIPS_26	_dev_info
+     668:	2411ffea 	li	s1,-22
+     66c:	0800020d 	j	834 <ncm_unwrap_ntb+0x578>
+			66c: R_MIPS_26	.text
+     670:	00000000 	nop
+     674:	93c200a8 	lbu	v0,168(s8)
+     678:	10400020 	beqz	v0,6fc <ncm_unwrap_ntb+0x440>
+     67c:	00751021 	addu	v0,v1,s5
+     680:	8e0500a8 	lw	a1,168(s0)
+     684:	00511023 	subu	v0,v0,s1
+     688:	00a21021 	addu	v0,a1,v0
+     68c:	90520001 	lbu	s2,1(v0)
+     690:	90440002 	lbu	a0,2(v0)
+     694:	00a32821 	addu	a1,a1,v1
+     698:	00129200 	sll	s2,s2,0x8
+     69c:	00042400 	sll	a0,a0,0x10
+     6a0:	02449025 	or	s2,s2,a0
+     6a4:	90440000 	lbu	a0,0(v0)
+     6a8:	90420003 	lbu	v0,3(v0)
+     6ac:	02b13023 	subu	a2,s5,s1
+     6b0:	02449025 	or	s2,s2,a0
+     6b4:	00021600 	sll	v0,v0,0x18
+     6b8:	2404ffff 	li	a0,-1
+     6bc:	afa30024 	sw	v1,36(sp)
+     6c0:	0c000000 	jal	0 <ncm_get_alt>
+			6c0: R_MIPS_26	crc32_le
+     6c4:	02429025 	or	s2,s2,v0
+     6c8:	00021027 	nor	v0,zero,v0
+     6cc:	1242000b 	beq	s2,v0,6fc <ncm_unwrap_ntb+0x440>
+     6d0:	8fa30024 	lw	v1,36(sp)
+     6d4:	8fc20014 	lw	v0,20(s8)
+     6d8:	3c050000 	lui	a1,0x0
+			6d8: R_MIPS_HI16	$LC9
+     6dc:	24a50000 	addiu	a1,a1,0
+			6dc: R_MIPS_LO16	$LC9
+     6e0:	8c42001c 	lw	v0,28(v0)
+     6e4:	8c440000 	lw	a0,0(v0)
+     6e8:	24840028 	addiu	a0,a0,40
+     6ec:	0c000000 	jal	0 <ncm_get_alt>
+			6ec: R_MIPS_26	_dev_info
+     6f0:	2411ffea 	li	s1,-22
+     6f4:	0800020d 	j	834 <ncm_unwrap_ntb+0x578>
+			6f4: R_MIPS_26	.text
+     6f8:	00000000 	nop
+     6fc:	8ec20014 	lw	v0,20(s6)
+     700:	24050001 	li	a1,1
+     704:	1045000c 	beq	v0,a1,738 <ncm_unwrap_ntb+0x47c>
+     708:	92f20001 	lbu	s2,1(s7)
+     70c:	24040002 	li	a0,2
+     710:	14440024 	bne	v0,a0,7a4 <ncm_unwrap_ntb+0x4e8>
+     714:	00129200 	sll	s2,s2,0x8
+     718:	92e40002 	lbu	a0,2(s7)
+     71c:	00042400 	sll	a0,a0,0x10
+     720:	02449025 	or	s2,s2,a0
+     724:	92e40000 	lbu	a0,0(s7)
+     728:	02449025 	or	s2,s2,a0
+     72c:	92e40003 	lbu	a0,3(s7)
+     730:	080001d0 	j	740 <ncm_unwrap_ntb+0x484>
+			730: R_MIPS_26	.text
+     734:	00042600 	sll	a0,a0,0x18
+     738:	92e40000 	lbu	a0,0(s7)
+     73c:	00129200 	sll	s2,s2,0x8
+     740:	02449025 	or	s2,s2,a0
+     744:	00022040 	sll	a0,v0,0x1
+     748:	02e44821 	addu	t1,s7,a0
+     74c:	24050001 	li	a1,1
+     750:	1045000c 	beq	v0,a1,784 <ncm_unwrap_ntb+0x4c8>
+     754:	91330001 	lbu	s3,1(t1)
+     758:	24050002 	li	a1,2
+     75c:	14450011 	bne	v0,a1,7a4 <ncm_unwrap_ntb+0x4e8>
+     760:	00139a00 	sll	s3,s3,0x8
+     764:	91220002 	lbu	v0,2(t1)
+     768:	00021400 	sll	v0,v0,0x10
+     76c:	02629825 	or	s3,s3,v0
+     770:	91220000 	lbu	v0,0(t1)
+     774:	02629825 	or	s3,s3,v0
+     778:	91220003 	lbu	v0,3(t1)
+     77c:	080001e3 	j	78c <ncm_unwrap_ntb+0x4d0>
+			77c: R_MIPS_26	.text
+     780:	00021600 	sll	v0,v0,0x18
+     784:	91220000 	lbu	v0,0(t1)
+     788:	00139a00 	sll	s3,s3,0x8
+     78c:	02629825 	or	s3,s3,v0
+     790:	0124b821 	addu	s7,t1,a0
+     794:	16400004 	bnez	s2,7a8 <ncm_unwrap_ntb+0x4ec>
+     798:	02003021 	move	a2,s0
+     79c:	080001f4 	j	7d0 <ncm_unwrap_ntb+0x514>
+			79c: R_MIPS_26	.text
+     7a0:	00c02021 	move	a0,a2
+     7a4:	000c000d 	break	0xc
+     7a8:	12600009 	beqz	s3,7d0 <ncm_unwrap_ntb+0x514>
+     7ac:	00c02021 	move	a0,a2
+     7b0:	02002021 	move	a0,s0
+     7b4:	24050020 	li	a1,32
+     7b8:	0c000000 	jal	0 <ncm_get_alt>
+			7b8: R_MIPS_26	skb_clone
+     7bc:	afa30024 	sw	v1,36(sp)
+     7c0:	00403021 	move	a2,v0
+     7c4:	10400018 	beqz	v0,828 <ncm_unwrap_ntb+0x56c>
+     7c8:	8fa30024 	lw	v1,36(sp)
+     7cc:	00c02021 	move	a0,a2
+     7d0:	00602821 	move	a1,v1
+     7d4:	0c000000 	jal	0 <ncm_get_alt>
+			7d4: R_MIPS_26	skb_pull
+     7d8:	afa60024 	sw	a2,36(sp)
+     7dc:	10400014 	beqz	v0,830 <ncm_unwrap_ntb+0x574>
+     7e0:	8fa60024 	lw	a2,36(sp)
+     7e4:	00c02021 	move	a0,a2
+     7e8:	0c000000 	jal	0 <ncm_get_alt>
+			7e8: R_MIPS_26	skb_trim
+     7ec:	02b12823 	subu	a1,s5,s1
+     7f0:	8fa60024 	lw	a2,36(sp)
+     7f4:	8fa40058 	lw	a0,88(sp)
+     7f8:	0c000000 	jal	0 <ncm_get_alt>
+			7f8: R_MIPS_26	skb_queue_tail
+     7fc:	00c02821 	move	a1,a2
+     800:	8ec20014 	lw	v0,20(s6)
+     804:	00021080 	sll	v0,v0,0x2
+     808:	12400010 	beqz	s2,84c <ncm_unwrap_ntb+0x590>
+     80c:	0282a023 	subu	s4,s4,v0
+     810:	1260000e 	beqz	s3,84c <ncm_unwrap_ntb+0x590>
+     814:	0054102b 	sltu	v0,v0,s4
+     818:	1040000c 	beqz	v0,84c <ncm_unwrap_ntb+0x590>
+     81c:	0260a821 	move	s5,s3
+     820:	0800018f 	j	63c <ncm_unwrap_ntb+0x380>
+			820: R_MIPS_26	.text
+     824:	02401821 	move	v1,s2
+     828:	0800020d 	j	834 <ncm_unwrap_ntb+0x578>
+			828: R_MIPS_26	.text
+     82c:	2411ffea 	li	s1,-22
+     830:	2411ffb1 	li	s1,-79
+     834:	0c000000 	jal	0 <ncm_get_alt>
+			834: R_MIPS_26	skb_queue_purge
+     838:	8fa40058 	lw	a0,88(sp)
+     83c:	0c000000 	jal	0 <ncm_get_alt>
+			83c: R_MIPS_26	dev_kfree_skb_any
+     840:	02002021 	move	a0,s0
+     844:	08000214 	j	850 <ncm_unwrap_ntb+0x594>
+			844: R_MIPS_26	.text
+     848:	02201021 	move	v0,s1
+     84c:	00001021 	move	v0,zero
+     850:	8fbf004c 	lw	ra,76(sp)
+     854:	8fbe0048 	lw	s8,72(sp)
+     858:	8fb70044 	lw	s7,68(sp)
+     85c:	8fb60040 	lw	s6,64(sp)
+     860:	8fb5003c 	lw	s5,60(sp)
+     864:	8fb40038 	lw	s4,56(sp)
+     868:	8fb30034 	lw	s3,52(sp)
+     86c:	8fb20030 	lw	s2,48(sp)
+     870:	8fb1002c 	lw	s1,44(sp)
+     874:	8fb00028 	lw	s0,40(sp)
+     878:	03e00008 	jr	ra
+     87c:	27bd0050 	addiu	sp,sp,80
+
+00000880 <ncm_wrap_ntb>:
+     880:	27bdffc0 	addiu	sp,sp,-64
+     884:	afbe0038 	sw	s8,56(sp)
+     888:	afb70034 	sw	s7,52(sp)
+     88c:	afb30024 	sw	s3,36(sp)
+     890:	afb1001c 	sw	s1,28(sp)
+     894:	afbf003c 	sw	ra,60(sp)
+     898:	afb60030 	sw	s6,48(sp)
+     89c:	afb5002c 	sw	s5,44(sp)
+     8a0:	afb40028 	sw	s4,40(sp)
+     8a4:	afb20020 	sw	s2,32(sp)
+     8a8:	afb00018 	sw	s0,24(sp)
+     8ac:	908200a8 	lbu	v0,168(a0)
+     8b0:	8c9000a4 	lw	s0,164(a0)
+     8b4:	241e0004 	li	s8,4
+     8b8:	0002f00a 	movz	s8,zero,v0
+     8bc:	3c020000 	lui	v0,0x0
+			8bc: R_MIPS_HI16	.data
+     8c0:	244201d4 	addiu	v0,v0,468
+			8c0: R_MIPS_LO16	.data
+     8c4:	8e160008 	lw	s6,8(s0)
+     8c8:	00a08821 	move	s1,a1
+     8cc:	8c940074 	lw	s4,116(a0)
+     8d0:	9445000a 	lhu	a1,10(v0)
+     8d4:	00801821 	move	v1,a0
+     8d8:	94440008 	lhu	a0,8(v0)
+     8dc:	9442000c 	lhu	v0,12(v0)
+     8e0:	7c0210a0 	wsbh	v0,v0
+     8e4:	3042ffff 	andi	v0,v0,0xffff
+     8e8:	2457ffff 	addiu	s7,v0,-1
+     8ec:	02d7b821 	addu	s7,s6,s7
+     8f0:	00021023 	negu	v0,v0
+     8f4:	8e150014 	lw	s5,20(s0)
+     8f8:	02e2b824 	and	s7,s7,v0
+     8fc:	8e02000c 	lw	v0,12(s0)
+     900:	0015a8c0 	sll	s5,s5,0x3
+     904:	7c0420a0 	wsbh	a0,a0
+     908:	02a2a821 	addu	s5,s5,v0
+     90c:	3084ffff 	andi	a0,a0,0xffff
+     910:	2493ffff 	addiu	s3,a0,-1
+     914:	02b7a821 	addu	s5,s5,s7
+     918:	8e22004c 	lw	v0,76(s1)
+     91c:	00042023 	negu	a0,a0
+     920:	02b39821 	addu	s3,s5,s3
+     924:	02649824 	and	s3,s3,a0
+     928:	7c0528a0 	wsbh	a1,a1
+     92c:	30a5ffff 	andi	a1,a1,0xffff
+     930:	02659821 	addu	s3,s3,a1
+     934:	03c22021 	addu	a0,s8,v0
+     938:	00932021 	addu	a0,a0,s3
+     93c:	0284202b 	sltu	a0,s4,a0
+     940:	10800005 	beqz	a0,958 <ncm_wrap_ntb+0xd8>
+     944:	02821023 	subu	v0,s4,v0
+     948:	0c000000 	jal	0 <ncm_get_alt>
+			948: R_MIPS_26	dev_kfree_skb_any
+     94c:	02202021 	move	a0,s1
+     950:	080002f8 	j	be0 <ncm_wrap_ntb+0x360>
+			950: R_MIPS_26	.text
+     954:	00009021 	move	s2,zero
+     958:	00533023 	subu	a2,v0,s3
+     95c:	02202021 	move	a0,s1
+     960:	02602821 	move	a1,s3
+     964:	00de3023 	subu	a2,a2,s8
+     968:	24070020 	li	a3,32
+     96c:	0c000000 	jal	0 <ncm_get_alt>
+			96c: R_MIPS_26	skb_copy_expand
+     970:	afa30010 	sw	v1,16(sp)
+     974:	00409021 	move	s2,v0
+     978:	0c000000 	jal	0 <ncm_get_alt>
+			978: R_MIPS_26	dev_kfree_skb_any
+     97c:	02202021 	move	a0,s1
+     980:	12400096 	beqz	s2,bdc <ncm_wrap_ntb+0x35c>
+     984:	02402021 	move	a0,s2
+     988:	0c000000 	jal	0 <ncm_get_alt>
+			988: R_MIPS_26	skb_push
+     98c:	02602821 	move	a1,s3
+     990:	00402021 	move	a0,v0
+     994:	00002821 	move	a1,zero
+     998:	02603021 	move	a2,s3
+     99c:	0c000000 	jal	0 <ncm_get_alt>
+			99c: R_MIPS_26	memset
+     9a0:	00408821 	move	s1,v0
+     9a4:	8e020000 	lw	v0,0(s0)
+     9a8:	24060001 	li	a2,1
+     9ac:	00022402 	srl	a0,v0,0x10
+     9b0:	3042ffff 	andi	v0,v0,0xffff
+     9b4:	a2240002 	sb	a0,2(s1)
+     9b8:	a2220000 	sb	v0,0(s1)
+     9bc:	00042202 	srl	a0,a0,0x8
+     9c0:	00021202 	srl	v0,v0,0x8
+     9c4:	a2240003 	sb	a0,3(s1)
+     9c8:	a2220001 	sb	v0,1(s1)
+     9cc:	9602000a 	lhu	v0,10(s0)
+     9d0:	a2220004 	sb	v0,4(s1)
+     9d4:	00021202 	srl	v0,v0,0x8
+     9d8:	a2220005 	sb	v0,5(s1)
+     9dc:	8e42004c 	lw	v0,76(s2)
+     9e0:	8e050018 	lw	a1,24(s0)
+     9e4:	8fa30010 	lw	v1,16(sp)
+     9e8:	10a60007 	beq	a1,a2,a08 <ncm_wrap_ntb+0x188>
+     9ec:	3044ffff 	andi	a0,v0,0xffff
+     9f0:	24060002 	li	a2,2
+     9f4:	14a60078 	bne	a1,a2,bd8 <ncm_wrap_ntb+0x358>
+     9f8:	00021402 	srl	v0,v0,0x10
+     9fc:	a222000a 	sb	v0,10(s1)
+     a00:	00021202 	srl	v0,v0,0x8
+     a04:	a222000b 	sb	v0,11(s1)
+     a08:	a2240008 	sb	a0,8(s1)
+     a0c:	00042202 	srl	a0,a0,0x8
+     a10:	a2240009 	sb	a0,9(s1)
+     a14:	00052840 	sll	a1,a1,0x1
+     a18:	26310008 	addiu	s1,s1,8
+     a1c:	8e060008 	lw	a2,8(s0)
+     a20:	02251021 	addu	v0,s1,a1
+     a24:	8e05001c 	lw	a1,28(s0)
+     a28:	02f6b023 	subu	s6,s7,s6
+     a2c:	02c63021 	addu	a2,s6,a2
+     a30:	24070001 	li	a3,1
+     a34:	10a70007 	beq	a1,a3,a54 <ncm_wrap_ntb+0x1d4>
+     a38:	30c4ffff 	andi	a0,a2,0xffff
+     a3c:	24070002 	li	a3,2
+     a40:	14a70065 	bne	a1,a3,bd8 <ncm_wrap_ntb+0x358>
+     a44:	00063402 	srl	a2,a2,0x10
+     a48:	a0460002 	sb	a2,2(v0)
+     a4c:	00063202 	srl	a2,a2,0x8
+     a50:	a0460003 	sb	a2,3(v0)
+     a54:	a0440000 	sb	a0,0(v0)
+     a58:	00042202 	srl	a0,a0,0x8
+     a5c:	a0440001 	sb	a0,1(v0)
+     a60:	00058840 	sll	s1,a1,0x1
+     a64:	00518821 	addu	s1,v0,s1
+     a68:	8c6200ac 	lw	v0,172(v1)
+     a6c:	02368821 	addu	s1,s1,s6
+     a70:	26310006 	addiu	s1,s1,6
+     a74:	00022402 	srl	a0,v0,0x10
+     a78:	3042ffff 	andi	v0,v0,0xffff
+     a7c:	a224fffc 	sb	a0,-4(s1)
+     a80:	a222fffa 	sb	v0,-6(s1)
+     a84:	00042202 	srl	a0,a0,0x8
+     a88:	00021202 	srl	v0,v0,0x8
+     a8c:	a224fffd 	sb	a0,-3(s1)
+     a90:	a222fffb 	sb	v0,-5(s1)
+     a94:	8e020008 	lw	v0,8(s0)
+     a98:	02a2a823 	subu	s5,s5,v0
+     a9c:	32b5ffff 	andi	s5,s5,0xffff
+     aa0:	a235fffe 	sb	s5,-2(s1)
+     aa4:	0015aa02 	srl	s5,s5,0x8
+     aa8:	a235ffff 	sb	s5,-1(s1)
+     aac:	8e020020 	lw	v0,32(s0)
+     ab0:	00021040 	sll	v0,v0,0x1
+     ab4:	02228821 	addu	s1,s1,v0
+     ab8:	8e020028 	lw	v0,40(s0)
+     abc:	00021040 	sll	v0,v0,0x1
+     ac0:	02228821 	addu	s1,s1,v0
+     ac4:	8e020024 	lw	v0,36(s0)
+     ac8:	00021040 	sll	v0,v0,0x1
+     acc:	02228821 	addu	s1,s1,v0
+     ad0:	906200a8 	lbu	v0,168(v1)
+     ad4:	10400015 	beqz	v0,b2c <ncm_wrap_ntb+0x2ac>
+     ad8:	2404ffff 	li	a0,-1
+     adc:	8e4500a8 	lw	a1,168(s2)
+     ae0:	8e46004c 	lw	a2,76(s2)
+     ae4:	00b32821 	addu	a1,a1,s3
+     ae8:	0c000000 	jal	0 <ncm_get_alt>
+			ae8: R_MIPS_26	crc32_le
+     aec:	00d33023 	subu	a2,a2,s3
+     af0:	8e4400a8 	lw	a0,168(s2)
+     af4:	8e43004c 	lw	v1,76(s2)
+     af8:	00021027 	nor	v0,zero,v0
+     afc:	03c02821 	move	a1,s8
+     b00:	00831821 	addu	v1,a0,v1
+     b04:	00022402 	srl	a0,v0,0x10
+     b08:	3042ffff 	andi	v0,v0,0xffff
+     b0c:	a0640002 	sb	a0,2(v1)
+     b10:	a0620000 	sb	v0,0(v1)
+     b14:	00042202 	srl	a0,a0,0x8
+     b18:	00021202 	srl	v0,v0,0x8
+     b1c:	a0640003 	sb	a0,3(v1)
+     b20:	a0620001 	sb	v0,1(v1)
+     b24:	0c000000 	jal	0 <ncm_get_alt>
+			b24: R_MIPS_26	skb_put
+     b28:	02402021 	move	a0,s2
+     b2c:	8e030014 	lw	v1,20(s0)
+     b30:	24040001 	li	a0,1
+     b34:	10640007 	beq	v1,a0,b54 <ncm_wrap_ntb+0x2d4>
+     b38:	3262ffff 	andi	v0,s3,0xffff
+     b3c:	24040002 	li	a0,2
+     b40:	14640025 	bne	v1,a0,bd8 <ncm_wrap_ntb+0x358>
+     b44:	00132402 	srl	a0,s3,0x10
+     b48:	a2240002 	sb	a0,2(s1)
+     b4c:	00042202 	srl	a0,a0,0x8
+     b50:	a2240003 	sb	a0,3(s1)
+     b54:	a2220000 	sb	v0,0(s1)
+     b58:	00021202 	srl	v0,v0,0x8
+     b5c:	a2220001 	sb	v0,1(s1)
+     b60:	00031840 	sll	v1,v1,0x1
+     b64:	8e42004c 	lw	v0,76(s2)
+     b68:	02238821 	addu	s1,s1,v1
+     b6c:	8e030014 	lw	v1,20(s0)
+     b70:	00539823 	subu	s3,v0,s3
+     b74:	24040001 	li	a0,1
+     b78:	10640007 	beq	v1,a0,b98 <ncm_wrap_ntb+0x318>
+     b7c:	3262ffff 	andi	v0,s3,0xffff
+     b80:	24040002 	li	a0,2
+     b84:	14640014 	bne	v1,a0,bd8 <ncm_wrap_ntb+0x358>
+     b88:	00139c02 	srl	s3,s3,0x10
+     b8c:	a2330002 	sb	s3,2(s1)
+     b90:	00139a02 	srl	s3,s3,0x8
+     b94:	a2330003 	sb	s3,3(s1)
+     b98:	a2220000 	sb	v0,0(s1)
+     b9c:	00021202 	srl	v0,v0,0x8
+     ba0:	a2220001 	sb	v0,1(s1)
+     ba4:	8e42004c 	lw	v0,76(s2)
+     ba8:	2c430601 	sltiu	v1,v0,1537
+     bac:	1460000c 	bnez	v1,be0 <ncm_wrap_ntb+0x360>
+     bb0:	0282a023 	subu	s4,s4,v0
+     bb4:	02402021 	move	a0,s2
+     bb8:	0c000000 	jal	0 <ncm_get_alt>
+			bb8: R_MIPS_26	skb_put
+     bbc:	02802821 	move	a1,s4
+     bc0:	00402021 	move	a0,v0
+     bc4:	00002821 	move	a1,zero
+     bc8:	0c000000 	jal	0 <ncm_get_alt>
+			bc8: R_MIPS_26	memset
+     bcc:	02803021 	move	a2,s4
+     bd0:	080002f9 	j	be4 <ncm_wrap_ntb+0x364>
+			bd0: R_MIPS_26	.text
+     bd4:	8fbf003c 	lw	ra,60(sp)
+     bd8:	000c000d 	break	0xc
+     bdc:	00009021 	move	s2,zero
+     be0:	8fbf003c 	lw	ra,60(sp)
+     be4:	02401021 	move	v0,s2
+     be8:	8fbe0038 	lw	s8,56(sp)
+     bec:	8fb70034 	lw	s7,52(sp)
+     bf0:	8fb60030 	lw	s6,48(sp)
+     bf4:	8fb5002c 	lw	s5,44(sp)
+     bf8:	8fb40028 	lw	s4,40(sp)
+     bfc:	8fb30024 	lw	s3,36(sp)
+     c00:	8fb20020 	lw	s2,32(sp)
+     c04:	8fb1001c 	lw	s1,28(sp)
+     c08:	8fb00018 	lw	s0,24(sp)
+     c0c:	03e00008 	jr	ra
+     c10:	27bd0040 	addiu	sp,sp,64
+
+00000c14 <ncm_disable>:
+     c14:	27bdffe8 	addiu	sp,sp,-24
+     c18:	afb00010 	sw	s0,16(sp)
+     c1c:	afbf0014 	sw	ra,20(sp)
+     c20:	8c82005c 	lw	v0,92(a0)
+     c24:	8c420000 	lw	v0,0(v0)
+     c28:	10400003 	beqz	v0,c38 <ncm_disable+0x24>
+     c2c:	00808021 	move	s0,a0
+     c30:	0c000000 	jal	0 <ncm_get_alt>
+			c30: R_MIPS_26	gether_disconnect
+     c34:	00000000 	nop
+     c38:	8e040098 	lw	a0,152(s0)
+     c3c:	8c820000 	lw	v0,0(a0)
+     c40:	1040000a 	beqz	v0,c6c <ncm_disable+0x58>
+     c44:	8fbf0014 	lw	ra,20(sp)
+     c48:	8c820008 	lw	v0,8(a0)
+     c4c:	8c420004 	lw	v0,4(v0)
+     c50:	0040f809 	jalr	v0
+     c54:	00000000 	nop
+     c58:	8e020098 	lw	v0,152(s0)
+     c5c:	ac400000 	sw	zero,0(v0)
+     c60:	8e020098 	lw	v0,152(s0)
+     c64:	ac40001c 	sw	zero,28(v0)
+     c68:	8fbf0014 	lw	ra,20(sp)
+     c6c:	8fb00010 	lw	s0,16(sp)
+     c70:	03e00008 	jr	ra
+     c74:	27bd0018 	addiu	sp,sp,24
+
+00000c78 <ncm_setup>:
+     c78:	27bdffd0 	addiu	sp,sp,-48
+     c7c:	afb20024 	sw	s2,36(sp)
+     c80:	afbf002c 	sw	ra,44(sp)
+     c84:	afb30028 	sw	s3,40(sp)
+     c88:	afb10020 	sw	s1,32(sp)
+     c8c:	afb0001c 	sw	s0,28(sp)
+     c90:	8c820014 	lw	v0,20(a0)
+     c94:	90a60004 	lbu	a2,4(a1)
+     c98:	90a30006 	lbu	v1,6(a1)
+     c9c:	8c53001c 	lw	s3,28(v0)
+     ca0:	90a20005 	lbu	v0,5(a1)
+     ca4:	00063200 	sll	a2,a2,0x8
+     ca8:	00a09021 	move	s2,a1
+     cac:	00463025 	or	a2,v0,a2
+     cb0:	90a70002 	lbu	a3,2(a1)
+     cb4:	90a20003 	lbu	v0,3(a1)
+     cb8:	90a50007 	lbu	a1,7(a1)
+     cbc:	00031a00 	sll	v1,v1,0x8
+     cc0:	92480001 	lbu	t0,1(s2)
+     cc4:	00a31825 	or	v1,a1,v1
+     cc8:	92450000 	lbu	a1,0(s2)
+     ccc:	00073a00 	sll	a3,a3,0x8
+     cd0:	00473825 	or	a3,v0,a3
+     cd4:	00052a00 	sll	a1,a1,0x8
+     cd8:	00a82825 	or	a1,a1,t0
+     cdc:	2408218a 	li	t0,8586
+     ce0:	7c0630a0 	wsbh	a2,a2
+     ce4:	7c0738a0 	wsbh	a3,a3
+     ce8:	7c0318a0 	wsbh	v1,v1
+     cec:	8e710004 	lw	s1,4(s3)
+     cf0:	30c6ffff 	andi	a2,a2,0xffff
+     cf4:	30e2ffff 	andi	v0,a3,0xffff
+     cf8:	10a80081 	beq	a1,t0,f00 <ncm_setup+0x288>
+     cfc:	3063ffff 	andi	v1,v1,0xffff
+     d00:	28a8218b 	slti	t0,a1,8587
+     d04:	1100000a 	beqz	t0,d30 <ncm_setup+0xb8>
+     d08:	24082184 	li	t0,8580
+     d0c:	10a8005f 	beq	a1,t0,e8c <ncm_setup+0x214>
+     d10:	24082186 	li	t0,8582
+     d14:	10a80041 	beq	a1,t0,e1c <ncm_setup+0x1a4>
+     d18:	00000000 	nop
+     d1c:	24022143 	li	v0,8515
+     d20:	14a2008b 	bne	a1,v0,f50 <ncm_setup+0x2d8>
+     d24:	00000000 	nop
+     d28:	0800035d 	j	d74 <ncm_setup+0xfc>
+			d28: R_MIPS_26	.text
+     d2c:	2410ff86 	li	s0,-122
+     d30:	3407a183 	li	a3,0xa183
+     d34:	10a70047 	beq	a1,a3,e54 <ncm_setup+0x1dc>
+     d38:	3407a184 	li	a3,0xa184
+     d3c:	00a7382a 	slt	a3,a1,a3
+     d40:	10e00006 	beqz	a3,d5c <ncm_setup+0xe4>
+     d44:	3407a185 	li	a3,0xa185
+     d48:	3407a180 	li	a3,0xa180
+     d4c:	10a70010 	beq	a1,a3,d90 <ncm_setup+0x118>
+     d50:	00000000 	nop
+     d54:	080003eb 	j	fac <ncm_setup+0x334>
+			d54: R_MIPS_26	.text
+     d58:	2410ff86 	li	s0,-122
+     d5c:	10a7001c 	beq	a1,a3,dd0 <ncm_setup+0x158>
+     d60:	3407a189 	li	a3,0xa189
+     d64:	10a70058 	beq	a1,a3,ec8 <ncm_setup+0x250>
+     d68:	00000000 	nop
+     d6c:	080003eb 	j	fac <ncm_setup+0x334>
+			d6c: R_MIPS_26	.text
+     d70:	2410ff86 	li	s0,-122
+     d74:	1460008e 	bnez	v1,fb0 <ncm_setup+0x338>
+     d78:	8fbf002c 	lw	ra,44(sp)
+     d7c:	90820088 	lbu	v0,136(a0)
+     d80:	1446008c 	bne	v0,a2,fb4 <ncm_setup+0x33c>
+     d84:	02001021 	move	v0,s0
+     d88:	080003d2 	j	f48 <ncm_setup+0x2d0>
+			d88: R_MIPS_26	.text
+     d8c:	a4870066 	sh	a3,102(a0)
+     d90:	10600086 	beqz	v1,fac <ncm_setup+0x334>
+     d94:	2410ff86 	li	s0,-122
+     d98:	14400085 	bnez	v0,fb0 <ncm_setup+0x338>
+     d9c:	8fbf002c 	lw	ra,44(sp)
+     da0:	90820088 	lbu	v0,136(a0)
+     da4:	14460082 	bne	v0,a2,fb0 <ncm_setup+0x338>
+     da8:	2c62001d 	sltiu	v0,v1,29
+     dac:	2410001c 	li	s0,28
+     db0:	8e240000 	lw	a0,0(s1)
+     db4:	0062800b 	movn	s0,v1,v0
+     db8:	3c050000 	lui	a1,0x0
+			db8: R_MIPS_HI16	.data
+     dbc:	24a501d4 	addiu	a1,a1,468
+			dbc: R_MIPS_LO16	.data
+     dc0:	0c000000 	jal	0 <ncm_get_alt>
+			dc0: R_MIPS_26	memcpy
+     dc4:	02003021 	move	a2,s0
+     dc8:	080003d7 	j	f5c <ncm_setup+0x2e4>
+			dc8: R_MIPS_26	.text
+     dcc:	8e220018 	lw	v0,24(s1)
+     dd0:	2c630004 	sltiu	v1,v1,4
+     dd4:	14600075 	bnez	v1,fac <ncm_setup+0x334>
+     dd8:	2410ff86 	li	s0,-122
+     ddc:	14400074 	bnez	v0,fb0 <ncm_setup+0x338>
+     de0:	8fbf002c 	lw	ra,44(sp)
+     de4:	90820088 	lbu	v0,136(a0)
+     de8:	14460072 	bne	v0,a2,fb4 <ncm_setup+0x33c>
+     dec:	02001021 	move	v0,s0
+     df0:	8c830074 	lw	v1,116(a0)
+     df4:	8e220000 	lw	v0,0(s1)
+     df8:	00032402 	srl	a0,v1,0x10
+     dfc:	3063ffff 	andi	v1,v1,0xffff
+     e00:	a0440002 	sb	a0,2(v0)
+     e04:	a0430000 	sb	v1,0(v0)
+     e08:	00042202 	srl	a0,a0,0x8
+     e0c:	00031a02 	srl	v1,v1,0x8
+     e10:	a0440003 	sb	a0,3(v0)
+     e14:	08000393 	j	e4c <ncm_setup+0x1d4>
+			e14: R_MIPS_26	.text
+     e18:	a0430001 	sb	v1,1(v0)
+     e1c:	24050004 	li	a1,4
+     e20:	14650062 	bne	v1,a1,fac <ncm_setup+0x334>
+     e24:	2410ff86 	li	s0,-122
+     e28:	14400061 	bnez	v0,fb0 <ncm_setup+0x338>
+     e2c:	8fbf002c 	lw	ra,44(sp)
+     e30:	90820088 	lbu	v0,136(a0)
+     e34:	1446005f 	bne	v0,a2,fb4 <ncm_setup+0x33c>
+     e38:	02001021 	move	v0,s0
+     e3c:	3c020000 	lui	v0,0x0
+			e3c: R_MIPS_HI16	.text
+     e40:	244200a8 	addiu	v0,v0,168
+			e40: R_MIPS_LO16	.text
+     e44:	ae22001c 	sw	v0,28(s1)
+     e48:	ae240020 	sw	a0,32(s1)
+     e4c:	080003d6 	j	f58 <ncm_setup+0x2e0>
+			e4c: R_MIPS_26	.text
+     e50:	24100004 	li	s0,4
+     e54:	2c630002 	sltiu	v1,v1,2
+     e58:	14600054 	bnez	v1,fac <ncm_setup+0x334>
+     e5c:	2410ff86 	li	s0,-122
+     e60:	14400053 	bnez	v0,fb0 <ncm_setup+0x338>
+     e64:	8fbf002c 	lw	ra,44(sp)
+     e68:	90820088 	lbu	v0,136(a0)
+     e6c:	14460050 	bne	v0,a2,fb0 <ncm_setup+0x338>
+     e70:	3c030000 	lui	v1,0x0
+			e70: R_MIPS_HI16	.rodata
+     e74:	8c8400a4 	lw	a0,164(a0)
+     e78:	2463002c 	addiu	v1,v1,44
+			e78: R_MIPS_LO16	.rodata
+     e7c:	00831823 	subu	v1,a0,v1
+     e80:	8e220000 	lw	v0,0(s1)
+     e84:	080003bc 	j	ef0 <ncm_setup+0x278>
+			e84: R_MIPS_26	.text
+     e88:	0003182b 	sltu	v1,zero,v1
+     e8c:	14600047 	bnez	v1,fac <ncm_setup+0x334>
+     e90:	2410ff86 	li	s0,-122
+     e94:	90830088 	lbu	v1,136(a0)
+     e98:	14660045 	bne	v1,a2,fb0 <ncm_setup+0x338>
+     e9c:	8fbf002c 	lw	ra,44(sp)
+     ea0:	10400005 	beqz	v0,eb8 <ncm_setup+0x240>
+     ea4:	24030001 	li	v1,1
+     ea8:	14430041 	bne	v0,v1,fb0 <ncm_setup+0x338>
+     eac:	3c020000 	lui	v0,0x0
+			eac: R_MIPS_HI16	.rodata
+     eb0:	080003b0 	j	ec0 <ncm_setup+0x248>
+			eb0: R_MIPS_26	.text
+     eb4:	24420000 	addiu	v0,v0,0
+			eb4: R_MIPS_LO16	.rodata
+     eb8:	3c020000 	lui	v0,0x0
+			eb8: R_MIPS_HI16	.rodata
+     ebc:	2442002c 	addiu	v0,v0,44
+			ebc: R_MIPS_LO16	.rodata
+     ec0:	080003d2 	j	f48 <ncm_setup+0x2d0>
+			ec0: R_MIPS_26	.text
+     ec4:	ac8200a4 	sw	v0,164(a0)
+     ec8:	2c630002 	sltiu	v1,v1,2
+     ecc:	14600037 	bnez	v1,fac <ncm_setup+0x334>
+     ed0:	2410ff86 	li	s0,-122
+     ed4:	14400036 	bnez	v0,fb0 <ncm_setup+0x338>
+     ed8:	8fbf002c 	lw	ra,44(sp)
+     edc:	90820088 	lbu	v0,136(a0)
+     ee0:	14460034 	bne	v0,a2,fb4 <ncm_setup+0x33c>
+     ee4:	02001021 	move	v0,s0
+     ee8:	8e220000 	lw	v0,0(s1)
+     eec:	908300a8 	lbu	v1,168(a0)
+     ef0:	a0430000 	sb	v1,0(v0)
+     ef4:	a0400001 	sb	zero,1(v0)
+     ef8:	080003d6 	j	f58 <ncm_setup+0x2e0>
+			ef8: R_MIPS_26	.text
+     efc:	24100002 	li	s0,2
+     f00:	1460002a 	bnez	v1,fac <ncm_setup+0x334>
+     f04:	2410ff86 	li	s0,-122
+     f08:	90830088 	lbu	v1,136(a0)
+     f0c:	14660028 	bne	v1,a2,fb0 <ncm_setup+0x338>
+     f10:	8fbf002c 	lw	ra,44(sp)
+     f14:	10400006 	beqz	v0,f30 <ncm_setup+0x2b8>
+     f18:	24030001 	li	v1,1
+     f1c:	14430024 	bne	v0,v1,fb0 <ncm_setup+0x338>
+     f20:	00000000 	nop
+     f24:	a08200a8 	sb	v0,168(a0)
+     f28:	080003ce 	j	f38 <ncm_setup+0x2c0>
+			f28: R_MIPS_26	.text
+     f2c:	3c020100 	lui	v0,0x100
+     f30:	a08000a8 	sb	zero,168(a0)
+     f34:	00001021 	move	v0,zero
+     f38:	8c8300a4 	lw	v1,164(a0)
+     f3c:	8c630004 	lw	v1,4(v1)
+     f40:	00431025 	or	v0,v0,v1
+     f44:	ac8200ac 	sw	v0,172(a0)
+     f48:	080003d6 	j	f58 <ncm_setup+0x2e0>
+			f48: R_MIPS_26	.text
+     f4c:	00008021 	move	s0,zero
+     f50:	080003eb 	j	fac <ncm_setup+0x334>
+			f50: R_MIPS_26	.text
+     f54:	2410ff86 	li	s0,-122
+     f58:	8e220018 	lw	v0,24(s1)
+     f5c:	ae300004 	sw	s0,4(s1)
+     f60:	02202821 	move	a1,s1
+     f64:	7c027384 	ins	v0,zero,0xe,0x1
+     f68:	ae220018 	sw	v0,24(s1)
+     f6c:	8e620000 	lw	v0,0(s3)
+     f70:	8c440004 	lw	a0,4(v0)
+     f74:	8c820008 	lw	v0,8(a0)
+     f78:	8c420010 	lw	v0,16(v0)
+     f7c:	0040f809 	jalr	v0
+     f80:	24060020 	li	a2,32
+     f84:	04410009 	bgez	v0,fac <ncm_setup+0x334>
+     f88:	00408021 	move	s0,v0
+     f8c:	8e640000 	lw	a0,0(s3)
+     f90:	92460000 	lbu	a2,0(s2)
+     f94:	92470001 	lbu	a3,1(s2)
+     f98:	3c050000 	lui	a1,0x0
+			f98: R_MIPS_HI16	$LC10
+     f9c:	afb00010 	sw	s0,16(sp)
+     fa0:	24840028 	addiu	a0,a0,40
+     fa4:	0c000000 	jal	0 <ncm_get_alt>
+			fa4: R_MIPS_26	dev_err
+     fa8:	24a50000 	addiu	a1,a1,0
+			fa8: R_MIPS_LO16	$LC10
+     fac:	8fbf002c 	lw	ra,44(sp)
+     fb0:	02001021 	move	v0,s0
+     fb4:	8fb30028 	lw	s3,40(sp)
+     fb8:	8fb20024 	lw	s2,36(sp)
+     fbc:	8fb10020 	lw	s1,32(sp)
+     fc0:	8fb0001c 	lw	s0,28(sp)
+     fc4:	03e00008 	jr	ra
+     fc8:	27bd0030 	addiu	sp,sp,48
+
+00000fcc <ncm_set_alt>:
+     fcc:	27bdffe0 	addiu	sp,sp,-32
+     fd0:	afb20018 	sw	s2,24(sp)
+     fd4:	afb00010 	sw	s0,16(sp)
+     fd8:	afbf001c 	sw	ra,28(sp)
+     fdc:	afb10014 	sw	s1,20(sp)
+     fe0:	8c820014 	lw	v0,20(a0)
+     fe4:	00808021 	move	s0,a0
+     fe8:	8c51001c 	lw	s1,28(v0)
+     fec:	90820088 	lbu	v0,136(a0)
+     ff0:	14a2001e 	bne	a1,v0,106c <ncm_set_alt+0xa0>
+     ff4:	00c09021 	move	s2,a2
+     ff8:	14c0006d 	bnez	a2,11b0 <ncm_set_alt+0x1e4>
+     ffc:	2402ffea 	li	v0,-22
+    1000:	8c840098 	lw	a0,152(a0)
+    1004:	8c820000 	lw	v0,0(a0)
+    1008:	10400005 	beqz	v0,1020 <ncm_set_alt+0x54>
+    100c:	00000000 	nop
+    1010:	8c820008 	lw	v0,8(a0)
+    1014:	8c420004 	lw	v0,4(v0)
+    1018:	0040f809 	jalr	v0
+    101c:	00000000 	nop
+    1020:	8e060098 	lw	a2,152(s0)
+    1024:	8cc2001c 	lw	v0,28(a2)
+    1028:	10400009 	beqz	v0,1050 <ncm_set_alt+0x84>
+    102c:	00000000 	nop
+    1030:	8e040098 	lw	a0,152(s0)
+    1034:	8c820008 	lw	v0,8(a0)
+    1038:	8c420000 	lw	v0,0(v0)
+    103c:	0040f809 	jalr	v0
+    1040:	8c85001c 	lw	a1,28(a0)
+    1044:	8e020098 	lw	v0,152(s0)
+    1048:	0800046b 	j	11ac <ncm_set_alt+0x1e0>
+			1048: R_MIPS_26	.text
+    104c:	ac500000 	sw	s0,0(v0)
+    1050:	8e240000 	lw	a0,0(s1)
+    1054:	0c000000 	jal	0 <ncm_get_alt>
+			1054: R_MIPS_26	config_ep_by_speed
+    1058:	02002821 	move	a1,s0
+    105c:	1040fff4 	beqz	v0,1030 <ncm_set_alt+0x64>
+    1060:	2402ffea 	li	v0,-22
+    1064:	0800046d 	j	11b4 <ncm_set_alt+0x1e8>
+			1064: R_MIPS_26	.text
+    1068:	8fbf001c 	lw	ra,28(sp)
+    106c:	90820089 	lbu	v0,137(a0)
+    1070:	14a2004f 	bne	a1,v0,11b0 <ncm_set_alt+0x1e4>
+    1074:	2402ffea 	li	v0,-22
+    1078:	2cc20002 	sltiu	v0,a2,2
+    107c:	1040004c 	beqz	v0,11b0 <ncm_set_alt+0x1e4>
+    1080:	2402ffea 	li	v0,-22
+    1084:	8c82005c 	lw	v0,92(a0)
+    1088:	8c420000 	lw	v0,0(v0)
+    108c:	10400012 	beqz	v0,10d8 <ncm_set_alt+0x10c>
+    1090:	24020001 	li	v0,1
+    1094:	0c000000 	jal	0 <ncm_get_alt>
+			1094: R_MIPS_26	gether_disconnect
+    1098:	00000000 	nop
+    109c:	3c020000 	lui	v0,0x0
+			109c: R_MIPS_HI16	.rodata
+    10a0:	2442002c 	addiu	v0,v0,44
+			10a0: R_MIPS_LO16	.rodata
+    10a4:	ae0200a4 	sw	v0,164(s0)
+    10a8:	2402000f 	li	v0,15
+    10ac:	a6020066 	sh	v0,102(s0)
+    10b0:	3c020000 	lui	v0,0x0
+			10b0: R_MIPS_HI16	.data
+    10b4:	8c4201e4 	lw	v0,484(v0)
+			10b4: R_MIPS_LO16	.data
+    10b8:	7c0210a0 	wsbh	v0,v0
+    10bc:	00221402 	ror	v0,v0,0x10
+    10c0:	ae020070 	sw	v0,112(s0)
+    10c4:	24020800 	li	v0,2048
+    10c8:	a20000a8 	sb	zero,168(s0)
+    10cc:	ae000068 	sw	zero,104(s0)
+    10d0:	ae020074 	sw	v0,116(s0)
+    10d4:	24020001 	li	v0,1
+    10d8:	16420030 	bne	s2,v0,119c <ncm_set_alt+0x1d0>
+    10dc:	00000000 	nop
+    10e0:	8e06005c 	lw	a2,92(s0)
+    10e4:	8cc2001c 	lw	v0,28(a2)
+    10e8:	10400005 	beqz	v0,1100 <ncm_set_alt+0x134>
+    10ec:	00000000 	nop
+    10f0:	8e020060 	lw	v0,96(s0)
+    10f4:	8c42001c 	lw	v0,28(v0)
+    10f8:	14400012 	bnez	v0,1144 <ncm_set_alt+0x178>
+    10fc:	00000000 	nop
+    1100:	8e240000 	lw	a0,0(s1)
+    1104:	0c000000 	jal	0 <ncm_get_alt>
+			1104: R_MIPS_26	config_ep_by_speed
+    1108:	02002821 	move	a1,s0
+    110c:	10400007 	beqz	v0,112c <ncm_set_alt+0x160>
+    1110:	00000000 	nop
+    1114:	8e02005c 	lw	v0,92(s0)
+    1118:	ac40001c 	sw	zero,28(v0)
+    111c:	8e020060 	lw	v0,96(s0)
+    1120:	ac40001c 	sw	zero,28(v0)
+    1124:	0800046c 	j	11b0 <ncm_set_alt+0x1e4>
+			1124: R_MIPS_26	.text
+    1128:	2402ffea 	li	v0,-22
+    112c:	8e240000 	lw	a0,0(s1)
+    1130:	8e060060 	lw	a2,96(s0)
+    1134:	0c000000 	jal	0 <ncm_get_alt>
+			1134: R_MIPS_26	config_ep_by_speed
+    1138:	02002821 	move	a1,s0
+    113c:	1440fff5 	bnez	v0,1114 <ncm_set_alt+0x148>
+    1140:	00000000 	nop
+    1144:	8e220000 	lw	v0,0(s1)
+    1148:	8c430020 	lw	v1,32(v0)
+    114c:	3c020000 	lui	v0,0x0
+			114c: R_MIPS_HI16	$LC11
+    1150:	24420000 	addiu	v0,v0,0
+			1150: R_MIPS_LO16	$LC11
+    1154:	90440000 	lbu	a0,0(v0)
+    1158:	90610000 	lbu	at,0(v1)
+    115c:	24420001 	addiu	v0,v0,1
+    1160:	14240004 	bne	at,a0,1174 <ncm_set_alt+0x1a8>
+    1164:	24630001 	addiu	v1,v1,1
+    1168:	1480fffb 	bnez	a0,1158 <ncm_set_alt+0x18c>
+    116c:	90440000 	lbu	a0,0(v0)
+    1170:	00202021 	move	a0,at
+    1174:	00812023 	subu	a0,a0,at
+    1178:	0004102b 	sltu	v0,zero,a0
+    117c:	a2020064 	sb	v0,100(s0)
+    1180:	2402000f 	li	v0,15
+    1184:	a6020066 	sh	v0,102(s0)
+    1188:	0c000000 	jal	0 <ncm_get_alt>
+			1188: R_MIPS_26	gether_connect
+    118c:	02002021 	move	a0,s0
+    1190:	2c43f001 	sltiu	v1,v0,-4095
+    1194:	10600007 	beqz	v1,11b4 <ncm_set_alt+0x1e8>
+    1198:	8fbf001c 	lw	ra,28(sp)
+    119c:	24020002 	li	v0,2
+    11a0:	a20200a0 	sb	v0,160(s0)
+    11a4:	0c00004c 	jal	130 <ncm_do_notify>
+			11a4: R_MIPS_26	.text
+    11a8:	02002021 	move	a0,s0
+    11ac:	00001021 	move	v0,zero
+    11b0:	8fbf001c 	lw	ra,28(sp)
+    11b4:	8fb20018 	lw	s2,24(sp)
+    11b8:	8fb10014 	lw	s1,20(sp)
+    11bc:	8fb00010 	lw	s0,16(sp)
+    11c0:	03e00008 	jr	ra
+    11c4:	27bd0020 	addiu	sp,sp,32
+
+000011c8 <ncm_unbind>:
+    11c8:	27bdffe8 	addiu	sp,sp,-24
+    11cc:	00a02021 	move	a0,a1
+    11d0:	afb00010 	sw	s0,16(sp)
+    11d4:	afbf0014 	sw	ra,20(sp)
+    11d8:	0c000000 	jal	0 <ncm_get_alt>
+			11d8: R_MIPS_26	usb_free_all_descriptors
+    11dc:	00a08021 	move	s0,a1
+    11e0:	8e02009c 	lw	v0,156(s0)
+    11e4:	0c000000 	jal	0 <ncm_get_alt>
+			11e4: R_MIPS_26	kfree
+    11e8:	8c440000 	lw	a0,0(v0)
+    11ec:	8e040098 	lw	a0,152(s0)
+    11f0:	8fbf0014 	lw	ra,20(sp)
+    11f4:	8e05009c 	lw	a1,156(s0)
+    11f8:	8c820008 	lw	v0,8(a0)
+    11fc:	8fb00010 	lw	s0,16(sp)
+    1200:	8c59000c 	lw	t9,12(v0)
+    1204:	03200008 	jr	t9
+    1208:	27bd0018 	addiu	sp,sp,24
+
+0000120c <ncm_alloc>:
+    120c:	27bdffd8 	addiu	sp,sp,-40
+    1210:	3c020000 	lui	v0,0x0
+			1210: R_MIPS_HI16	kmalloc_caches
+    1214:	afb10018 	sw	s1,24(sp)
+    1218:	00808821 	move	s1,a0
+    121c:	8c440020 	lw	a0,32(v0)
+			121c: R_MIPS_LO16	kmalloc_caches
+    1220:	340580d0 	li	a1,0x80d0
+    1224:	afb00014 	sw	s0,20(sp)
+    1228:	afbf0024 	sw	ra,36(sp)
+    122c:	afb30020 	sw	s3,32(sp)
+    1230:	0c000000 	jal	0 <ncm_get_alt>
+			1230: R_MIPS_26	kmem_cache_alloc
+    1234:	afb2001c 	sw	s2,28(sp)
+    1238:	1040004c 	beqz	v0,136c <ncm_alloc+0x160>
+    123c:	00408021 	move	s0,v0
+    1240:	2632005c 	addiu	s2,s1,92
+    1244:	0c000000 	jal	0 <ncm_get_alt>
+			1244: R_MIPS_26	mutex_lock
+    1248:	02402021 	move	a0,s2
+    124c:	8e220068 	lw	v0,104(s1)
+    1250:	8e240054 	lw	a0,84(s1)
+    1254:	2613008a 	addiu	s3,s0,138
+    1258:	24420001 	addiu	v0,v0,1
+    125c:	ae220068 	sw	v0,104(s1)
+    1260:	02602821 	move	a1,s3
+    1264:	0c000000 	jal	0 <ncm_get_alt>
+			1264: R_MIPS_26	gether_get_host_addr_cdc
+    1268:	2406000e 	li	a2,14
+    126c:	2842000c 	slti	v0,v0,12
+    1270:	10400007 	beqz	v0,1290 <ncm_alloc+0x84>
+    1274:	00000000 	nop
+    1278:	0c000000 	jal	0 <ncm_get_alt>
+			1278: R_MIPS_26	kfree
+    127c:	02002021 	move	a0,s0
+    1280:	0c000000 	jal	0 <ncm_get_alt>
+			1280: R_MIPS_26	mutex_unlock
+    1284:	02402021 	move	a0,s2
+    1288:	080004dc 	j	1370 <ncm_alloc+0x164>
+			1288: R_MIPS_26	.text
+    128c:	2402ffea 	li	v0,-22
+    1290:	3c020000 	lui	v0,0x0
+			1290: R_MIPS_HI16	.data
+    1294:	ac5300bc 	sw	s3,188(v0)
+			1294: R_MIPS_LO16	.data
+    1298:	3c020000 	lui	v0,0x0
+			1298: R_MIPS_HI16	.rodata
+    129c:	2442002c 	addiu	v0,v0,44
+			129c: R_MIPS_LO16	.rodata
+    12a0:	ae0200a4 	sw	v0,164(s0)
+    12a4:	2402000f 	li	v0,15
+    12a8:	a6020066 	sh	v0,102(s0)
+    12ac:	3c020000 	lui	v0,0x0
+			12ac: R_MIPS_HI16	.data
+    12b0:	8c4201e4 	lw	v0,484(v0)
+			12b0: R_MIPS_LO16	.data
+    12b4:	7c0210a0 	wsbh	v0,v0
+    12b8:	00221402 	ror	v0,v0,0x10
+    12bc:	ae020070 	sw	v0,112(s0)
+    12c0:	24020800 	li	v0,2048
+    12c4:	a20000a8 	sb	zero,168(s0)
+    12c8:	ae000068 	sw	zero,104(s0)
+    12cc:	ae020074 	sw	v0,116(s0)
+    12d0:	8e220054 	lw	v0,84(s1)
+    12d4:	02402021 	move	a0,s2
+    12d8:	244203c0 	addiu	v0,v0,960
+    12dc:	0c000000 	jal	0 <ncm_get_alt>
+			12dc: R_MIPS_26	mutex_unlock
+    12e0:	ae020058 	sw	v0,88(s0)
+    12e4:	24020001 	li	v0,1
+    12e8:	a202006c 	sb	v0,108(s0)
+    12ec:	3c020000 	lui	v0,0x0
+			12ec: R_MIPS_HI16	$LC12
+    12f0:	24420000 	addiu	v0,v0,0
+			12f0: R_MIPS_LO16	$LC12
+    12f4:	ae020000 	sw	v0,0(s0)
+    12f8:	3c020000 	lui	v0,0x0
+			12f8: R_MIPS_HI16	.text
+    12fc:	2442138c 	addiu	v0,v0,5004
+			12fc: R_MIPS_LO16	.text
+    1300:	ae020018 	sw	v0,24(s0)
+    1304:	3c020000 	lui	v0,0x0
+			1304: R_MIPS_HI16	.text
+    1308:	244211c8 	addiu	v0,v0,4552
+			1308: R_MIPS_LO16	.text
+    130c:	ae02001c 	sw	v0,28(s0)
+    1310:	3c020000 	lui	v0,0x0
+			1310: R_MIPS_HI16	.text
+    1314:	24420fcc 	addiu	v0,v0,4044
+			1314: R_MIPS_LO16	.text
+    1318:	ae020028 	sw	v0,40(s0)
+    131c:	3c020000 	lui	v0,0x0
+			131c: R_MIPS_HI16	.text
+    1320:	24420000 	addiu	v0,v0,0
+			1320: R_MIPS_LO16	.text
+    1324:	ae02002c 	sw	v0,44(s0)
+    1328:	3c020000 	lui	v0,0x0
+			1328: R_MIPS_HI16	.text
+    132c:	24420c78 	addiu	v0,v0,3192
+			132c: R_MIPS_LO16	.text
+    1330:	ae020034 	sw	v0,52(s0)
+    1334:	3c020000 	lui	v0,0x0
+			1334: R_MIPS_HI16	.text
+    1338:	24420c14 	addiu	v0,v0,3092
+			1338: R_MIPS_LO16	.text
+    133c:	ae020030 	sw	v0,48(s0)
+    1340:	3c020000 	lui	v0,0x0
+			1340: R_MIPS_HI16	.text
+    1344:	24420060 	addiu	v0,v0,96
+			1344: R_MIPS_LO16	.text
+    1348:	ae020020 	sw	v0,32(s0)
+    134c:	3c020000 	lui	v0,0x0
+			134c: R_MIPS_HI16	.text
+    1350:	24420880 	addiu	v0,v0,2176
+			1350: R_MIPS_LO16	.text
+    1354:	ae020078 	sw	v0,120(s0)
+    1358:	3c020000 	lui	v0,0x0
+			1358: R_MIPS_HI16	.text
+    135c:	244202bc 	addiu	v0,v0,700
+			135c: R_MIPS_LO16	.text
+    1360:	ae02007c 	sw	v0,124(s0)
+    1364:	080004dc 	j	1370 <ncm_alloc+0x164>
+			1364: R_MIPS_26	.text
+    1368:	02001021 	move	v0,s0
+    136c:	2402fff4 	li	v0,-12
+    1370:	8fbf0024 	lw	ra,36(sp)
+    1374:	8fb30020 	lw	s3,32(sp)
+    1378:	8fb2001c 	lw	s2,28(sp)
+    137c:	8fb10018 	lw	s1,24(sp)
+    1380:	8fb00014 	lw	s0,20(sp)
+    1384:	03e00008 	jr	ra
+    1388:	27bd0028 	addiu	sp,sp,40
+
+0000138c <ncm_bind>:
+    138c:	27bdffc8 	addiu	sp,sp,-56
+    1390:	afb40024 	sw	s4,36(sp)
+    1394:	afb00014 	sw	s0,20(sp)
+    1398:	afbf0034 	sw	ra,52(sp)
+    139c:	afb70030 	sw	s7,48(sp)
+    13a0:	afb6002c 	sw	s6,44(sp)
+    13a4:	afb50028 	sw	s5,40(sp)
+    13a8:	afb30020 	sw	s3,32(sp)
+    13ac:	afb2001c 	sw	s2,28(sp)
+    13b0:	afb10018 	sw	s1,24(sp)
+    13b4:	8c91001c 	lw	s1,28(a0)
+    13b8:	0080a021 	move	s4,a0
+    13bc:	00a08021 	move	s0,a1
+    13c0:	8e220000 	lw	v0,0(s1)
+    13c4:	8c430020 	lw	v1,32(v0)
+    13c8:	3c020000 	lui	v0,0x0
+			13c8: R_MIPS_HI16	$LC13
+    13cc:	24420000 	addiu	v0,v0,0
+			13cc: R_MIPS_LO16	$LC13
+    13d0:	00602021 	move	a0,v1
+    13d4:	90450000 	lbu	a1,0(v0)
+    13d8:	90810000 	lbu	at,0(a0)
+    13dc:	24420001 	addiu	v0,v0,1
+    13e0:	14250004 	bne	at,a1,13f4 <ncm_bind+0x68>
+    13e4:	24840001 	addiu	a0,a0,1
+    13e8:	14a0fffb 	bnez	a1,13d8 <ncm_bind+0x4c>
+    13ec:	90450000 	lbu	a1,0(v0)
+    13f0:	00202821 	move	a1,at
+    13f4:	00a12823 	subu	a1,a1,at
+    13f8:	10a000b9 	beqz	a1,16e0 <ncm_bind+0x354>
+    13fc:	2402ffea 	li	v0,-22
+    1400:	3c020000 	lui	v0,0x0
+			1400: R_MIPS_HI16	$LC14
+    1404:	24420000 	addiu	v0,v0,0
+			1404: R_MIPS_LO16	$LC14
+    1408:	90440000 	lbu	a0,0(v0)
+    140c:	90610000 	lbu	at,0(v1)
+    1410:	24420001 	addiu	v0,v0,1
+    1414:	14240004 	bne	at,a0,1428 <ncm_bind+0x9c>
+    1418:	24630001 	addiu	v1,v1,1
+    141c:	1480fffb 	bnez	a0,140c <ncm_bind+0x80>
+    1420:	90440000 	lbu	a0,0(v0)
+    1424:	00202021 	move	a0,at
+    1428:	00812023 	subu	a0,a0,at
+    142c:	108000ac 	beqz	a0,16e0 <ncm_bind+0x354>
+    1430:	2402ffea 	li	v0,-22
+    1434:	8e130054 	lw	s3,84(s0)
+    1438:	92620058 	lbu	v0,88(s3)
+    143c:	14400011 	bnez	v0,1484 <ncm_bind+0xf8>
+    1440:	3c050000 	lui	a1,0x0
+			1440: R_MIPS_HI16	.data
+    1444:	2675005c 	addiu	s5,s3,92
+    1448:	0c000000 	jal	0 <ncm_get_alt>
+			1448: R_MIPS_26	mutex_lock
+    144c:	02a02021 	move	a0,s5
+    1450:	8e250000 	lw	a1,0(s1)
+    1454:	0c000000 	jal	0 <ncm_get_alt>
+			1454: R_MIPS_26	gether_set_gadget
+    1458:	8e640054 	lw	a0,84(s3)
+    145c:	0c000000 	jal	0 <ncm_get_alt>
+			145c: R_MIPS_26	gether_register_netdev
+    1460:	8e640054 	lw	a0,84(s3)
+    1464:	00409021 	move	s2,v0
+    1468:	0c000000 	jal	0 <ncm_get_alt>
+			1468: R_MIPS_26	mutex_unlock
+    146c:	02a02021 	move	a0,s5
+    1470:	1640009b 	bnez	s2,16e0 <ncm_bind+0x354>
+    1474:	02401021 	move	v0,s2
+    1478:	24020001 	li	v0,1
+    147c:	a2620058 	sb	v0,88(s3)
+    1480:	3c050000 	lui	a1,0x0
+			1480: R_MIPS_HI16	.data
+    1484:	02202021 	move	a0,s1
+    1488:	24a500a0 	addiu	a1,a1,160
+			1488: R_MIPS_LO16	.data
+    148c:	0c000000 	jal	0 <ncm_get_alt>
+			148c: R_MIPS_26	usb_gstrings_attach
+    1490:	24060005 	li	a2,5
+    1494:	2c43f001 	sltiu	v1,v0,-4095
+    1498:	10600091 	beqz	v1,16e0 <ncm_bind+0x354>
+    149c:	3c160000 	lui	s6,0x0
+			149c: R_MIPS_HI16	.data
+    14a0:	90430000 	lbu	v1,0(v0)
+    14a4:	26d601c0 	addiu	s6,s6,448
+			14a4: R_MIPS_LO16	.data
+    14a8:	a2c30008 	sb	v1,8(s6)
+    14ac:	90430010 	lbu	v1,16(v0)
+    14b0:	3c150000 	lui	s5,0x0
+			14b0: R_MIPS_HI16	.data
+    14b4:	3c130000 	lui	s3,0x0
+			14b4: R_MIPS_HI16	.data
+    14b8:	26b5018c 	addiu	s5,s5,396
+			14b8: R_MIPS_LO16	.data
+    14bc:	26730180 	addiu	s3,s3,384
+			14bc: R_MIPS_LO16	.data
+    14c0:	a2a30008 	sb	v1,8(s5)
+    14c4:	a2630008 	sb	v1,8(s3)
+    14c8:	90440008 	lbu	a0,8(v0)
+    14cc:	90420018 	lbu	v0,24(v0)
+    14d0:	3c030000 	lui	v1,0x0
+			14d0: R_MIPS_HI16	.data
+    14d4:	3c170000 	lui	s7,0x0
+			14d4: R_MIPS_HI16	.data
+    14d8:	a06401a3 	sb	a0,419(v1)
+			14d8: R_MIPS_LO16	.data
+    14dc:	26f701cc 	addiu	s7,s7,460
+			14dc: R_MIPS_LO16	.data
+    14e0:	02802021 	move	a0,s4
+    14e4:	02002821 	move	a1,s0
+    14e8:	0c000000 	jal	0 <ncm_get_alt>
+			14e8: R_MIPS_26	usb_interface_id
+    14ec:	a2e20007 	sb	v0,7(s7)
+    14f0:	0440005b 	bltz	v0,1660 <ncm_bind+0x2d4>
+    14f4:	00409021 	move	s2,v0
+    14f8:	305200ff 	andi	s2,v0,0xff
+    14fc:	a2d20002 	sb	s2,2(s6)
+    1500:	3c160000 	lui	s6,0x0
+			1500: R_MIPS_HI16	.data
+    1504:	a2120088 	sb	s2,136(s0)
+    1508:	26d601b0 	addiu	s6,s6,432
+			1508: R_MIPS_LO16	.data
+    150c:	02802021 	move	a0,s4
+    1510:	02002821 	move	a1,s0
+    1514:	a2f20002 	sb	s2,2(s7)
+    1518:	0c000000 	jal	0 <ncm_get_alt>
+			1518: R_MIPS_26	usb_interface_id
+    151c:	a2d20003 	sb	s2,3(s6)
+    1520:	0440004f 	bltz	v0,1660 <ncm_bind+0x2d4>
+    1524:	00409021 	move	s2,v0
+    1528:	305200ff 	andi	s2,v0,0xff
+    152c:	a2b20002 	sb	s2,2(s5)
+    1530:	a2120089 	sb	s2,137(s0)
+    1534:	a2720002 	sb	s2,2(s3)
+    1538:	a2d20004 	sb	s2,4(s6)
+    153c:	8e240000 	lw	a0,0(s1)
+    1540:	3c150000 	lui	s5,0x0
+			1540: R_MIPS_HI16	.data
+    1544:	0c000000 	jal	0 <ncm_get_alt>
+			1544: R_MIPS_26	usb_ep_autoconfig
+    1548:	26a50168 	addiu	a1,s5,360
+			1548: R_MIPS_LO16	.data
+    154c:	14400003 	bnez	v0,155c <ncm_bind+0x1d0>
+    1550:	3c140000 	lui	s4,0x0
+			1550: R_MIPS_HI16	.data
+    1554:	08000598 	j	1660 <ncm_bind+0x2d4>
+			1554: R_MIPS_26	.text
+    1558:	2412ffed 	li	s2,-19
+    155c:	ae02005c 	sw	v0,92(s0)
+    1560:	ac510000 	sw	s1,0(v0)
+    1564:	8e240000 	lw	a0,0(s1)
+    1568:	0c000000 	jal	0 <ncm_get_alt>
+			1568: R_MIPS_26	usb_ep_autoconfig
+    156c:	2685015c 	addiu	a1,s4,348
+			156c: R_MIPS_LO16	.data
+    1570:	1040fff8 	beqz	v0,1554 <ncm_bind+0x1c8>
+    1574:	3c130000 	lui	s3,0x0
+			1574: R_MIPS_HI16	.data
+    1578:	ae020060 	sw	v0,96(s0)
+    157c:	ac510000 	sw	s1,0(v0)
+    1580:	8e240000 	lw	a0,0(s1)
+    1584:	0c000000 	jal	0 <ncm_get_alt>
+			1584: R_MIPS_26	usb_ep_autoconfig
+    1588:	26650174 	addiu	a1,s3,372
+			1588: R_MIPS_LO16	.data
+    158c:	1040fff1 	beqz	v0,1554 <ncm_bind+0x1c8>
+    1590:	00402021 	move	a0,v0
+    1594:	ae020098 	sw	v0,152(s0)
+    1598:	8c430008 	lw	v1,8(v0)
+    159c:	ac510000 	sw	s1,0(v0)
+    15a0:	8c630008 	lw	v1,8(v1)
+    15a4:	0060f809 	jalr	v1
+    15a8:	240500d0 	li	a1,208
+    15ac:	00409021 	move	s2,v0
+    15b0:	14400003 	bnez	v0,15c0 <ncm_bind+0x234>
+    15b4:	ae02009c 	sw	v0,156(s0)
+    15b8:	08000598 	j	1660 <ncm_bind+0x2d4>
+			15b8: R_MIPS_26	.text
+    15bc:	2412fff4 	li	s2,-12
+    15c0:	3c020000 	lui	v0,0x0
+			15c0: R_MIPS_HI16	kmalloc_caches
+    15c4:	8c44001c 	lw	a0,28(v0)
+			15c4: R_MIPS_LO16	kmalloc_caches
+    15c8:	0c000000 	jal	0 <ncm_get_alt>
+			15c8: R_MIPS_26	kmem_cache_alloc
+    15cc:	240500d0 	li	a1,208
+    15d0:	ae420000 	sw	v0,0(s2)
+    15d4:	8e02009c 	lw	v0,156(s0)
+    15d8:	8c430000 	lw	v1,0(v0)
+    15dc:	1060fff6 	beqz	v1,15b8 <ncm_bind+0x22c>
+    15e0:	3c030000 	lui	v1,0x0
+			15e0: R_MIPS_HI16	.text
+    15e4:	ac500020 	sw	s0,32(v0)
+    15e8:	8e02009c 	lw	v0,156(s0)
+    15ec:	24630280 	addiu	v1,v1,640
+			15ec: R_MIPS_LO16	.text
+    15f0:	26b50168 	addiu	s5,s5,360
+			15f0: R_MIPS_LO16	.data
+    15f4:	ac43001c 	sw	v1,28(v0)
+    15f8:	92a30002 	lbu	v1,2(s5)
+    15fc:	3c020000 	lui	v0,0x0
+			15fc: R_MIPS_HI16	.data
+    1600:	2694015c 	addiu	s4,s4,348
+			1600: R_MIPS_LO16	.data
+    1604:	a0430116 	sb	v1,278(v0)
+			1604: R_MIPS_LO16	.data
+    1608:	92830002 	lbu	v1,2(s4)
+    160c:	3c020000 	lui	v0,0x0
+			160c: R_MIPS_HI16	.data
+    1610:	26730174 	addiu	s3,s3,372
+			1610: R_MIPS_LO16	.data
+    1614:	a043010a 	sb	v1,266(v0)
+			1614: R_MIPS_LO16	.data
+    1618:	92630002 	lbu	v1,2(s3)
+    161c:	3c050000 	lui	a1,0x0
+			161c: R_MIPS_HI16	.data
+    1620:	3c060000 	lui	a2,0x0
+			1620: R_MIPS_HI16	.data
+    1624:	3c020000 	lui	v0,0x0
+			1624: R_MIPS_HI16	.data
+    1628:	02002021 	move	a0,s0
+    162c:	24a5012c 	addiu	a1,a1,300
+			162c: R_MIPS_LO16	.data
+    1630:	24c600d8 	addiu	a2,a2,216
+			1630: R_MIPS_LO16	.data
+    1634:	00003821 	move	a3,zero
+    1638:	0c000000 	jal	0 <ncm_get_alt>
+			1638: R_MIPS_26	usb_assign_descriptors
+    163c:	a0430122 	sb	v1,290(v0)
+			163c: R_MIPS_LO16	.data
+    1640:	3c020000 	lui	v0,0x0
+			1640: R_MIPS_HI16	.text
+    1644:	24421b04 	addiu	v0,v0,6916
+			1644: R_MIPS_LO16	.text
+    1648:	ae020080 	sw	v0,128(s0)
+    164c:	3c020000 	lui	v0,0x0
+			164c: R_MIPS_HI16	.text
+    1650:	24421b2c 	addiu	v0,v0,6956
+			1650: R_MIPS_LO16	.text
+    1654:	ae020084 	sw	v0,132(s0)
+    1658:	080005b8 	j	16e0 <ncm_bind+0x354>
+			1658: R_MIPS_26	.text
+    165c:	00001021 	move	v0,zero
+    1660:	0c000000 	jal	0 <ncm_get_alt>
+			1660: R_MIPS_26	usb_free_all_descriptors
+    1664:	02002021 	move	a0,s0
+    1668:	8e02009c 	lw	v0,156(s0)
+    166c:	10400008 	beqz	v0,1690 <ncm_bind+0x304>
+    1670:	00000000 	nop
+    1674:	0c000000 	jal	0 <ncm_get_alt>
+			1674: R_MIPS_26	kfree
+    1678:	8c440000 	lw	a0,0(v0)
+    167c:	8e040098 	lw	a0,152(s0)
+    1680:	8c820008 	lw	v0,8(a0)
+    1684:	8c42000c 	lw	v0,12(v0)
+    1688:	0040f809 	jalr	v0
+    168c:	8e05009c 	lw	a1,156(s0)
+    1690:	8e020098 	lw	v0,152(s0)
+    1694:	10400002 	beqz	v0,16a0 <ncm_bind+0x314>
+    1698:	00000000 	nop
+    169c:	ac400000 	sw	zero,0(v0)
+    16a0:	8e020060 	lw	v0,96(s0)
+    16a4:	10400002 	beqz	v0,16b0 <ncm_bind+0x324>
+    16a8:	00000000 	nop
+    16ac:	ac400000 	sw	zero,0(v0)
+    16b0:	8e02005c 	lw	v0,92(s0)
+    16b4:	10400002 	beqz	v0,16c0 <ncm_bind+0x334>
+    16b8:	00000000 	nop
+    16bc:	ac400000 	sw	zero,0(v0)
+    16c0:	8e240000 	lw	a0,0(s1)
+    16c4:	8e060000 	lw	a2,0(s0)
+    16c8:	3c050000 	lui	a1,0x0
+			16c8: R_MIPS_HI16	$LC15
+    16cc:	24840028 	addiu	a0,a0,40
+    16d0:	24a50000 	addiu	a1,a1,0
+			16d0: R_MIPS_LO16	$LC15
+    16d4:	0c000000 	jal	0 <ncm_get_alt>
+			16d4: R_MIPS_26	dev_err
+    16d8:	02403821 	move	a3,s2
+    16dc:	02401021 	move	v0,s2
+    16e0:	8fbf0034 	lw	ra,52(sp)
+    16e4:	8fb70030 	lw	s7,48(sp)
+    16e8:	8fb6002c 	lw	s6,44(sp)
+    16ec:	8fb50028 	lw	s5,40(sp)
+    16f0:	8fb40024 	lw	s4,36(sp)
+    16f4:	8fb30020 	lw	s3,32(sp)
+    16f8:	8fb2001c 	lw	s2,28(sp)
+    16fc:	8fb10018 	lw	s1,24(sp)
+    1700:	8fb00014 	lw	s0,20(sp)
+    1704:	03e00008 	jr	ra
+    1708:	27bd0038 	addiu	sp,sp,56
+
+0000170c <ncm_opts_ifname_show>:
+    170c:	27bdffd8 	addiu	sp,sp,-40
+    1710:	afb0001c 	sw	s0,28(sp)
+    1714:	2490005c 	addiu	s0,a0,92
+    1718:	afb10020 	sw	s1,32(sp)
+    171c:	00808821 	move	s1,a0
+    1720:	02002021 	move	a0,s0
+    1724:	afbf0024 	sw	ra,36(sp)
+    1728:	0c000000 	jal	0 <ncm_get_alt>
+			1728: R_MIPS_26	mutex_lock
+    172c:	afa50010 	sw	a1,16(sp)
+    1730:	8e240054 	lw	a0,84(s1)
+    1734:	8fa50010 	lw	a1,16(sp)
+    1738:	0c000000 	jal	0 <ncm_get_alt>
+			1738: R_MIPS_26	gether_get_ifname
+    173c:	24061000 	li	a2,4096
+    1740:	02002021 	move	a0,s0
+    1744:	0c000000 	jal	0 <ncm_get_alt>
+			1744: R_MIPS_26	mutex_unlock
+    1748:	afa20010 	sw	v0,16(sp)
+    174c:	8fbf0024 	lw	ra,36(sp)
+    1750:	8fa20010 	lw	v0,16(sp)
+    1754:	8fb10020 	lw	s1,32(sp)
+    1758:	8fb0001c 	lw	s0,28(sp)
+    175c:	03e00008 	jr	ra
+    1760:	27bd0028 	addiu	sp,sp,40
+
+00001764 <ncm_opts_qmult_store>:
+    1764:	27bdffc8 	addiu	sp,sp,-56
+    1768:	afb10028 	sw	s1,40(sp)
+    176c:	2491005c 	addiu	s1,a0,92
+    1770:	afb00024 	sw	s0,36(sp)
+    1774:	00808021 	move	s0,a0
+    1778:	02202021 	move	a0,s1
+    177c:	afb30030 	sw	s3,48(sp)
+    1780:	afb2002c 	sw	s2,44(sp)
+    1784:	afbf0034 	sw	ra,52(sp)
+    1788:	00a09821 	move	s3,a1
+    178c:	0c000000 	jal	0 <ncm_get_alt>
+			178c: R_MIPS_26	mutex_lock
+    1790:	00c09021 	move	s2,a2
+    1794:	8e020068 	lw	v0,104(s0)
+    1798:	1440000b 	bnez	v0,17c8 <ncm_opts_qmult_store+0x64>
+    179c:	02602021 	move	a0,s3
+    17a0:	00002821 	move	a1,zero
+    17a4:	0c000000 	jal	0 <ncm_get_alt>
+			17a4: R_MIPS_26	kstrtou8
+    17a8:	27a60010 	addiu	a2,sp,16
+    17ac:	14400008 	bnez	v0,17d0 <ncm_opts_qmult_store+0x6c>
+    17b0:	02202021 	move	a0,s1
+    17b4:	8e040054 	lw	a0,84(s0)
+    17b8:	0c000000 	jal	0 <ncm_get_alt>
+			17b8: R_MIPS_26	gether_set_qmult
+    17bc:	93a50010 	lbu	a1,16(sp)
+    17c0:	080005f3 	j	17cc <ncm_opts_qmult_store+0x68>
+			17c0: R_MIPS_26	.text
+    17c4:	02401021 	move	v0,s2
+    17c8:	2402fff0 	li	v0,-16
+    17cc:	02202021 	move	a0,s1
+    17d0:	0c000000 	jal	0 <ncm_get_alt>
+			17d0: R_MIPS_26	mutex_unlock
+    17d4:	afa20018 	sw	v0,24(sp)
+    17d8:	8fbf0034 	lw	ra,52(sp)
+    17dc:	8fa20018 	lw	v0,24(sp)
+    17e0:	8fb30030 	lw	s3,48(sp)
+    17e4:	8fb2002c 	lw	s2,44(sp)
+    17e8:	8fb10028 	lw	s1,40(sp)
+    17ec:	8fb00024 	lw	s0,36(sp)
+    17f0:	03e00008 	jr	ra
+    17f4:	27bd0038 	addiu	sp,sp,56
+
+000017f8 <ncm_opts_qmult_show>:
+    17f8:	27bdffe0 	addiu	sp,sp,-32
+    17fc:	afb00010 	sw	s0,16(sp)
+    1800:	2490005c 	addiu	s0,a0,92
+    1804:	afb10014 	sw	s1,20(sp)
+    1808:	00808821 	move	s1,a0
+    180c:	02002021 	move	a0,s0
+    1810:	afbf001c 	sw	ra,28(sp)
+    1814:	afb20018 	sw	s2,24(sp)
+    1818:	0c000000 	jal	0 <ncm_get_alt>
+			1818: R_MIPS_26	mutex_lock
+    181c:	00a09021 	move	s2,a1
+    1820:	0c000000 	jal	0 <ncm_get_alt>
+			1820: R_MIPS_26	gether_get_qmult
+    1824:	8e240054 	lw	a0,84(s1)
+    1828:	00408821 	move	s1,v0
+    182c:	0c000000 	jal	0 <ncm_get_alt>
+			182c: R_MIPS_26	mutex_unlock
+    1830:	02002021 	move	a0,s0
+    1834:	8fbf001c 	lw	ra,28(sp)
+    1838:	8fb00010 	lw	s0,16(sp)
+    183c:	02402021 	move	a0,s2
+    1840:	02203021 	move	a2,s1
+    1844:	8fb20018 	lw	s2,24(sp)
+    1848:	8fb10014 	lw	s1,20(sp)
+    184c:	3c050000 	lui	a1,0x0
+			184c: R_MIPS_HI16	$LC16
+    1850:	24a50000 	addiu	a1,a1,0
+			1850: R_MIPS_LO16	$LC16
+    1854:	08000000 	j	0 <ncm_get_alt>
+			1854: R_MIPS_26	sprintf
+    1858:	27bd0020 	addiu	sp,sp,32
+
+0000185c <ncm_opts_host_addr_store>:
+    185c:	27bdffd8 	addiu	sp,sp,-40
+    1860:	afb00018 	sw	s0,24(sp)
+    1864:	2490005c 	addiu	s0,a0,92
+    1868:	afb1001c 	sw	s1,28(sp)
+    186c:	00808821 	move	s1,a0
+    1870:	02002021 	move	a0,s0
+    1874:	afb20020 	sw	s2,32(sp)
+    1878:	afa50010 	sw	a1,16(sp)
+    187c:	afbf0024 	sw	ra,36(sp)
+    1880:	0c000000 	jal	0 <ncm_get_alt>
+			1880: R_MIPS_26	mutex_lock
+    1884:	00c09021 	move	s2,a2
+    1888:	8e220068 	lw	v0,104(s1)
+    188c:	10400005 	beqz	v0,18a4 <ncm_opts_host_addr_store+0x48>
+    1890:	8fa50010 	lw	a1,16(sp)
+    1894:	0c000000 	jal	0 <ncm_get_alt>
+			1894: R_MIPS_26	mutex_unlock
+    1898:	02002021 	move	a0,s0
+    189c:	08000630 	j	18c0 <ncm_opts_host_addr_store+0x64>
+			189c: R_MIPS_26	.text
+    18a0:	2402fff0 	li	v0,-16
+    18a4:	0c000000 	jal	0 <ncm_get_alt>
+			18a4: R_MIPS_26	gether_set_host_addr
+    18a8:	8e240054 	lw	a0,84(s1)
+    18ac:	02002021 	move	a0,s0
+    18b0:	0c000000 	jal	0 <ncm_get_alt>
+			18b0: R_MIPS_26	mutex_unlock
+    18b4:	00408821 	move	s1,v0
+    18b8:	02401021 	move	v0,s2
+    18bc:	0231100b 	movn	v0,s1,s1
+    18c0:	8fbf0024 	lw	ra,36(sp)
+    18c4:	8fb20020 	lw	s2,32(sp)
+    18c8:	8fb1001c 	lw	s1,28(sp)
+    18cc:	8fb00018 	lw	s0,24(sp)
+    18d0:	03e00008 	jr	ra
+    18d4:	27bd0028 	addiu	sp,sp,40
+
+000018d8 <ncm_opts_host_addr_show>:
+    18d8:	27bdffd8 	addiu	sp,sp,-40
+    18dc:	afb0001c 	sw	s0,28(sp)
+    18e0:	2490005c 	addiu	s0,a0,92
+    18e4:	afb10020 	sw	s1,32(sp)
+    18e8:	00808821 	move	s1,a0
+    18ec:	02002021 	move	a0,s0
+    18f0:	afbf0024 	sw	ra,36(sp)
+    18f4:	0c000000 	jal	0 <ncm_get_alt>
+			18f4: R_MIPS_26	mutex_lock
+    18f8:	afa50010 	sw	a1,16(sp)
+    18fc:	8e240054 	lw	a0,84(s1)
+    1900:	8fa50010 	lw	a1,16(sp)
+    1904:	0c000000 	jal	0 <ncm_get_alt>
+			1904: R_MIPS_26	gether_get_host_addr
+    1908:	24061000 	li	a2,4096
+    190c:	02002021 	move	a0,s0
+    1910:	0c000000 	jal	0 <ncm_get_alt>
+			1910: R_MIPS_26	mutex_unlock
+    1914:	afa20010 	sw	v0,16(sp)
+    1918:	8fbf0024 	lw	ra,36(sp)
+    191c:	8fa20010 	lw	v0,16(sp)
+    1920:	8fb10020 	lw	s1,32(sp)
+    1924:	8fb0001c 	lw	s0,28(sp)
+    1928:	03e00008 	jr	ra
+    192c:	27bd0028 	addiu	sp,sp,40
+
+00001930 <ncm_opts_dev_addr_store>:
+    1930:	27bdffd8 	addiu	sp,sp,-40
+    1934:	afb00018 	sw	s0,24(sp)
+    1938:	2490005c 	addiu	s0,a0,92
+    193c:	afb1001c 	sw	s1,28(sp)
+    1940:	00808821 	move	s1,a0
+    1944:	02002021 	move	a0,s0
+    1948:	afb20020 	sw	s2,32(sp)
+    194c:	afa50010 	sw	a1,16(sp)
+    1950:	afbf0024 	sw	ra,36(sp)
+    1954:	0c000000 	jal	0 <ncm_get_alt>
+			1954: R_MIPS_26	mutex_lock
+    1958:	00c09021 	move	s2,a2
+    195c:	8e220068 	lw	v0,104(s1)
+    1960:	10400005 	beqz	v0,1978 <ncm_opts_dev_addr_store+0x48>
+    1964:	8fa50010 	lw	a1,16(sp)
+    1968:	0c000000 	jal	0 <ncm_get_alt>
+			1968: R_MIPS_26	mutex_unlock
+    196c:	02002021 	move	a0,s0
+    1970:	08000665 	j	1994 <ncm_opts_dev_addr_store+0x64>
+			1970: R_MIPS_26	.text
+    1974:	2402fff0 	li	v0,-16
+    1978:	0c000000 	jal	0 <ncm_get_alt>
+			1978: R_MIPS_26	gether_set_dev_addr
+    197c:	8e240054 	lw	a0,84(s1)
+    1980:	02002021 	move	a0,s0
+    1984:	0c000000 	jal	0 <ncm_get_alt>
+			1984: R_MIPS_26	mutex_unlock
+    1988:	00408821 	move	s1,v0
+    198c:	02401021 	move	v0,s2
+    1990:	0231100b 	movn	v0,s1,s1
+    1994:	8fbf0024 	lw	ra,36(sp)
+    1998:	8fb20020 	lw	s2,32(sp)
+    199c:	8fb1001c 	lw	s1,28(sp)
+    19a0:	8fb00018 	lw	s0,24(sp)
+    19a4:	03e00008 	jr	ra
+    19a8:	27bd0028 	addiu	sp,sp,40
+
+000019ac <ncm_opts_dev_addr_show>:
+    19ac:	27bdffd8 	addiu	sp,sp,-40
+    19b0:	afb0001c 	sw	s0,28(sp)
+    19b4:	2490005c 	addiu	s0,a0,92
+    19b8:	afb10020 	sw	s1,32(sp)
+    19bc:	00808821 	move	s1,a0
+    19c0:	02002021 	move	a0,s0
+    19c4:	afbf0024 	sw	ra,36(sp)
+    19c8:	0c000000 	jal	0 <ncm_get_alt>
+			19c8: R_MIPS_26	mutex_lock
+    19cc:	afa50010 	sw	a1,16(sp)
+    19d0:	8e240054 	lw	a0,84(s1)
+    19d4:	8fa50010 	lw	a1,16(sp)
+    19d8:	0c000000 	jal	0 <ncm_get_alt>
+			19d8: R_MIPS_26	gether_get_dev_addr
+    19dc:	24061000 	li	a2,4096
+    19e0:	02002021 	move	a0,s0
+    19e4:	0c000000 	jal	0 <ncm_get_alt>
+			19e4: R_MIPS_26	mutex_unlock
+    19e8:	afa20010 	sw	v0,16(sp)
+    19ec:	8fbf0024 	lw	ra,36(sp)
+    19f0:	8fa20010 	lw	v0,16(sp)
+    19f4:	8fb10020 	lw	s1,32(sp)
+    19f8:	8fb0001c 	lw	s0,28(sp)
+    19fc:	03e00008 	jr	ra
+    1a00:	27bd0028 	addiu	sp,sp,40
+
+00001a04 <ncm_attr_release>:
+    1a04:	08000000 	j	0 <ncm_get_alt>
+			1a04: R_MIPS_26	usb_put_function_instance
+    1a08:	00000000 	nop
+
+00001a0c <ncm_free_inst>:
+    1a0c:	27bdffe8 	addiu	sp,sp,-24
+    1a10:	afb00010 	sw	s0,16(sp)
+    1a14:	afbf0014 	sw	ra,20(sp)
+    1a18:	90820058 	lbu	v0,88(a0)
+    1a1c:	00808021 	move	s0,a0
+    1a20:	10400005 	beqz	v0,1a38 <ncm_free_inst+0x2c>
+    1a24:	8c840054 	lw	a0,84(a0)
+    1a28:	0c000000 	jal	0 <ncm_get_alt>
+			1a28: R_MIPS_26	gether_cleanup
+    1a2c:	248403c0 	addiu	a0,a0,960
+    1a30:	08000691 	j	1a44 <ncm_free_inst+0x38>
+			1a30: R_MIPS_26	.text
+    1a34:	8fbf0014 	lw	ra,20(sp)
+    1a38:	0c000000 	jal	0 <ncm_get_alt>
+			1a38: R_MIPS_26	free_netdev
+    1a3c:	00000000 	nop
+    1a40:	8fbf0014 	lw	ra,20(sp)
+    1a44:	02002021 	move	a0,s0
+    1a48:	8fb00010 	lw	s0,16(sp)
+    1a4c:	08000000 	j	0 <ncm_get_alt>
+			1a4c: R_MIPS_26	kfree
+    1a50:	27bd0018 	addiu	sp,sp,24
+
+00001a54 <ncm_alloc_inst>:
+    1a54:	3c020000 	lui	v0,0x0
+			1a54: R_MIPS_HI16	kmalloc_caches
+    1a58:	8c44001c 	lw	a0,28(v0)
+			1a58: R_MIPS_LO16	kmalloc_caches
+    1a5c:	27bdffe0 	addiu	sp,sp,-32
+    1a60:	340580d0 	li	a1,0x80d0
+    1a64:	afb00014 	sw	s0,20(sp)
+    1a68:	afbf001c 	sw	ra,28(sp)
+    1a6c:	0c000000 	jal	0 <ncm_get_alt>
+			1a6c: R_MIPS_26	kmem_cache_alloc
+    1a70:	afb10018 	sw	s1,24(sp)
+    1a74:	1040001d 	beqz	v0,1aec <ncm_alloc_inst+0x98>
+    1a78:	00408021 	move	s0,v0
+    1a7c:	3c050000 	lui	a1,0x0
+			1a7c: R_MIPS_HI16	$LC17
+    1a80:	3c060000 	lui	a2,0x0
+			1a80: R_MIPS_HI16	.sbss
+    1a84:	2444005c 	addiu	a0,v0,92
+    1a88:	24a50000 	addiu	a1,a1,0
+			1a88: R_MIPS_LO16	$LC17
+    1a8c:	0c000000 	jal	0 <ncm_get_alt>
+			1a8c: R_MIPS_26	__mutex_init
+    1a90:	24c60000 	addiu	a2,a2,0
+			1a90: R_MIPS_LO16	.sbss
+    1a94:	3c020000 	lui	v0,0x0
+			1a94: R_MIPS_HI16	.text
+    1a98:	24421a0c 	addiu	v0,v0,6668
+			1a98: R_MIPS_LO16	.text
+    1a9c:	3c040000 	lui	a0,0x0
+			1a9c: R_MIPS_HI16	$LC18
+    1aa0:	24840000 	addiu	a0,a0,0
+			1aa0: R_MIPS_LO16	$LC18
+    1aa4:	0c000000 	jal	0 <ncm_get_alt>
+			1aa4: R_MIPS_26	gether_setup_name_default
+    1aa8:	ae020050 	sw	v0,80(s0)
+    1aac:	00408821 	move	s1,v0
+    1ab0:	ae020054 	sw	v0,84(s0)
+    1ab4:	2c42f001 	sltiu	v0,v0,-4095
+    1ab8:	14400005 	bnez	v0,1ad0 <ncm_alloc_inst+0x7c>
+    1abc:	02002021 	move	a0,s0
+    1ac0:	0c000000 	jal	0 <ncm_get_alt>
+			1ac0: R_MIPS_26	kfree
+    1ac4:	00000000 	nop
+    1ac8:	080006bc 	j	1af0 <ncm_alloc_inst+0x9c>
+			1ac8: R_MIPS_26	.text
+    1acc:	02201021 	move	v0,s1
+    1ad0:	3c050000 	lui	a1,0x0
+			1ad0: R_MIPS_HI16	$LC19
+    1ad4:	3c060000 	lui	a2,0x0
+			1ad4: R_MIPS_HI16	.data
+    1ad8:	24a50000 	addiu	a1,a1,0
+			1ad8: R_MIPS_LO16	$LC19
+    1adc:	0c000000 	jal	0 <ncm_get_alt>
+			1adc: R_MIPS_26	config_group_init_type_name
+    1ae0:	24c60018 	addiu	a2,a2,24
+			1ae0: R_MIPS_LO16	.data
+    1ae4:	080006bc 	j	1af0 <ncm_alloc_inst+0x9c>
+			1ae4: R_MIPS_26	.text
+    1ae8:	02001021 	move	v0,s0
+    1aec:	2402fff4 	li	v0,-12
+    1af0:	8fbf001c 	lw	ra,28(sp)
+    1af4:	8fb10018 	lw	s1,24(sp)
+    1af8:	8fb00014 	lw	s0,20(sp)
+    1afc:	03e00008 	jr	ra
+    1b00:	27bd0020 	addiu	sp,sp,32
+
+00001b04 <ncm_open>:
+    1b04:	27bdffe8 	addiu	sp,sp,-24
+    1b08:	afbf0014 	sw	ra,20(sp)
+    1b0c:	24020001 	li	v0,1
+    1b10:	a08200a1 	sb	v0,161(a0)
+    1b14:	24020002 	li	v0,2
+    1b18:	0c00004c 	jal	130 <ncm_do_notify>
+			1b18: R_MIPS_26	.text
+    1b1c:	a08200a0 	sb	v0,160(a0)
+    1b20:	8fbf0014 	lw	ra,20(sp)
+    1b24:	03e00008 	jr	ra
+    1b28:	27bd0018 	addiu	sp,sp,24
+
+00001b2c <ncm_close>:
+    1b2c:	27bdffe8 	addiu	sp,sp,-24
+    1b30:	afbf0014 	sw	ra,20(sp)
+    1b34:	24020002 	li	v0,2
+    1b38:	a08000a1 	sb	zero,161(a0)
+    1b3c:	0c00004c 	jal	130 <ncm_do_notify>
+			1b3c: R_MIPS_26	.text
+    1b40:	a08200a0 	sb	v0,160(a0)
+    1b44:	8fbf0014 	lw	ra,20(sp)
+    1b48:	03e00008 	jr	ra
+    1b4c:	27bd0018 	addiu	sp,sp,24
+
+Disassembly of section .init.text:
+
+00000000 <init_module>:
+   0:	3c040000 	lui	a0,0x0
+			0: R_MIPS_HI16	.data
+   4:	08000000 	j	0 <init_module>
+			4: R_MIPS_26	usb_function_register
+   8:	24840000 	addiu	a0,a0,0
+			8: R_MIPS_LO16	.data
+
+Disassembly of section .exit.text:
+
+00000000 <cleanup_module>:
+   0:	3c040000 	lui	a0,0x0
+			0: R_MIPS_HI16	.data
+   4:	08000000 	j	0 <cleanup_module>
+			4: R_MIPS_26	usb_function_unregister
+   8:	24840000 	addiu	a0,a0,0
+			8: R_MIPS_LO16	.data

@@ -1,0 +1,20 @@
+test_checksum_failure_changes_nothing (__main__.MaintenanceTests.test_checksum_failure_changes_nothing) ... ok
+test_connected_wifi_untouched (__main__.MaintenanceTests.test_connected_wifi_untouched) ... ok
+test_existing_key_with_options_is_not_duplicated (__main__.MaintenanceTests.test_existing_key_with_options_is_not_duplicated) ... ok
+test_idle_radio_starts_once_without_waiting_for_ap (__main__.MaintenanceTests.test_idle_radio_starts_once_without_waiting_for_ap) ... ok
+test_install_idempotence_permissions_and_vendor_preservation (__main__.MaintenanceTests.test_install_idempotence_permissions_and_vendor_preservation) ... ok
+test_launcher_releases_fds_and_waits_for_installer (__main__.MaintenanceTests.test_launcher_releases_fds_and_waits_for_installer) ... ok
+test_manager_appearing_during_final_check_wins (__main__.MaintenanceTests.test_manager_appearing_during_final_check_wins) ... ok
+test_mid_install_failure_restores_all_targets (__main__.MaintenanceTests.test_mid_install_failure_restores_all_targets) ... ok
+test_missing_app_times_out_without_network_changes (__main__.MaintenanceTests.test_missing_app_times_out_without_network_changes) ... ok
+test_package_layout_and_roundtrip (__main__.MaintenanceTests.test_package_layout_and_roundtrip) ... ok
+test_password_rollback_when_launcher_fails (__main__.MaintenanceTests.test_password_rollback_when_launcher_fails) ... ok
+test_password_without_shadow (__main__.MaintenanceTests.test_password_without_shadow) ... ok
+test_real_placeholder_and_ambiguous_managers_untouched (__main__.MaintenanceTests.test_real_placeholder_and_ambiguous_managers_untouched) ... ok
+test_static_address_and_unknown_link_are_preserved (__main__.MaintenanceTests.test_static_address_and_unknown_link_are_preserved) ... ok
+test_unknown_hook_block_preserved (__main__.MaintenanceTests.test_unknown_hook_block_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 6.125s
+
+OK

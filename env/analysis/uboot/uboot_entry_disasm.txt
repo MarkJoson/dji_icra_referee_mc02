@@ -1,0 +1,79 @@
+openjdk version "25.0.5.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (558 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt (UnixSystemTrustKeyStoreUtil)  
+INFO  Loaded 120 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+INFO  Loaded 117 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (1071 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Swift/ghidra_scripts
+    /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/uboot/scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Opening existing project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_Uboot (HeadlessAnalyzer)  
+INFO  Opening project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_Uboot (HeadlessProject)  
+INFO  REPORT: Processing project file: /uboot.bin (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: DisasmRange.java '0x80010000' '0x80010090'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/uboot/scripts/DisasmRange.java (HeadlessAnalyzer)  
+INFO  DisasmRange.java> 80010000  bal 0x8001000c (GhidraScript)  
+INFO  DisasmRange.java> 80010004  _nop (GhidraScript)  
+INFO  DisasmRange.java> 80010008  lb v0,-0x5460(zero) (GhidraScript)  
+INFO  DisasmRange.java> 8001000c  move gp,ra (GhidraScript)  
+INFO  DisasmRange.java> 80010010  lw t1,0x0(ra) (GhidraScript)  
+INFO  DisasmRange.java> 80010014  move gp,t1 (GhidraScript)  
+INFO  DisasmRange.java> 80010018  lui t0,0xbd00 (GhidraScript)  
+INFO  DisasmRange.java> 8001001c  ori t0,t0,0x7000 (GhidraScript)  
+INFO  DisasmRange.java> 80010020  addiu sp,t0,0x0 (GhidraScript)  
+INFO  DisasmRange.java> 80010024  lw t9,0x8(gp) (GhidraScript)  
+INFO  DisasmRange.java> 80010028  jr t9 (GhidraScript)  
+INFO  DisasmRange.java> 8001002c  _nop (GhidraScript)  
+INFO  DisasmRange.java> 80010030  move sp,a0 (GhidraScript)  
+INFO  DisasmRange.java> 80010034  lui t0,0x8001 (GhidraScript)  
+INFO  DisasmRange.java> 80010038  lw t3,0xc(gp) (GhidraScript)  
+INFO  DisasmRange.java> 8001003c  addiu t3,t3,0x8c (GhidraScript)  
+INFO  DisasmRange.java> 80010040  lw t2,-0xc(t3) (GhidraScript)  
+INFO  DisasmRange.java> 80010044  move t1,a2 (GhidraScript)  
+INFO  DisasmRange.java> 80010048  move t6,gp (GhidraScript)  
+INFO  DisasmRange.java> 8001004c  lui at,0x8001 (GhidraScript)  
+INFO  DisasmRange.java> 80010050  sub gp,gp,at (GhidraScript)  
+INFO  DisasmRange.java> 80010054  add gp,gp,a2 (GhidraScript)  
+INFO  DisasmRange.java> 80010058  sub t6,gp,t6 (GhidraScript)  
+INFO  DisasmRange.java> 8001005c  lw t3,0x0(t0) (GhidraScript)  
+INFO  DisasmRange.java> 80010060  sw t3,0x0(t1) (GhidraScript)  
+INFO  DisasmRange.java> 80010064  addiu t0,t0,0x4 (GhidraScript)  
+INFO  DisasmRange.java> 80010068  slt at,t2,t0 (GhidraScript)  
+INFO  DisasmRange.java> 8001006c  beq at,zero,0x8001005c (GhidraScript)  
+INFO  DisasmRange.java> 80010070  _addiu t1,t1,0x4 (GhidraScript)  
+INFO  DisasmRange.java> 80010074  addi t0,a2,0x8c (GhidraScript)  
+INFO  DisasmRange.java> 80010078  jr t0 (GhidraScript)  
+INFO  DisasmRange.java> 8001007c  _nop (GhidraScript)  
+INFO  REPORT: Save succeeded for processed file: /uboot.bin (HeadlessAnalyzer)  

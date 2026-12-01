@@ -1,0 +1,100 @@
+openjdk version "25.0.5.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (540 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt (UnixSystemTrustKeyStoreUtil)  
+INFO  Loaded 120 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+INFO  Loaded 117 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (1447 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 96 extension points (47 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Swift/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/robomaster/Research/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Creating project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_Vmlinux (HeadlessAnalyzer)  
+INFO  Creating project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_Vmlinux (DefaultProject)  
+INFO  REPORT: Processing input files:  (HeadlessAnalyzer)  
+INFO       project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_Vmlinux (HeadlessAnalyzer)  
+INFO  IMPORTING: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/kernel/vmlinux.bin (HeadlessAnalyzer)  
+INFO  Successfully applied "-loader-baseAddr" to "Base Address" (old: "null", new: "0x80060000") (ProgramLoader)  
+INFO  Using Loader: Raw Binary (ProgramLoader)  
+INFO  Using Language/Compiler: MIPS:BE:32:default:default (ProgramLoader)  
+INFO  Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64] (ProgramLoader)  
+INFO  IMPORTING: Loaded 0 additional files (HeadlessAnalyzer)  
+INFO  ANALYZING all memory and code: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/kernel/vmlinux.bin (HeadlessAnalyzer)  
+WARN  Decompiling 80334420: Unable to read bytes at ram:80384a30 (DecompileCallback)  
+WARN  Decompiling 80334404: Unable to read bytes at ram:80384a30 (DecompileCallback)  
+INFO  Packed database cache: /var/tmp/robomaster-ghidra/packed-db-cache (PackedDatabaseCache)  
+INFO  Applied data type archive: generic_clib (ApplyDataArchiveAnalyzer)  
+INFO  -----------------------------------------------------
+    ASCII Strings                              0.274 secs
+    Apply Data Archives                        0.258 secs
+    Call-Fixup Installer                       0.240 secs
+    Create Address Tables                      0.316 secs
+    Create Address Tables - One Time           1.037 secs
+    Create Function                            1.668 secs
+    Data Reference                             0.529 secs
+    Decompiler Switch Analysis                69.851 secs
+    Demangler GNU                              0.024 secs
+    Disassemble                                5.809 secs
+    Disassemble Entry Points                   0.000 secs
+    Embedded Media                             0.040 secs
+    External Entry References                  0.000 secs
+    Function ID                                0.013 secs
+    Function Start Search                      0.065 secs
+    Function Start Search delayed - One Time   0.004 secs
+    MIPS Constant Reference Analyzer           7.528 secs
+    MIPS Symbol                                0.001 secs
+    MIPS UnAlligned Instruction Fix            0.250 secs
+    Non-Returning Functions - Discovered       0.864 secs
+    Reference                                  1.349 secs
+    Shared Return Calls                        0.701 secs
+    Source Language Support                    0.001 secs
+    Stack                                      7.474 secs
+    Subroutine References                      1.120 secs
+    Subroutine References - One Time           0.001 secs
+-----------------------------------------------------
+     Total Time   99 secs
+-----------------------------------------------------
+ (AutoAnalysisManager)  
+INFO  REPORT: Analysis succeeded for file: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/kernel/vmlinux.bin (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: ExportAllC.java 'analysis/kernel/vmlinux_out'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/robomaster/Research/ghidra_scripts/ExportAllC.java (HeadlessAnalyzer)  
+WARN  Decompiling 802f8886, pcode error at 802f88ac: Unable to resolve constructor at 802f88ac (DecompileCallback)  
+WARN  Decompiling 80317670, pcode error at 80317910: Unable to resolve constructor at 80317910 (DecompileCallback)  
+WARN  Decompiling 80318a74, pcode error at 80318a84: Unable to resolve constructor at 80318a84 (DecompileCallback)  
+WARN  Decompiling 80324108, pcode error at 8032411c: Unable to resolve constructor at 8032411c (DecompileCallback)  
+exported ok=9059 fail=0
+INFO  ANALYZING changes made by post scripts: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/kernel/vmlinux.bin (HeadlessAnalyzer)  
+INFO  REPORT: Post-analysis succeeded for file: file:///home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/kernel/vmlinux.bin (HeadlessAnalyzer)  
+INFO  /vmlinux.bin: file created (robomaster) (LocalFileSystem)  
+INFO  REPORT: Save succeeded for: /vmlinux.bin (RM_Vmlinux:/vmlinux.bin) (HeadlessAnalyzer)  
+INFO  REPORT: Import succeeded (HeadlessAnalyzer)  

@@ -1,0 +1,14 @@
+/* 80021e70 FUN_80021e70 */
+
+undefined4 FUN_80021e70(void)
+
+{
+  FUN_8001729c(DAT_8002abb4 + -0x66d0);
+  FUN_8001e5dc(500000);
+  FUN_80020700();
+  FUN_80017250(DAT_8002abb4 + -0x7a50);
+  FUN_8001730c(DAT_8002abb4 + -0x66b8);
+  return 0;
+}
+
+

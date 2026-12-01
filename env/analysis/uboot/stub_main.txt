@@ -1,0 +1,192 @@
+openjdk version "25.0.5.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/robomaster/.config/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (550 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt (UnixSystemTrustKeyStoreUtil)  
+INFO  Loaded 120 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+INFO  Loaded 117 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (1056 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Swift/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/robomaster/Research/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/robomaster/Research/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Opening existing project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_UbootStub (HeadlessAnalyzer)  
+INFO  Opening project: /home/robomaster/Research/RoboMasterReferee/firmware_unpack/rebuild_mc02/analysis/ghidra_proj/RM_UbootStub (HeadlessProject)  
+INFO  REPORT: Processing project file: /00_mtd0_u-boot.bin (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: DecompileAt.java '0x9f0004c4' '0x9f0004f0' '0x9f000530' '0x9f000550' '0x9f0005b8' '0x9f000600' '0x9f000618' '0x9f002fb0'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/robomaster/Research/ghidra_scripts/DecompileAt.java (HeadlessAnalyzer)  
+===== 0x9f0004c4 FUN_9f0004c4
+
+void FUN_9f0004c4(void)
+
+{
+  int iVar1;
+  int *unaff_retaddr;
+  
+  iVar1 = *unaff_retaddr;
+  (**(code **)(iVar1 + 8))();
+  (**(code **)(iVar1 + 0xc))();
+                    /* WARNING: Could not recover jumptable at 0x9f0004f0. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (*(code *)(*(int *)(iVar1 + 0x10) + 0x4f8))();
+  return;
+}
+
+
+===== 0x9f0004f0 FUN_9f0004f0
+
+void FUN_9f0004f0(void)
+
+{
+  code *UNRECOVERED_JUMPTABLE;
+  
+                    /* WARNING: Could not recover jumptable at 0x9f0004f0. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (*UNRECOVERED_JUMPTABLE)();
+  return;
+}
+
+
+===== 0x9f000530 FUN_9f000530
+
+/* WARNING: This function may have set the stack pointer */
+
+void FUN_9f000530(void)
+
+{
+  int unaff_gp;
+  
+  (**(code **)(unaff_gp + 0x18))();
+                    /* WARNING: Could not recover jumptable at 0x9f00054c. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (**(code **)(unaff_gp + 0x1c))();
+  return;
+}
+
+
+===== 0x9f000550 FUN_9f000550
+
+void FUN_9f000550(undefined4 param_1,undefined4 param_2,undefined4 *param_3)
+
+{
+  undefined4 *puVar1;
+  undefined4 *puVar2;
+  int iVar3;
+  int unaff_gp;
+  
+  puVar1 = &DAT_9f000000;
+  iVar3 = *(int *)(*(int *)(unaff_gp + 0x10) + 0x5ac);
+  puVar2 = param_3;
+  do {
+    *puVar2 = *puVar1;
+    puVar1 = puVar1 + 1;
+    puVar2 = puVar2 + 1;
+  } while ((int)puVar1 <= iVar3 + 0x40000);
+                    /* WARNING: Could not recover jumptable at 0x9f0005a4. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (*(code *)(param_3 + 0x16e))();
+  return;
+}
+
+
+===== 0x9f0005b8 FUN_9f0005b8
+
+void FUN_9f0005b8(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int in_t0;
+  undefined4 *puVar1;
+  int iVar2;
+  int iVar3;
+  int *piVar4;
+  int in_t6;
+  int unaff_gp;
+  
+  iVar3 = *(int *)(in_t0 + -4);
+  piVar4 = (int *)(unaff_gp + 8);
+  iVar2 = 2;
+  do {
+    if (*piVar4 != 0) {
+      *piVar4 = *piVar4 + in_t6;
+    }
+    iVar2 = iVar2 + 1;
+    piVar4 = piVar4 + 1;
+  } while (iVar2 < iVar3);
+  iVar2 = *(int *)(in_t0 + -8);
+  puVar1 = (undefined4 *)(*(int *)(in_t0 + -0xc) + in_t6 + -4);
+  while (puVar1 = puVar1 + 1, (int)puVar1 < iVar2 + in_t6) {
+    *puVar1 = 0;
+  }
+                    /* WARNING: Could not recover jumptable at 0x9f000610. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (**(code **)(unaff_gp + 0x20))(param_2,param_3);
+  return;
+}
+
+
+===== 0x9f000600 FUN_9f000600
+
+void FUN_9f000600(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  uint in_at;
+  undefined4 *in_t1;
+  int in_t2;
+  int unaff_gp;
+  
+  while (in_at != 0) {
+    *in_t1 = 0;
+    in_t1 = in_t1 + 1;
+    in_at = (uint)((int)in_t1 < in_t2);
+  }
+                    /* WARNING: Could not recover jumptable at 0x9f000610. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (**(code **)(unaff_gp + 0x20))(param_2,param_3);
+  return;
+}
+
+
+===== 0x9f000618 FUN_9f000618
+WARN  Decompiling 9f000618, pcode error at 9f000618: Nested delay slotted instruction not permitted (DecompileCallback)  
+
+/* WARNING: Control flow encountered bad instruction data */
+
+void FUN_9f000618(void)
+
+{
+                    /* WARNING: Bad instruction - Truncating control flow here */
+  halt_baddata();
+}
+
+
+=== 0x9f002fb0 : no function
+INFO  REPORT: Save succeeded for processed file: /00_mtd0_u-boot.bin (HeadlessAnalyzer)  

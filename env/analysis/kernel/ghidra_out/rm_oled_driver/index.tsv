@@ -1,0 +1,12 @@
+00010010	OK	rm_oled_dev_read
+000100ac	OK	FUN_000100ac
+00010148	OK	OLED_WriteByte
+000101d4	OK	OLED_RefreshGram
+00010280	OK	OLED_Clear
+000102f4	OK	FUN_000102f4
+000104d4	OK	rm_oled_dev_write
+000105d4	OK	OLED_DrawPoint
+00010658	OK	FUN_00010658
+000107e8	OK	rm_oled_exit
+000108a0	OK	init_module
+# ok=11 fail=0

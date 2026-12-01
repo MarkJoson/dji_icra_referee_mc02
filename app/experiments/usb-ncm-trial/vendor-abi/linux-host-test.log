@@ -1,0 +1,54 @@
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/34)
+192.168.77.1 from 192.168.77.2 dev enx42c3f140ddc7 uid 1000 
+    cache 
+PING 192.168.77.1 (192.168.77.1) from 192.168.77.2 enx42c3f140ddc7: 56(84) bytes of data.
+64 bytes from 192.168.77.1: icmp_seq=1 ttl=64 time=3.45 ms
+64 bytes from 192.168.77.1: icmp_seq=2 ttl=64 time=1.50 ms
+64 bytes from 192.168.77.1: icmp_seq=3 ttl=64 time=1.50 ms
+64 bytes from 192.168.77.1: icmp_seq=4 ttl=64 time=1.50 ms
+
+--- 192.168.77.1 ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3003ms
+rtt min/avg/max/mdev = 1.497/1.987/3.449/0.844 ms
+PING 192.168.77.1 (192.168.77.1) from 192.168.77.2 enx42c3f140ddc7: 1472(1500) bytes of data.
+1480 bytes from 192.168.77.1: icmp_seq=1 ttl=64 time=1.58 ms
+1480 bytes from 192.168.77.1: icmp_seq=2 ttl=64 time=1.60 ms
+1480 bytes from 192.168.77.1: icmp_seq=3 ttl=64 time=1.60 ms
+1480 bytes from 192.168.77.1: icmp_seq=4 ttl=64 time=1.66 ms
+
+--- 192.168.77.1 ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3004ms
+rtt min/avg/max/mdev = 1.583/1.611/1.662/0.030 ms
+usb_ssh_ok
+fcedae07-ca3f-49f3-a759-113221c71c84
+405
+  usb0:   19267      74    0   14    0     0          0         0    14333      29    0    0    0     0       0          0
+USB SSH echo: 1048576 bytes each way, SHA-256 21ea7c9c2d457e78ec9e37ec6277c39fe20cb980ac2b33755462b636a107c523, 2.94s
+Connection 'mc02-ncm-linux-dhcp-test-20261201' (d9c2f4d2-7837-49e9-8755-8dadfd803a8d) successfully added.
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/35)
+IP4.ADDRESS[1]:                         192.168.77.2/30
+DHCP4.OPTION[2]:                        dhcp_lease_time = 600
+DHCP4.OPTION[3]:                        dhcp_server_identifier = 192.168.77.1
+DHCP4.OPTION[5]:                        ip_address = 192.168.77.2
+DHCP4.OPTION[20]:                       requested_subnet_mask = 1
+DHCP4.OPTION[23]:                       subnet_mask = 255.255.255.252
+192.168.77.1 from 192.168.77.2 dev enx42c3f140ddc7 uid 1000 
+    cache 
+PING 192.168.77.1 (192.168.77.1) from 192.168.77.2 enx42c3f140ddc7: 56(84) bytes of data.
+64 bytes from 192.168.77.1: icmp_seq=1 ttl=64 time=3.49 ms
+64 bytes from 192.168.77.1: icmp_seq=2 ttl=64 time=1.45 ms
+64 bytes from 192.168.77.1: icmp_seq=3 ttl=64 time=1.48 ms
+
+--- 192.168.77.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2003ms
+rtt min/avg/max/mdev = 1.453/2.137/3.485/0.952 ms
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/36)
+Connection 'mc02-ncm-linux-dhcp-test-20261201' (d9c2f4d2-7837-49e9-8755-8dadfd803a8d) successfully deleted.
+Final device state:
+405
+c19916aff8f944b31a8afd5ac2bd4886  /etc/robomaster/bin/rm_init.sh
+2e2632d977297b3e4ac73147ca8db1f0  /etc/inittab
+crw-rw----    1 root     root      252,   0 Jan  1  1970 /dev/ttyGS0
+1
+  usb0: 1304623    1479    0   14    0     0          0         0  1546921    1272    0    0    0     0       0          0
+no_kernel_oops

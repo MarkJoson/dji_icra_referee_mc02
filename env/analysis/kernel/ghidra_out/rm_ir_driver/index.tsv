@@ -1,0 +1,5 @@
+00010044	OK	FUN_00010044
+00010164	OK	FUN_00010164
+0001048c	OK	init_module
+0001064c	OK	gpio_ir_exit
+# ok=4 fail=0

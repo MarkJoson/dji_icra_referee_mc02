@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Print the command that loads the MC02 environment, start an environment
+# subshell, or run a command inside it.  A child process cannot modify the
+# parent shell, so printing the source line is the only way to load the
+# variables into the caller's shell.
+#
+#   eval "$(bin/mc02-env)"
+#   bin/mc02-env --shell
+#   bin/mc02-env <command> [args...]
+set -euo pipefail
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+ENV_FILE=$ROOT/env/env.sh
+
+if [ $# -eq 0 ]; then
+    printf 'source %q\n' "$ENV_FILE"
+    exit 0
+fi
+
+if [ "$1" = --shell ]; then
+    shift
+    exec bash --rcfile <(printf '. %q\n' "$ENV_FILE") "$@"
+fi
+
+exec bash -c 'source "$1/env/env.sh"; shift; exec "$@"' mc02-env "$ROOT" "$@"

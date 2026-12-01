@@ -1,0 +1,5 @@
+d4270860d487820beda8d174d5c121d538b8c28f11c7652e8488c5612284d057  analysis/qemu/sys/src/qemu-8.2.2/hw/mips/ar9342.c
+045e98b115695547ba0ce02b3fa849ef484646b4a0274943fcd8336907135709  analysis/qemu/sys/src/qemu-8.2.2/hw/mips/Kconfig
+203de0749dae10477dd34dc0af8e4cd2793342414926fb50404cd4e042990fbe  analysis/qemu/sys/src/qemu-8.2.2/hw/mips/meson.build
+b140b7d2cf73e0f476409d3113fef5938880c7d0d4e4b85b096b8a7771458155  analysis/qemu/sys/src/qemu-8.2.2/configs/devices/mips-softmmu/common.mak
+791e1644aebbdc9e3f6c91b526e551a8626a2ab6a485e7633b2f1ea43ca4f28d  analysis/qemu/sys/src/ar9342-qemu-8.2.2.patch
