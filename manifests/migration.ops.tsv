@@ -650,3 +650,4 @@ mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/modules.order	attic/2
 mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/.tmp_versions	attic/2026-12-01/usb-ncm-trial-residue/windows-compat/.tmp_versions	2026-12-01T09:45:49Z
 mv	app/experiments/usb-ncm-trial/vendor-abi/windows-compat/__pycache__	attic/2026-12-01/usb-ncm-trial-residue/windows-compat-__pycache__	2026-12-01T09:45:49Z
 mv	app/experiments/usb-ncm-trial/vendor-abi/persistent/__pycache__	attic/2026-12-01/usb-ncm-trial-residue/persistent-__pycache__	2026-12-01T09:45:49Z
+note	logs/legacy/qemu-user,build/env/qemu-user/qemu_manual_rootfs	deleted early per user approval; inventory logs/migration/p7-deleted-2026-12-01.tsv	2026-12-01T09:49:44Z

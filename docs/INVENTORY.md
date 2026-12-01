@@ -45,10 +45,11 @@ Linux 3.10.49，OpenWrt r48549）。全部结论来自只读设备全片 dump。
 ## 共享区
 
 - `build/app/`（42M）：应用构建产物与 rename/merge 备份。
-- `build/env/qemu-user/`（1.9G）：组装后的真实 rootfs、qemu_out、sysctl、stub。
-- `logs/legacy/qemu-system/`（7.6G）、`logs/legacy/qemu-user/`（2.2G）、
-  `logs/legacy/app-build/`（808K）：迁移前日志；三份关键 system 日志的 gzip 副本
-  在 `logs/legacy/qemu-system/originals/`。
+- `build/env/qemu-user/`（50M）：组装后的真实 rootfs、qemu_out、sysctl、stub。
+- `logs/legacy/qemu-system/`（7.6G）：迁移前 system 日志；三份关键 system 日志的
+  gzip 副本在 `logs/legacy/qemu-system/originals/`。`qemu-user`/`app-build` 历史
+  日志与 `qemu_manual_rootfs` 已于 2026-12-01 经用户确认提前删除，清单见
+  `logs/migration/p7-deleted-2026-12-01.tsv`。
 - `manifests/`（101M）：固件/构建哈希、迁移操作日志、迁移前树快照、文本/Ghidra/
   固件备份归档、QEMU 修改集补丁与哈希。
 - `attic/2026-12-01/`（83M）：删除候选（旧 core、重复 flash 副本、构建残片、
