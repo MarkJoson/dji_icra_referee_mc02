@@ -160,8 +160,8 @@ cp -f "$MC02_BUILD_QEMU_USER/hostmap.so" "$RF/st/hostmap.so"
 cp -f "$MC02_BUILD_QEMU_USER/rm_supervisor" "$RF/st/rm_supervisor" 2>/dev/null || true
 cp -f "$MC02_BUILD_QEMU_USER/stub/mip_stub.so" "$RF/lib/libstub.so"
 chmod 755 "$RF/lib/libstub.so"
-python3 -I "$MC02_APP/scripts/elf_needed_rename.py" "$RF/usr/bin/rm_deamon" libpthread.so.0 >/dev/null
-python3 -I "$MC02_APP/scripts/elf_needed_rename.py" "$RF/usr/bin/wifiapp" libm.so.0 >/dev/null
+python3 -I "$MC02_ENV/qemu/user/tools/elf_needed_rename.py" "$RF/usr/bin/rm_deamon" libpthread.so.0 >/dev/null
+python3 -I "$MC02_ENV/qemu/user/tools/elf_needed_rename.py" "$RF/usr/bin/wifiapp" libm.so.0 >/dev/null
 md5sum "$RF/usr/bin/wifiapp" | cut -d' ' -f1 >"$RF/etc/robomaster/config/appmd5"
 
 if [ "$DO_APP" = 1 ]; then

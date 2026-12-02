@@ -1,0 +1,802 @@
+/*
+ * RM MC02 v2 - HMI tests: canvas/fonts/GB2312/scroll, i18n/dynamic block,
+ * page navigation, remote GUI queries and the HMI aggregate lifecycle.
+ */
+#include <fcntl.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+#include "rm/app/hmi.h"
+#include "rm/core/endian.h"
+#include "rm/domain/game_state.h"
+#include "rm/domain/power_shooter.h"
+#include "rm/domain/robot_cfg.h"
+#include "rm/domain/sysparam.h"
+#include "rm/hal/hal_mock.h"
+#include "rm/osal/osal.h"
+#include "rm/proto/engine.h"
+#include "rm/proto/frame.h"
+#include "test_harness.h"
+
+typedef struct fixture {
+    char dir[64];
+    char param[128];
+    char loader[128];
+    rm_hal_t *hal;
+    rm_proto_engine_t *engine;
+    rm_event_bus_t *bus;
+    rm_sysparam_t *sp;
+    rm_robot_cfg_t *rc;
+    rm_game_state_t *gs;
+    rm_power_shooter_t *ps;
+    rm_canvas_t *canvas;
+    rm_ui_i18n_t *i18n;
+    rm_ui_nav_t *nav;
+    rm_ui_pages_t *pages;
+    rm_hmi_t *hmi;
+} fixture_t;
+
+static void write_loader(const char *path)
+{
+    uint8_t versions[10];
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+
+    TEST_ASSERT(fd >= 0);
+    rm_put_be32(versions, 1u);
+    rm_put_be32(versions + 4u, 2u);
+    if (fd >= 0) {
+        TEST_ASSERT_EQ_INT((int)write(fd, versions, 10), 10);
+        (void)close(fd);
+    }
+}
+
+static int fixture_init(fixture_t *fx)
+{
+    rm_sysparam_cfg_t scfg;
+    rm_robot_cfg_cfg_t rcfg;
+    rm_power_shooter_cfg_t pcfg;
+    rm_proto_engine_cfg_t ecfg;
+
+    memset(fx, 0, sizeof(*fx));
+    (void)snprintf(fx->dir, sizeof(fx->dir), "/tmp/rm_hmi_XXXXXX");
+    if (mkdtemp(fx->dir) == NULL) {
+        return -1;
+    }
+    (void)snprintf(fx->param, sizeof(fx->param), "%s/param.dat", fx->dir);
+    (void)snprintf(fx->loader, sizeof(fx->loader), "%s/loader_param",
+                   fx->dir);
+    write_loader(fx->loader);
+    memset(&scfg, 0, sizeof(scfg));
+    scfg.param_path = fx->param;
+    scfg.loader_param_path = fx->loader;
+    fx->sp = rm_sysparam_create(&scfg);
+    if (fx->sp == NULL) {
+        return -1;
+    }
+    memset(&rcfg, 0, sizeof(rcfg));
+    rcfg.param_path = fx->param;
+    rcfg.sysparam = fx->sp;
+    fx->rc = rm_robot_cfg_create(&rcfg);
+    fx->gs = rm_game_state_create();
+    fx->hal = rm_hal_create();
+    if (fx->rc == NULL || fx->gs == NULL || fx->hal == NULL) {
+        return -1;
+    }
+    rm_hal_mock_reset(fx->hal);
+    memset(&ecfg, 0, sizeof(ecfg));
+    ecfg.hal = fx->hal;
+    ecfg.robot_type = 1u;
+    ecfg.robot_id = 1u;
+    ecfg.module_type = 1u;
+    fx->engine = rm_proto_engine_create(&ecfg);
+    if (fx->engine == NULL) {
+        return -1;
+    }
+    fx->bus = rm_proto_engine_bus(fx->engine);
+    memset(&pcfg, 0, sizeof(pcfg));
+    pcfg.engine = fx->engine;
+    fx->ps = rm_power_shooter_create(&pcfg);
+    if (fx->ps == NULL) {
+        return -1;
+    }
+    if (rm_proto_engine_start(fx->engine) != RM_OK) {
+        return -1;
+    }
+    {
+        uint8_t tmp[4096];
+
+        while (rm_hal_mock_serial_take(fx->hal, RM_SERIAL_UART1, tmp,
+                                       sizeof(tmp)) > 0u) {
+        }
+        while (rm_hal_mock_udp_take_sent(fx->hal, RM_UDP_ROLE_SERVER, tmp,
+                                         sizeof(tmp)) > 0u) {
+        }
+    }
+    return 0;
+}
+
+static void fixture_deinit(fixture_t *fx)
+{
+    if (fx->hmi != NULL) {
+        rm_hmi_destroy(fx->hmi);
+    }
+    if (fx->pages != NULL) {
+        rm_ui_pages_destroy(fx->pages);
+    }
+    if (fx->nav != NULL) {
+        rm_ui_nav_destroy(fx->nav);
+    }
+    if (fx->i18n != NULL) {
+        rm_ui_i18n_destroy(fx->i18n);
+    }
+    if (fx->canvas != NULL) {
+        rm_canvas_destroy(fx->canvas);
+    }
+    if (fx->engine != NULL) {
+        (void)rm_proto_engine_stop(fx->engine);
+        rm_proto_engine_destroy(fx->engine);
+    }
+    if (fx->ps != NULL) {
+        rm_power_shooter_destroy(fx->ps);
+    }
+    if (fx->hal != NULL) {
+        rm_hal_destroy(fx->hal);
+    }
+    if (fx->gs != NULL) {
+        rm_game_state_destroy(fx->gs);
+    }
+    if (fx->rc != NULL) {
+        rm_robot_cfg_destroy(fx->rc);
+    }
+    if (fx->sp != NULL) {
+        rm_sysparam_destroy(fx->sp);
+    }
+    (void)unlink(fx->param);
+    (void)unlink(fx->loader);
+    (void)rmdir(fx->dir);
+}
+
+static int fixture_ui(fixture_t *fx)
+{
+    rm_ui_pages_cfg_t pcfg;
+
+    if (fixture_init(fx) != 0) {
+        return -1;
+    }
+    fx->canvas = rm_canvas_create(fx->hal);
+    fx->i18n = rm_ui_i18n_create();
+    if (fx->canvas == NULL || fx->i18n == NULL) {
+        return -1;
+    }
+    fx->nav = rm_ui_nav_create(fx->canvas, fx->i18n);
+    if (fx->nav == NULL) {
+        return -1;
+    }
+    memset(&pcfg, 0, sizeof(pcfg));
+    pcfg.nav = fx->nav;
+    pcfg.i18n = fx->i18n;
+    pcfg.sysparam = fx->sp;
+    pcfg.robot_cfg = fx->rc;
+    pcfg.game_state = fx->gs;
+    pcfg.power = fx->ps;
+    pcfg.hal = fx->hal;
+    fx->pages = rm_ui_pages_create(&pcfg);
+    if (fx->pages == NULL) {
+        return -1;
+    }
+    if (rm_canvas_start(fx->canvas) != RM_OK) {
+        return -1;
+    }
+    return rm_ui_pages_enter(fx->pages, 0) == RM_OK ? 0 : -1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Canvas                                                              */
+/* ------------------------------------------------------------------ */
+
+static void test_canvas_pixels_fonts(void)
+{
+    fixture_t fx;
+    const uint8_t *fb;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    fx.canvas = rm_canvas_create(fx.hal);
+    TEST_ASSERT(fx.canvas != NULL);
+
+    rm_canvas_pixel(fx.canvas, 10, 9, 1);
+    fb = rm_canvas_data(fx.canvas);
+    TEST_ASSERT_EQ_U64(fb[10u * 8u + 1u], 0x02u);
+    TEST_ASSERT_EQ_U64(rm_canvas_get_pixel(fx.canvas, 10, 9), 1u);
+    TEST_ASSERT_EQ_U64(rm_canvas_get_pixel(fx.canvas, 10, 8), 0u);
+    rm_canvas_pixel(fx.canvas, 10, 9, 0);
+    TEST_ASSERT_EQ_U64(rm_canvas_get_pixel(fx.canvas, 10, 9), 0u);
+
+    rm_canvas_clear(fx.canvas, 0);
+    (void)rm_canvas_char(fx.canvas, 0, 0, 'A', RM_UI_FONT_8X16, 0);
+    TEST_ASSERT_EQ_U64(rm_canvas_get_pixel(fx.canvas, 0, 13), 1u);
+    TEST_ASSERT_EQ_U64(rm_canvas_get_pixel(fx.canvas, 0, 0), 0u);
+
+    rm_canvas_clear(fx.canvas, 0);
+    (void)rm_canvas_char(fx.canvas, 0, 0, 'A', RM_UI_FONT_6X12, 0);
+    TEST_ASSERT_EQ_U64(rm_canvas_get_pixel(fx.canvas, 0, 9), 1u);
+
+    rm_canvas_clear(fx.canvas, 0);
+    (void)rm_canvas_gb_char(fx.canvas, 0, 0, 0xb1u, 0xb1u, 0);
+    TEST_ASSERT_EQ_U64(rm_canvas_get_pixel(fx.canvas, 3, 0), 1u);
+    TEST_ASSERT_EQ_U64(rm_canvas_get_pixel(fx.canvas, 0, 0), 0u);
+
+    rm_canvas_clear(fx.canvas, 0);
+    {
+        static const uint8_t bitmap[8] = {0x80u, 0, 0, 0, 0, 0, 0, 0};
+        const rm_ui_bitmap_t pic = {8u, 8u, bitmap};
+
+        (void)rm_canvas_bitmap(fx.canvas, 0, 0, &pic, 0);
+        TEST_ASSERT_EQ_U64(rm_canvas_get_pixel(fx.canvas, 0, 0), 1u);
+        TEST_ASSERT_EQ_U64(rm_canvas_get_pixel(fx.canvas, 1, 0), 0u);
+    }
+
+    /* Dirty flush reaches the mock OLED framebuffer. */
+    TEST_ASSERT_EQ_INT(rm_canvas_start(fx.canvas), RM_OK);
+    rm_canvas_clear(fx.canvas, 0);
+    (void)rm_canvas_char(fx.canvas, 3, 4, 'Z', RM_UI_FONT_6X12, 0);
+    TEST_ASSERT_EQ_INT(rm_canvas_flush(fx.canvas), 1);
+    {
+        uint8_t oled[RM_CFG_OLED_FRAME_SIZE];
+
+        rm_hal_mock_oled_get_fb(fx.hal, oled);
+        TEST_ASSERT_MEM_EQ(oled, rm_canvas_data(fx.canvas),
+                           RM_CFG_OLED_FRAME_SIZE);
+    }
+    TEST_ASSERT_EQ_INT(rm_canvas_flush(fx.canvas), 0);
+
+    fixture_deinit(&fx);
+}
+
+static void test_canvas_scroll_text(void)
+{
+    fixture_t fx;
+    rm_scroll_text_t scroll;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    fx.canvas = rm_canvas_create(fx.hal);
+    TEST_ASSERT(fx.canvas != NULL);
+    rm_scroll_text_clear(&scroll);
+    rm_scroll_text_set(&scroll, fx.canvas, 0, 0, 32, 0, 100,
+                       "a very long scrolling message");
+    scroll.last_ms = 100u;
+    TEST_ASSERT(scroll.active == 1u);
+    TEST_ASSERT_EQ_U64(scroll.x, 0u);
+    TEST_ASSERT_EQ_U64(scroll.y, 0u);
+    TEST_ASSERT_EQ_U64(scroll.width, 32u);
+    TEST_ASSERT_EQ_U64(scroll.counter, 0u);
+    TEST_ASSERT_EQ_INT(rm_scroll_text_refresh(&scroll, fx.canvas, 50u), 0);
+    TEST_ASSERT_EQ_INT(rm_scroll_text_refresh(&scroll, fx.canvas, 100u), 0);
+    TEST_ASSERT_EQ_INT(rm_scroll_text_refresh(&scroll, fx.canvas, 200u), 1);
+    TEST_ASSERT_EQ_U64(scroll.counter, 1u);
+    (void)rm_scroll_text_refresh(&scroll, fx.canvas, 300u);
+    TEST_ASSERT_EQ_U64(scroll.counter, 2u);
+    rm_scroll_text_change(&scroll, "short");
+    TEST_ASSERT_STR_EQ(scroll.text, "short");
+    TEST_ASSERT_EQ_U64(scroll.counter, 0u);
+    rm_scroll_text_clear(&scroll);
+    TEST_ASSERT(scroll.active == 0u);
+
+    fixture_deinit(&fx);
+}
+
+/* ------------------------------------------------------------------ */
+/* i18n                                                                */
+/* ------------------------------------------------------------------ */
+
+static void test_i18n_tables_and_dynamic(void)
+{
+    fixture_t fx;
+    rm_ui_i18n_t *i18n;
+    uint8_t frame[0x100];
+    unsigned i;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    i18n = rm_ui_i18n_create();
+    TEST_ASSERT(i18n != NULL);
+    TEST_ASSERT_EQ_U64(rm_ui_i18n_lang(i18n), RM_UI_LANG_EN);
+    TEST_ASSERT_STR_EQ(rm_ui_i18n_str(i18n, RM_UI_TEXT_MAIN_PAGE),
+                       "MainPage");
+    TEST_ASSERT_STR_EQ(rm_ui_i18n_str(i18n, RM_UI_TEXT_ROBOT_ID_SETUP),
+                       "Robot ID   Setup");
+
+    rm_ui_i18n_set_lang(i18n, RM_UI_LANG_ZH);
+    TEST_ASSERT_EQ_U64((uint8_t)rm_ui_i18n_str(i18n,
+                                               RM_UI_TEXT_MAIN_PAGE)[0],
+                       0xd6u);
+
+    memset(frame, 0, sizeof(frame));
+    memcpy(frame + 0x0fu, "EquipQ", 6u);
+    for (i = 6u; i < 0x90u; i++) {
+        frame[0x0fu + i] = 0u;
+    }
+    TEST_ASSERT_EQ_INT(rm_ui_i18n_load_dynamic(i18n, frame,
+                                               0x0fu + 0x90u),
+                       RM_OK);
+    TEST_ASSERT_EQ_U64(rm_ui_i18n_dynamic_loaded(i18n), 1u);
+    TEST_ASSERT_EQ_U64(rm_ui_i18n_dynamic_revision(i18n), 1u);
+    rm_ui_i18n_set_lang(i18n, RM_UI_LANG_EN);
+    TEST_ASSERT_STR_EQ(rm_ui_i18n_str(i18n, RM_UI_TEXT_EQUIPMENT_X),
+                       "EquipQ");
+    TEST_ASSERT_STR_EQ(rm_ui_i18n_str(i18n, RM_UI_TEXT_ROBOT_TYPE_10),
+                       "Robot  EquipQ");
+
+    rm_ui_i18n_language_update(i18n, 1);
+    TEST_ASSERT_EQ_U64(rm_ui_i18n_lang(i18n), RM_UI_LANG_ZH);
+    /* HMI row 11: the Chinese dynamic name has no "Robot  " prefix. */
+    TEST_ASSERT(strncmp(rm_ui_i18n_str(i18n, RM_UI_TEXT_ROBOT_TYPE_10),
+                        "Robot  ", 7u) != 0);
+    TEST_ASSERT_EQ_INT(rm_ui_i18n_load_dynamic(i18n, frame, 10u),
+                       RM_ERR_PARAM);
+
+    rm_ui_i18n_destroy(i18n);
+    fixture_deinit(&fx);
+}
+
+/* ------------------------------------------------------------------ */
+/* Navigator                                                           */
+/* ------------------------------------------------------------------ */
+
+static uint8_t *hmi_udp_take(fixture_t *fx, size_t *len)
+{
+    static uint8_t buf[8192];
+    uint64_t deadline = rm_now_ms() + 3000u;
+
+    while (rm_now_ms() < deadline) {
+        size_t got = rm_hal_mock_udp_take_sent(fx->hal, RM_UDP_ROLE_SERVER,
+                                               buf, sizeof(buf));
+
+        if (got > 0u) {
+            *len = got;
+            return buf;
+        }
+        rm_sleep_ms(1u);
+    }
+    *len = 0u;
+    return NULL;
+}
+
+static void build_remote_frame(uint8_t *frame, uint16_t cmd,
+                               const void *payload, size_t len)
+{
+    memset(frame, 0, 0x100u);
+    frame[0] = RM_PROTO_SOF;
+    frame[1] = (uint8_t)((1u << 4) | ((len >> 8) & 0x0fu));
+    frame[2] = (uint8_t)(len & 0xffu);
+    frame[4] = 0xffu;
+    frame[5] = 0xffu;
+    frame[6] = 0xffu;
+    frame[8] = 0x80u;
+    frame[9] = 0x00u;
+    frame[13] = (uint8_t)(cmd >> 8);
+    frame[14] = (uint8_t)(cmd & 0xffu);
+    if (len > 0u) {
+        memcpy(frame + 0x0fu, payload, len);
+    }
+}
+
+static void test_navigator_keys_and_remote(void)
+{
+    fixture_t fx;
+    rm_ui_page_t *page;
+    uint8_t frame[0x100];
+    uint8_t req[0x40];
+    uint8_t *sent;
+    size_t sent_len;
+    rm_proto_frame_t decoded;
+    size_t consumed;
+
+    TEST_ASSERT_EQ_INT(fixture_ui(&fx), 0);
+    page = rm_ui_nav_current(fx.nav);
+    TEST_ASSERT(page != NULL);
+    TEST_ASSERT_STR_EQ(page->name, "MainPage");
+
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_ENTER);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name,
+                       "RealTimeDataPage");
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_ESC);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "MainPage");
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_ENTER_LONG);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "FunctionPage");
+
+    page = rm_ui_nav_current(fx.nav);
+    TEST_ASSERT_EQ_U64(page->selected, 1u);
+    TEST_ASSERT_EQ_U64(page->child_count, 8u);
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_DOWN);
+    TEST_ASSERT_EQ_U64(page->selected, 2u);
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_DOWN);
+    TEST_ASSERT_EQ_U64(page->selected, 3u);
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_UP);
+    TEST_ASSERT_EQ_U64(page->selected, 2u);
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_DOWN_LONG);
+    TEST_ASSERT_EQ_U64(page->selected, 3u);
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_UP_LONG);
+    TEST_ASSERT_EQ_U64(page->selected, 2u);
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_DOWN);
+    TEST_ASSERT_EQ_U64(page->selected, 3u);
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_ENTER);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "ModuleSetupPage");
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_ESC);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "FunctionPage");
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_ESC_LONG);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "MainPage");
+
+    /* Explicit page stack push/pop. */
+    page = rm_ui_nav_current(fx.nav);
+    TEST_ASSERT(page->child_short[0] != NULL);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_push(fx.nav, page->child_short[0]), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_depth(fx.nav), 1);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name,
+                       "RealTimeDataPage");
+    TEST_ASSERT_EQ_INT(rm_ui_nav_pop(fx.nav), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_depth(fx.nav), 0);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "MainPage");
+
+    /* Remote current-page query -> 0x1411, 422 bytes. */
+    build_remote_frame(frame, 0x1410u, NULL, 0u);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_current_page_req(fx.nav, fx.engine, frame,
+                                                  0x12u),
+                       1);
+    sent = hmi_udp_take(&fx, &sent_len);
+    TEST_ASSERT(sent != NULL);
+    TEST_ASSERT_EQ_INT(rm_proto_frame_decode(sent, sent_len, &decoded,
+                                             &consumed),
+                       RM_OK);
+    TEST_ASSERT_EQ_U64(decoded.cmd_id, 0x1411u);
+    TEST_ASSERT_EQ_U64(decoded.payload_len, 0x1a6u);
+    TEST_ASSERT_MEM_EQ(decoded.payload, "MainPage", 8u);
+    TEST_ASSERT_EQ_U64(decoded.payload[0x1a4], 1u);
+    TEST_ASSERT_EQ_U64(decoded.payload[0x1a5], 1u);
+
+    /* Remote set page: FunctionPage line 3, kind 1 (short enter) ->
+     * ModuleSetupPage. */
+    memset(req, 0, sizeof(req));
+    memcpy(req, "FunctionPage", 12u);
+    req[0x14] = 3u;
+    req[0x15] = 1u;
+    build_remote_frame(frame, 0x1412u, req, 0x16u);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_set_page_req(fx.nav, fx.engine, frame,
+                                              0x27u),
+                       1);
+    sent = hmi_udp_take(&fx, &sent_len);
+    TEST_ASSERT(sent != NULL);
+    TEST_ASSERT_EQ_INT(rm_proto_frame_decode(sent, sent_len, &decoded,
+                                             &consumed),
+                       RM_OK);
+    TEST_ASSERT_EQ_U64(decoded.cmd_id, 0x1413u);
+    TEST_ASSERT_EQ_U64(rm_get_be32(decoded.payload), 0u);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "ModuleSetupPage");
+
+    /* Unknown page -> rc -1. */
+    memset(req, 0, sizeof(req));
+    memcpy(req, "NoSuchPage", 10u);
+    build_remote_frame(frame, 0x1412u, req, 0x16u);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_set_page_req(fx.nav, fx.engine, frame,
+                                              0x27u),
+                       1);
+    sent = hmi_udp_take(&fx, &sent_len);
+    TEST_ASSERT(sent != NULL);
+    TEST_ASSERT_EQ_INT(rm_proto_frame_decode(sent, sent_len, &decoded,
+                                             &consumed),
+                       RM_OK);
+    TEST_ASSERT_EQ_U64(rm_get_be32(decoded.payload), 0xffffffffu);
+
+    /* Kind 0 selects the long-enter table (MainPage -> FunctionPage). */
+    memset(req, 0, sizeof(req));
+    memcpy(req, "MainPage", 8u);
+    req[0x14] = 1u;
+    req[0x15] = 0u;
+    build_remote_frame(frame, 0x1412u, req, 0x16u);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_set_page_req(fx.nav, fx.engine, frame,
+                                              0x27u),
+                       1);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "FunctionPage");
+
+    /* Key idle timeout resumes the main page after 2999 empty ticks. */
+    {
+        unsigned i;
+
+        for (i = 0u; i < 3000u; i++) {
+            (void)rm_ui_nav_idle_tick(fx.nav);
+        }
+        TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "MainPage");
+    }
+
+    fixture_deinit(&fx);
+}
+
+static void test_main_page_render(void)
+{
+    fixture_t fx;
+    uint8_t fb[RM_CFG_OLED_FRAME_SIZE];
+    unsigned nonzero = 0u;
+    unsigned i;
+
+    TEST_ASSERT_EQ_INT(fixture_ui(&fx), 0);
+    rm_sysparam_set_robot_id(fx.sp, 7u);
+    rm_sysparam_set_robot_type(fx.sp, 1u);
+    rm_game_state_set_cur_hp(fx.gs, 123);
+    rm_game_state_set_max_hp(fx.gs, 200);
+    rm_game_state_set_level(fx.gs, 2u);
+    rm_game_state_set_shoot_heat(fx.gs, 0u, 45.0f);
+    rm_game_state_set_shoot_heat_threshold(fx.gs, 0u, 120.0f);
+
+    (void)rm_ui_nav_resume_main(fx.nav);
+    rm_ui_nav_refresh(fx.nav);
+    TEST_ASSERT_EQ_INT(rm_canvas_flush(fx.canvas), 0);
+    rm_hal_mock_oled_get_fb(fx.hal, fb);
+    for (i = 0u; i < sizeof(fb); i++) {
+        if (fb[i] != 0u) {
+            nonzero++;
+        }
+    }
+    TEST_ASSERT(nonzero > 20u);
+
+    /* The developer line is hidden until developer_option_cmd(1). */
+    {
+        rm_ui_page_t *main_page = rm_ui_nav_main(fx.nav);
+        rm_ui_page_t *function;
+
+        TEST_ASSERT(main_page != NULL);
+        (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_ENTER_LONG);
+        function = rm_ui_nav_current(fx.nav);
+        TEST_ASSERT_STR_EQ(function->name, "FunctionPage");
+        TEST_ASSERT_EQ_U64(function->child_count, 8u);
+        rm_ui_pages_developer_option(fx.pages, 1);
+        TEST_ASSERT_EQ_U64(function->child_count, 9u);
+        TEST_ASSERT_EQ_U64(rm_ui_pages_developer_option_enabled(fx.pages),
+                           1u);
+        rm_ui_pages_developer_option(fx.pages, 0);
+        TEST_ASSERT_EQ_U64(function->child_count, 8u);
+    }
+
+    fixture_deinit(&fx);
+}
+
+/* ------------------------------------------------------------------ */
+/* HMI aggregate                                                       */
+/* ------------------------------------------------------------------ */
+
+static void test_hmi_lifecycle_and_events(void)
+{
+    fixture_t fx;
+    rm_hmi_cfg_t cfg;
+    uint8_t frame[0x100];
+    uint8_t fb[RM_CFG_OLED_FRAME_SIZE];
+    unsigned nonzero = 0u;
+    unsigned i;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.bus = fx.bus;
+    cfg.engine = fx.engine;
+    cfg.hal = fx.hal;
+    cfg.sysparam = fx.sp;
+    cfg.robot_cfg = fx.rc;
+    cfg.game_state = fx.gs;
+    cfg.power = fx.ps;
+    cfg.game_area = 0;
+    cfg.threadless = 1;
+    fx.hmi = rm_hmi_create(&cfg);
+    TEST_ASSERT(fx.hmi != NULL);
+    TEST_ASSERT_EQ_INT(rm_hmi_start(fx.hmi), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_hmi_is_running(fx.hmi), 1);
+    TEST_ASSERT(rm_hmi_canvas(fx.hmi) != NULL);
+    TEST_ASSERT(rm_hmi_i18n(fx.hmi) != NULL);
+    TEST_ASSERT(rm_hmi_nav(fx.hmi) != NULL);
+    TEST_ASSERT(rm_hmi_pages(fx.hmi) != NULL);
+
+    for (i = 0u; i < 12u; i++) {
+        (void)rm_hmi_step(fx.hmi, 1000u + i * 10u);
+    }
+    rm_hal_mock_oled_get_fb(fx.hal, fb);
+    for (i = 0u; i < sizeof(fb); i++) {
+        if (fb[i] != 0u) {
+            nonzero++;
+        }
+    }
+    TEST_ASSERT(nonzero > 0u);
+
+    /* 0x1418 dynamic language block through the HMI inbox. */
+    memset(frame, 0, sizeof(frame));
+    frame[0] = RM_PROTO_SOF;
+    frame[1] = (uint8_t)((1u << 4) | 0x00u);
+    frame[2] = 0xa1u;
+    frame[8] = 0x80u;
+    frame[13] = 0x14u;
+    frame[14] = 0x18u;
+    memcpy(frame + 0x0fu, "EquipZ", 6u);
+    TEST_ASSERT_EQ_U64(rm_event_bus_publish(fx.bus, 0x1418u, frame, 0xa1u),
+                       1u);
+    (void)rm_hmi_step(fx.hmi, 1200u);
+    TEST_ASSERT_EQ_U64(rm_ui_i18n_dynamic_loaded(rm_hmi_i18n(fx.hmi)), 1u);
+
+    /* Inject an ENTER key: short-enter opens the realtime page. */
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ENTER);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(rm_hmi_nav(fx.hmi))->name,
+                       "RealTimeDataPage");
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ESC_LONG);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(rm_hmi_nav(fx.hmi))->name,
+                       "MainPage");
+
+    /* Refresh stop suppresses the flush. */
+    rm_hmi_set_refresh_stop(fx.hmi, 1);
+    TEST_ASSERT_EQ_U64(rm_canvas_refresh_stopped(rm_hmi_canvas(fx.hmi)),
+                       1u);
+    rm_hmi_set_refresh_stop(fx.hmi, 0);
+
+    /* Tips display and expire deterministically. */
+    rm_hmi_tips(fx.hmi, NULL, "hello", 50u, 0);
+    TEST_ASSERT_EQ_U64(rm_hmi_tip_active(fx.hmi), 1u);
+    (void)rm_hmi_step(fx.hmi, 1300u);
+    (void)rm_hmi_step(fx.hmi, 1320u);
+    (void)rm_hmi_step(fx.hmi, 1360u);
+    TEST_ASSERT_EQ_U64(rm_hmi_tip_active(fx.hmi), 0u);
+
+    rm_hmi_stop(fx.hmi);
+    TEST_ASSERT_EQ_U64(rm_hmi_is_running(fx.hmi), 0u);
+    fixture_deinit(&fx);
+}
+
+/*
+ * Periodic ATSHA watchdog from the UI loop + sustained-fault indication.
+ * Golden gui_loop runs the self-test every 1000 ticks and only shows the
+ * fault after two consecutive failures.
+ */
+static void test_hmi_atsha_watchdog_fault(void)
+{
+    fixture_t fx;
+    rm_hmi_cfg_t cfg;
+    rm_atsha_svc_t *svc;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    svc = rm_atsha_svc_create(fx.engine, fx.hal);
+    TEST_ASSERT(svc != NULL);
+    TEST_ASSERT_EQ_INT(rm_atsha_svc_start(svc), RM_OK);
+
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.bus = fx.bus;
+    cfg.engine = fx.engine;
+    cfg.hal = fx.hal;
+    cfg.sysparam = fx.sp;
+    cfg.robot_cfg = fx.rc;
+    cfg.game_state = fx.gs;
+    cfg.power = fx.ps;
+    cfg.atsha = svc;
+    cfg.threadless = 1;
+    cfg.atsha_watchdog_period_ms = 100u;
+    cfg.atsha_fault_threshold = 2u;
+    fx.hmi = rm_hmi_create(&cfg);
+    TEST_ASSERT(fx.hmi != NULL);
+    TEST_ASSERT_EQ_INT(rm_hmi_start(fx.hmi), RM_OK);
+
+    rm_hal_mock_atsha_set_fail(fx.hal, 1);
+
+    /*
+     * P1-2: the first deadline is first_step + period (50 + 100 = 150),
+     * not absolute uptime 100.  No watchdog runs before then.
+     */
+    (void)rm_hmi_step(fx.hmi, 50u);
+    TEST_ASSERT_EQ_U64(rm_hmi_atsha_watchdog_runs(fx.hmi), 0u);
+    (void)rm_hmi_step(fx.hmi, 100u);
+    TEST_ASSERT_EQ_U64(rm_hmi_atsha_watchdog_runs(fx.hmi), 0u);
+
+    /* First failure: below threshold, no fault indication yet. */
+    (void)rm_hmi_step(fx.hmi, 150u);
+    TEST_ASSERT_EQ_U64(rm_hmi_atsha_watchdog_runs(fx.hmi), 1u);
+    TEST_ASSERT_EQ_U64(rm_hmi_atsha_err_count(fx.hmi), 1u);
+    TEST_ASSERT_EQ_INT(rm_hmi_atsha_fault(fx.hmi), 0);
+
+    /*
+     * Golden retry cadence: a failed self-test leaves watchdog_tick
+     * unreset, so the very next UI iteration (10 ms later, not 100 ms)
+     * retries and reaches the threshold.
+     */
+    (void)rm_hmi_step(fx.hmi, 160u);
+    TEST_ASSERT_EQ_U64(rm_hmi_atsha_watchdog_runs(fx.hmi), 2u);
+    TEST_ASSERT_EQ_U64(rm_hmi_atsha_err_count(fx.hmi), 2u);
+    TEST_ASSERT_EQ_INT(rm_hmi_atsha_fault(fx.hmi), 1);
+
+    /*
+     * Sustained failure suppresses ordinary page refreshes: ten 10 ms
+     * ticks would normally trigger one 100 ms refresh, but the golden
+     * loop keeps resetting refresh_tick while the watchdog fails.
+     */
+    {
+        uint32_t runs = rm_hmi_refresh_runs(fx.hmi);
+        uint64_t t;
+
+        for (t = 170u; t <= 260u; t += 10u) {
+            (void)rm_hmi_step(fx.hmi, t);
+        }
+        TEST_ASSERT_EQ_U64(rm_hmi_refresh_runs(fx.hmi), runs);
+        TEST_ASSERT_EQ_INT(rm_hmi_atsha_fault(fx.hmi), 1);
+
+        /* Recovery clears both the count and the fault flag. */
+        rm_hal_mock_atsha_set_fail(fx.hal, 0);
+        (void)rm_hmi_step(fx.hmi, 270u);
+        TEST_ASSERT_EQ_INT(rm_hmi_atsha_fault(fx.hmi), 0);
+        TEST_ASSERT_EQ_U64(rm_hmi_atsha_err_count(fx.hmi), 0u);
+        for (t = 280u; t <= 360u; t += 10u) {
+            (void)rm_hmi_step(fx.hmi, t);
+        }
+        /* Refresh cadence resumes once the fault is gone. */
+        TEST_ASSERT_EQ_U64(rm_hmi_refresh_runs(fx.hmi), runs + 1u);
+    }
+    TEST_ASSERT(rm_hmi_atsha_watchdog_runs(fx.hmi) >= 3u);
+
+    /* The OLED bus mutex is usable by the ATSHA pause hook. */
+    rm_hmi_oled_lock(fx.hmi);
+    rm_hmi_oled_unlock(fx.hmi);
+
+    rm_hmi_destroy(fx.hmi);
+    fx.hmi = NULL;
+    rm_atsha_svc_destroy(svc);
+    fixture_deinit(&fx);
+}
+
+/*
+ * P1-2: 0x0085 update screen explicitly re-enables the physical panel
+ * under the shared OLED lock, so an OLED disabled by the ATSHA pause hook
+ * still displays the updating tip.
+ */
+static void test_hmi_update_screen_enables_oled(void)
+{
+    fixture_t fx;
+    rm_hmi_cfg_t cfg;
+    uint8_t fb[RM_CFG_OLED_FRAME_SIZE];
+    unsigned zero_bytes = 0u;
+    unsigned i;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.bus = fx.bus;
+    cfg.engine = fx.engine;
+    cfg.hal = fx.hal;
+    cfg.sysparam = fx.sp;
+    cfg.robot_cfg = fx.rc;
+    cfg.game_state = fx.gs;
+    cfg.power = fx.ps;
+    cfg.threadless = 1;
+    fx.hmi = rm_hmi_create(&cfg);
+    TEST_ASSERT(fx.hmi != NULL);
+    TEST_ASSERT_EQ_INT(rm_hmi_start(fx.hmi), RM_OK);
+
+    /* Simulate the ATSHA pause hook leaving the panel disabled. */
+    TEST_ASSERT_EQ_INT(fx.hal->ops->oled_disable(fx.hal), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_hal_mock_oled_cs(fx.hal), 1);
+
+    rm_hmi_show_update_screen(fx.hmi);
+    TEST_ASSERT_EQ_INT(rm_hal_mock_oled_cs(fx.hal), 0);
+
+    rm_hal_mock_oled_get_fb(fx.hal, fb);
+    for (i = 0u; i < sizeof(fb); i++) {
+        if (fb[i] == 0u) {
+            zero_bytes++;
+        }
+    }
+    /* The updating tip was painted (frame is not the all-on init image). */
+    TEST_ASSERT(zero_bytes > 0u);
+
+    fixture_deinit(&fx);
+}
+
+int main(void)
+{
+    RUN_TEST(test_canvas_pixels_fonts);
+    RUN_TEST(test_canvas_scroll_text);
+    RUN_TEST(test_i18n_tables_and_dynamic);
+    RUN_TEST(test_navigator_keys_and_remote);
+    RUN_TEST(test_main_page_render);
+    RUN_TEST(test_hmi_lifecycle_and_events);
+    RUN_TEST(test_hmi_atsha_watchdog_fault);
+    RUN_TEST(test_hmi_update_screen_enables_oled);
+    return rm_test_summary("test_hmi");
+}

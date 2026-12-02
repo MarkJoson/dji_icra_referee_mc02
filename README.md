@@ -8,10 +8,11 @@
 
 ```
 env/     设备状态：只读固件、rootfs、内核/U-Boot 资料、两套 QEMU
-app/     wifiapp / rm_deamon：源码、ABI、构建、升级链分析、实验
+app/     wifiapp CMake 工程、Ghidra 重建归档、rm_deamon 升级链分析
 tools/   第三方工具：OpenWrt SDK、qemu-host、Ghidra、binutils/gdb
 bin/     稳定入口      build/ 构建产物（gitignored）      logs/ 日志（gitignored）
-manifests/ 哈希、迁移映射与迁移前快照      attic/ 删除候选暂存
+manifests/ 哈希、迁移映射与迁移前快照      migration/ 迁移脚本
+docs/    工作区文档
 ```
 
 ## 快速入口
@@ -19,8 +20,8 @@ manifests/ 哈希、迁移映射与迁移前快照      attic/ 删除候选暂�
 ```bash
 bin/mc02-env                 # 打印 source 指令
 eval "$(bin/mc02-env)"       # 把 MC02_* 变量载入当前 shell
-bin/build-app                # 重建 wifiapp_rel.elf / wifiapp_qemu.elf
-bin/test-app                 # ABI 检查 + qemu user smoke
+bin/build-app                # 构建 Host 和 MIPS，也可指定 --host 或 --mips
+bin/test-app                 # 23 项 Host 单元测试 + QEMU MIPS smoke
 bin/qemu-user --timeout 45   # 真实 rootfs + loader + wifiapp 全链路
 bin/qemu-system --timeout 45 # ar9342 整机模型
 bin/sdk-shell                # 带交叉工具链的 shell
@@ -30,6 +31,8 @@ bin/sdk-shell                # 带交叉工具链的 shell
 `MC02_ROOT / MC02_ENV / MC02_APP / MC02_TOOLS / MC02_FIRMWARE / MC02_BUILD /
 MC02_LOGS` 取得，不再由 `dirname $0/..` 猜根目录。
 
+构建产物为 `build/app/host/wifiapp_v2` 和 `build/app/mips/wifiapp_v2`。
+
 ## 关键位置
 
 | 内容 | 路径 |
@@ -38,7 +41,8 @@ MC02_LOGS` 取得，不再由 `dirname $0/..` 猜根目录。
 | QEMU user harness（真实 loader/wifiapp） | `env/qemu/user/` |
 | QEMU ar9342 整机模型 | `env/qemu/system/` |
 | 内核/U-Boot 逆向资料 | `env/analysis/` |
-| wifiapp 源码与构建 | `app/src`、`app/scripts` |
+| wifiapp CMake 工程 | `app/CMakeLists.txt`、`app/{cmake,include,src,tests}/` |
+| Ghidra 重建参考快照 | `app/legacy/` |
 | golden 只读别名 | `app/golden` |
 | OpenWrt SDK（GCC 4.8/uClibc） | `tools/toolchain/sdk` |
 | Ghidra 工程与环境脚本 | `tools/re/` |
@@ -53,6 +57,4 @@ MC02_LOGS` 取得，不再由 `dirname $0/..` 猜根目录。
 - `manifests/pre-*.tar.zst`：迁移前文本、Ghidra 工程与固件的独立备份
   （`*.sha256` 只验证，不替代备份）。
 - `logs/migration/pre-*`：迁移前 build / qemu-user / system 四套证据。
-
-旧根路径（`golden/`、`device_flash/`、`rootfs_dump/`、`sdk/`、`src/`、
-`include/`、`rootfs/`）保留为兼容软链，过渡期后移除（见 `manifests/` 记录）。
+- `logs/legacy/qemu-system/originals/`：旧 QEMU 整机日志的 gzip 基线。

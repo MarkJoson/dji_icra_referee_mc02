@@ -1,0 +1,557 @@
+/*
+ * RM MC02 v2 - HMI language tables.
+ *
+ * English strings reproduce the golden menu labels (verified in the
+ * .data/.rodata string table around 0x488f8..0x49848).  Chinese strings
+ * are GB2312-encoded so that rm_canvas_gb_text() renders them with the
+ * golden 12x12 chinese1212 library.  ui_lang_dynamic_str_load_handle()
+ * stores the 0x90-byte block carried by command 0x1418; its first NUL
+ * terminated string replaces the dynamic equipment name, exactly like
+ * ui_lang_load_dynamicy_str(dynamic_lang_en).
+ */
+#include "rm/app/hmi.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define RM_UI_DYNAMIC_SIZE 0x90u
+#define RM_UI_DYNAMIC_FRAME_OFF 0x0fu
+#define RM_UI_DYNAMIC_SLOTS 6u
+
+struct rm_ui_i18n {
+    rm_ui_lang_t lang;
+    int dynamic_loaded;
+    uint32_t dynamic_revision;
+    uint8_t dynamic[RM_UI_DYNAMIC_SIZE];
+    char dynamic_name[RM_UI_DYNAMIC_SIZE + 1u];
+    /*
+     * Fixed 24-byte bilingual records: English name at record+0 (12
+     * bytes) and Chinese name at record+12 (12 bytes).  Slots:
+     * X, Y, Z, ExtA, ExtB, ExtC.
+     */
+    char dynamic_slots_en[RM_UI_DYNAMIC_SLOTS][13];
+    char dynamic_slots_zh[RM_UI_DYNAMIC_SLOTS][13];
+    unsigned dynamic_slot_count;
+    char ext_buf[9][72];
+    char robot_name_buf[64];
+    char overridden[4][48];
+    int overridden_used[4];
+};
+
+static const char *const k_text_en[RM_UI_TEXT_COUNT] = {
+    "MainPage",
+    "RealTimeDataPage",
+    "Robot ID   Setup",
+    "Robot Type Setup",
+    "Module     Setup",
+    "Game       Setup",
+    "WIFI       Setup",
+    "Language   Setup",
+    "Debug      Option",
+    "Read       Version",
+    "Develop    Option",
+    "Red",
+    "Blue",
+    "NEUTRAL",
+    "Ext Module Setup",
+    "Inquire EXT Module ",
+    "RFID       Setup  ",
+    "VTM Country Code",
+    "Special Mode",
+    "Coredump File",
+    "Armor ID   Setup",
+    "Shooter Setup",
+    "RFID       Setup",
+    "Measure Info",
+    "Red RFID Card Write",
+    "Blue RFID Card Write",
+    "ICRA RFID Card Write",
+    "Line 1",
+    "Line 2",
+    "Line 3",
+    "Robot  EquipmentX",
+    "Robot  EquipmentY",
+    "Robot  EquipmentZ",
+    "EquipX",
+    "EquipY",
+    "EquipZ",
+    "ExtA0",
+    "ExtA1",
+    "ExtA2",
+    "ExtB0",
+    "ExtB1",
+    "ExtB2",
+    "ExtC0",
+    "ExtC1",
+    "ExtC2",
+    "Restore factory settings",
+    "Logging in",
+    "WiFi connecting",
+    "Module fault",
+    "%d module(s) abnormal",
+    "%d module(s) abnormal",
+    "%s offline",
+    "%s fault %d %s",
+    "Module abnormal",
+    "Command sent",
+    "Rebooting",
+    "Reading version",
+    "Module not found",
+    "Setup success",
+    "Save success",
+    "Operation failed",
+    "Updating...",
+    "running well.",
+    "offline",
+    "English",
+    "Chinese",
+    "Back",
+    "Save",
+    "Cancel",
+    "Scan WiFi",
+    "Connect WiFi",
+    "SSID",
+    "Password",
+    "WiFi MAC",
+    "WiFi IP",
+    "Robot ID",
+    "Robot Type",
+    "Max HP",
+    "Max Power",
+    "Max Heat",
+    "Max Speed",
+    "Armor ID",
+    "Error List",
+    "Read Version",
+    "VTM Country Code",
+    "RFID Write",
+    "Cap Measure",
+    "Cap Realtime Info",
+    "Developer Option",
+    "Special Mode",
+    "Coredump",
+    "Debug",
+    "Yes",
+    "No",
+    "On",
+    "Off"
+};
+
+static const char *const k_text_zh[RM_UI_TEXT_COUNT] = {
+    "\xd6\xf7\xbd\xe7\xc3\xe6",
+    "\xca\xb5\xca\xb1\xca\xfd\xbe\xdd",
+    "\xbb\xfa\xc6\xf7\xc8\xcb\xb1\xe0\xba\xc5",
+    "\xbb\xfa\xc6\xf7\xc8\xcb\xc0\xe0\xd0\xcd",
+    "\xc4\xa3\xbf\xe9\xc9\xe8\xd6\xc3",
+    "\xb1\xc8\xc8\xfc\xc9\xe8\xd6\xc3",
+    "\xce\xde\xcf\xdf\xc9\xe8\xd6\xc3",
+    "\xd3\xef\xd1\xd4\xc9\xe8\xd6\xc3",
+    "\xb5\xf7\xca\xd4\xd1\xa1\xcf\xee",
+    "\xb6\xc1\xc8\xa1\xb0\xe6\xb1\xbe",
+    "\xbf\xaa\xb7\xa2\xd5\xdf\xd1\xa1\xcf\xee",
+    "\xba\xec\xb7\xbd",
+    "\xc0\xb6\xb7\xbd",
+    "\xd6\xd0\xc1\xa2",
+    "\xc0\xa9\xd5\xb9\xc4\xa3\xbf\xe9\xc9\xe8\xd6\xc3",
+    "\xc0\xa9\xd5\xb9\xc4\xa3\xbf\xe9\xb2\xe9\xd1\xaf",
+    "\x52\x46\x49\x44\xd0\xb4\xc8\xeb\xc9\xe8\xd6\xc3",
+    "\xcd\xbc\xb4\xab\xb9\xfa\xbc\xd2\xc2\xeb",
+    "\xcc\xd8\xca\xe2\xc4\xa3\xca\xbd",
+    "\xba\xcb\xd0\xc4\xd7\xaa\xb4\xa2",
+    "\xd7\xb0\xbc\xd7\xb1\xe0\xba\xc5\xc9\xe8\xd6\xc3",
+    "\xb7\xa2\xc9\xe4\xbb\xfa\xb9\xb9\xc9\xe8\xd6\xc3",
+    "\x52\x46\x49\x44\xc9\xe8\xd6\xc3",
+    "\xb5\xe7\xc8\xdd\xb2\xe2\xc1\xbf\xd0\xc5\xcf\xa2",
+    "\xba\xec\xb7\xbd\x52\x46\x49\x44\xd0\xb4\xc8\xeb",
+    "\xc0\xb6\xb7\xbd\x52\x46\x49\x44\xd0\xb4\xc8\xeb",
+    "\x49\x43\x52\x41\x20\x52\x46\x49\x44\xd0\xb4\xc8\xeb",
+    "\xb5\xda\xd2\xbb\xd0\xd0",
+    "\xb5\xda\xb6\xfe\xd0\xd0",
+    "\xb5\xda\xc8\xfd\xd0\xd0",
+    "\xd7\xb0\xb1\xb8\x58",
+    "\xd7\xb0\xb1\xb8\x59",
+    "\xd7\xb0\xb1\xb8\x5a",
+    "\xd7\xb0\xb1\xb8\x58",
+    "\xd7\xb0\xb1\xb8\x59",
+    "\xd7\xb0\xb1\xb8\x5a",
+    "\xc0\xa9\xd5\xb9\x41\x30",
+    "\xc0\xa9\xd5\xb9\x41\x31",
+    "\xc0\xa9\xd5\xb9\x41\x32",
+    "\xc0\xa9\xd5\xb9\x42\x30",
+    "\xc0\xa9\xd5\xb9\x42\x31",
+    "\xc0\xa9\xd5\xb9\x42\x32",
+    "\xc0\xa9\xd5\xb9\x43\x30",
+    "\xc0\xa9\xd5\xb9\x43\x31",
+    "\xc0\xa9\xd5\xb9\x43\x32",
+    "\xbb\xd6\xb8\xb4\xb3\xf6\xb3\xa7\xc9\xe8\xd6\xc3\xd6\xd0",
+    "\xd5\xfd\xd4\xda\xb5\xc7\xc2\xbc",
+    "\xce\xde\xcf\xdf\xc1\xac\xbd\xd3\xd6\xd0",
+    "\xc4\xa3\xbf\xe9\xb9\xca\xd5\xcf",
+    "\x25\x64\xb8\xf6\xc4\xa3\xbf\xe9\xd2\xec\xb3\xa3",
+    "\x25\x64\xb8\xf6\xc4\xa3\xbf\xe9\xd2\xec\xb3\xa3",
+    "\x25\x73\x20\xc0\xeb\xcf\xdf",
+    "\x25\x73\x20\xb9\xca\xd5\xcf\x20\x25\x64\x20\x25\x73",
+    "\xc4\xa3\xbf\xe9\xd2\xec\xb3\xa3",
+    "\xc3\xfc\xc1\xee\xd2\xd1\xb7\xa2\xcb\xcd",
+    "\xd6\xd8\xc6\xf4\xd6\xd0",
+    "\xb6\xc1\xc8\xa1\xb0\xe6\xb1\xbe\xd6\xd0",
+    "\xce\xb4\xd5\xd2\xb5\xbd\xc4\xa3\xbf\xe9",
+    "\xc9\xe8\xd6\xc3\xb3\xc9\xb9\xa6",
+    "\xb1\xa3\xb4\xe6\xb3\xc9\xb9\xa6",
+    "\xb2\xd9\xd7\xf7\xca\xa7\xb0\xdc",
+    "\xc9\xfd\xbc\xb6\xd6\xd0", /* GB2312 "升级中" */
+    "\xd4\xcb\xd0\xd0\xd5\xfd\xb3\xa3",
+    "\xc0\xeb\xcf\xdf",
+    "\xd3\xa2\xce\xc4",
+    "\xd6\xd0\xce\xc4",
+    "\xb7\xb5\xbb\xd8",
+    "\xb1\xa3\xb4\xe6",
+    "\xc8\xa1\xcf\xfb",
+    "\xc9\xa8\xc3\xe8\xce\xde\xcf\xdf",
+    "\xc1\xac\xbd\xd3\xce\xde\xcf\xdf",
+    "\xce\xde\xcf\xdf\xc3\xfb\xb3\xc6",
+    "\xce\xde\xcf\xdf\xc3\xdc\xc2\xeb",
+    "\xce\xde\xcf\xdf\x4d\x41\x43",
+    "\xce\xde\xcf\xdf\xb5\xd8\xd6\xb7",
+    "\xbb\xfa\xc6\xf7\xc8\xcb\xb1\xe0\xba\xc5",
+    "\xbb\xfa\xc6\xf7\xc8\xcb\xc0\xe0\xd0\xcd",
+    "\xd7\xee\xb4\xf3\xd1\xaa\xc1\xbf",
+    "\xd7\xee\xb4\xf3\xb9\xa6\xc2\xca",
+    "\xd7\xee\xb4\xf3\xc8\xc8\xc1\xbf",
+    "\xd7\xee\xb4\xf3\xcb\xd9\xb6\xc8",
+    "\xd7\xb0\xbc\xd7\xb1\xe0\xba\xc5",
+    "\xb4\xed\xce\xf3\xc1\xd0\xb1\xed",
+    "\xb6\xc1\xc8\xa1\xb0\xe6\xb1\xbe",
+    "\xcd\xbc\xb4\xab\xb9\xfa\xbc\xd2\xc2\xeb",
+    "\x52\x46\x49\x44\xd0\xb4\xc8\xeb",
+    "\xb5\xe7\xc8\xdd\xb2\xe2\xc1\xbf",
+    "\xb5\xe7\xc8\xdd\xca\xb5\xca\xb1\xd0\xc5\xcf\xa2",
+    "\xbf\xaa\xb7\xa2\xd5\xdf\xd1\xa1\xcf\xee",
+    "\xcc\xd8\xca\xe2\xc4\xa3\xca\xbd",
+    "\xba\xcb\xd0\xc4\xd7\xaa\xb4\xa2",
+    "\xb5\xf7\xca\xd4",
+    "\xca\xc7",
+    "\xb7\xf1",
+    "\xbf\xaa",
+    "\xb9\xd8"
+};
+
+static const char *i18n_dynamic_slot(const rm_ui_i18n_t *i18n,
+                                      unsigned slot, const char *fallback)
+{
+    const char *value;
+
+    if (!i18n->dynamic_loaded || slot >= RM_UI_DYNAMIC_SLOTS) {
+        return fallback;
+    }
+    value = i18n->lang == RM_UI_LANG_ZH ? i18n->dynamic_slots_zh[slot]
+                                        : i18n->dynamic_slots_en[slot];
+    return value[0] != '\0' ? value : fallback;
+}
+
+static const char *i18n_ext_name(rm_ui_i18n_t *i18n, unsigned group,
+                                 unsigned digit, const char *fallback)
+{
+    const char *base;
+    char base_copy[64];
+
+    if (!i18n->dynamic_loaded || group >= 3u) {
+        return fallback;
+    }
+    base = i18n->lang == RM_UI_LANG_ZH
+               ? i18n->dynamic_slots_zh[group + 3u]
+               : i18n->dynamic_slots_en[group + 3u];
+    if (base[0] == '\0') {
+        return fallback;
+    }
+    (void)snprintf(base_copy, sizeof(base_copy), "%s", base);
+    (void)snprintf(i18n->ext_buf[group * 3u + digit],
+                   sizeof(i18n->ext_buf[0]), "%s%u", base_copy, digit);
+    return i18n->ext_buf[group * 3u + digit];
+}
+
+static void i18n_refresh_robot_names(rm_ui_i18n_t *i18n)
+{
+    const char *name;
+    const char *y;
+    const char *z;
+
+    if (i18n->lang == RM_UI_LANG_ZH) {
+        name = i18n->dynamic_loaded
+                   ? i18n->dynamic_slots_zh[0]
+                   : k_text_zh[RM_UI_TEXT_EQUIPMENT_X];
+        y = k_text_zh[RM_UI_TEXT_EQUIPMENT_Y];
+        z = k_text_zh[RM_UI_TEXT_EQUIPMENT_Z];
+    } else if (i18n->dynamic_loaded) {
+        name = i18n->dynamic_name;
+        y = k_text_en[RM_UI_TEXT_EQUIPMENT_Y];
+        z = k_text_en[RM_UI_TEXT_EQUIPMENT_Z];
+    } else {
+        name = k_text_en[RM_UI_TEXT_EQUIPMENT_X];
+        y = k_text_en[RM_UI_TEXT_EQUIPMENT_Y];
+        z = k_text_en[RM_UI_TEXT_EQUIPMENT_Z];
+    }
+    /*
+     * HMI row 11: golden ui_lang_load_dynamicy_str() adds the "Robot  "
+     * prefix ONLY in the English branch.  The Chinese branch copies the
+     * decoded Chinese name verbatim (no prefix).
+     */
+    if (i18n->lang == RM_UI_LANG_ZH) {
+        (void)snprintf(i18n->robot_name_buf, sizeof(i18n->robot_name_buf),
+                       "%.48s", name);
+    } else {
+        (void)snprintf(i18n->robot_name_buf, sizeof(i18n->robot_name_buf),
+                       "Robot  %.48s", name);
+    }
+    RM_UNUSED(y);
+    RM_UNUSED(z);
+}
+
+rm_ui_i18n_t *rm_ui_i18n_create(void)
+{
+    rm_ui_i18n_t *i18n = (rm_ui_i18n_t *)calloc(1u, sizeof(*i18n));
+
+    if (i18n == NULL) {
+        return NULL;
+    }
+    i18n->lang = RM_UI_LANG_EN;
+    memset(i18n->dynamic_name, 0, sizeof(i18n->dynamic_name));
+    i18n_refresh_robot_names(i18n);
+    return i18n;
+}
+
+void rm_ui_i18n_destroy(rm_ui_i18n_t *i18n)
+{
+    free(i18n);
+}
+
+void rm_ui_i18n_set_lang(rm_ui_i18n_t *i18n, rm_ui_lang_t lang)
+{
+    if (i18n == NULL) {
+        return;
+    }
+    i18n->lang = lang == RM_UI_LANG_ZH ? RM_UI_LANG_ZH : RM_UI_LANG_EN;
+    i18n_refresh_robot_names(i18n);
+}
+
+rm_ui_lang_t rm_ui_i18n_lang(const rm_ui_i18n_t *i18n)
+{
+    return i18n == NULL ? RM_UI_LANG_EN : i18n->lang;
+}
+
+void rm_ui_i18n_language_update(rm_ui_i18n_t *i18n, int lang_index)
+{
+    if (i18n == NULL) {
+        return;
+    }
+    /* Golden sysparam_get_fun_en(2): 1 selects the static Chinese table. */
+    rm_ui_i18n_set_lang(i18n, lang_index == 1 ? RM_UI_LANG_ZH
+                                              : RM_UI_LANG_EN);
+}
+
+const char *rm_ui_i18n_str(const rm_ui_i18n_t *i18n, rm_ui_text_id_t id)
+{
+    unsigned index;
+
+    if (i18n == NULL || id < 0 || id >= RM_UI_TEXT_COUNT) {
+        return "";
+    }
+    index = (unsigned)id;
+    if (i18n->lang == RM_UI_LANG_EN) {
+        switch (id) {
+        case RM_UI_TEXT_EQUIPMENT_X:
+            return i18n_dynamic_slot(i18n, 0u, k_text_en[index]);
+        case RM_UI_TEXT_EQUIPMENT_Y:
+            return i18n_dynamic_slot(i18n, 1u, k_text_en[index]);
+        case RM_UI_TEXT_EQUIPMENT_Z:
+            return i18n_dynamic_slot(i18n, 2u, k_text_en[index]);
+        case RM_UI_TEXT_ROBOT_TYPE_10:
+            return i18n->dynamic_loaded ? i18n->robot_name_buf
+                                        : k_text_en[index];
+        case RM_UI_TEXT_ROBOT_TYPE_11: {
+            rm_ui_i18n_t *mutable_i18n = (rm_ui_i18n_t *)i18n;
+            char name[64];
+
+            (void)snprintf(name, sizeof(name), "%s",
+                           i18n_dynamic_slot(i18n, 1u,
+                                             k_text_en[
+                                                 RM_UI_TEXT_EQUIPMENT_Y]));
+            (void)snprintf(mutable_i18n->ext_buf[0],
+                           sizeof(mutable_i18n->ext_buf[0]), "Robot  %s",
+                           name);
+            return mutable_i18n->ext_buf[0];
+        }
+        case RM_UI_TEXT_ROBOT_TYPE_12: {
+            rm_ui_i18n_t *mutable_i18n = (rm_ui_i18n_t *)i18n;
+            char name[64];
+
+            (void)snprintf(name, sizeof(name), "%s",
+                           i18n_dynamic_slot(i18n, 2u,
+                                             k_text_en[
+                                                 RM_UI_TEXT_EQUIPMENT_Z]));
+            (void)snprintf(mutable_i18n->ext_buf[1],
+                           sizeof(mutable_i18n->ext_buf[0]), "Robot  %s",
+                           name);
+            return mutable_i18n->ext_buf[1];
+        }
+        case RM_UI_TEXT_MODULE_EXT_A0:
+        case RM_UI_TEXT_MODULE_EXT_A1:
+        case RM_UI_TEXT_MODULE_EXT_A2:
+            return i18n_ext_name((rm_ui_i18n_t *)i18n, 0u,
+                                 index - RM_UI_TEXT_MODULE_EXT_A0,
+                                 k_text_en[index]);
+        case RM_UI_TEXT_MODULE_EXT_B0:
+        case RM_UI_TEXT_MODULE_EXT_B1:
+        case RM_UI_TEXT_MODULE_EXT_B2:
+            return i18n_ext_name((rm_ui_i18n_t *)i18n, 1u,
+                                 index - RM_UI_TEXT_MODULE_EXT_B0,
+                                 k_text_en[index]);
+        case RM_UI_TEXT_MODULE_EXT_C0:
+        case RM_UI_TEXT_MODULE_EXT_C1:
+        case RM_UI_TEXT_MODULE_EXT_C2:
+            return i18n_ext_name((rm_ui_i18n_t *)i18n, 2u,
+                                 index - RM_UI_TEXT_MODULE_EXT_C0,
+                                 k_text_en[index]);
+        default:
+            break;
+        }
+    }
+    if (i18n->lang == RM_UI_LANG_ZH) {
+        /*
+         * P1-11 / HMI row 11: the 0x1418 block carries a 12-byte Chinese
+         * name at record + 12.  Chinese equipment and ext-module labels
+         * must use that decoded slot exactly like the English path, not
+         * silently fall back to the compiled-in GB2312 strings.
+         */
+        switch (id) {
+        case RM_UI_TEXT_EQUIPMENT_X:
+            return i18n_dynamic_slot(i18n, 0u, k_text_zh[index]);
+        case RM_UI_TEXT_EQUIPMENT_Y:
+            return i18n_dynamic_slot(i18n, 1u, k_text_zh[index]);
+        case RM_UI_TEXT_EQUIPMENT_Z:
+            return i18n_dynamic_slot(i18n, 2u, k_text_zh[index]);
+        case RM_UI_TEXT_ROBOT_TYPE_10:
+            return i18n->dynamic_loaded
+                       ? i18n->robot_name_buf
+                       : k_text_zh[RM_UI_TEXT_ROBOT_TYPE_10];
+        case RM_UI_TEXT_ROBOT_TYPE_11:
+            /*
+             * Golden Chinese branch copies the Y name directly; the
+             * "Robot  " prefix belongs to the English branch only.
+             */
+            return i18n_dynamic_slot(i18n, 1u,
+                                     k_text_zh[RM_UI_TEXT_EQUIPMENT_Y]);
+        case RM_UI_TEXT_ROBOT_TYPE_12:
+            return i18n_dynamic_slot(i18n, 2u,
+                                     k_text_zh[RM_UI_TEXT_EQUIPMENT_Z]);
+        case RM_UI_TEXT_MODULE_EXT_A0:
+        case RM_UI_TEXT_MODULE_EXT_A1:
+        case RM_UI_TEXT_MODULE_EXT_A2:
+            return i18n_ext_name((rm_ui_i18n_t *)i18n, 0u,
+                                 index - RM_UI_TEXT_MODULE_EXT_A0,
+                                 k_text_zh[index]);
+        case RM_UI_TEXT_MODULE_EXT_B0:
+        case RM_UI_TEXT_MODULE_EXT_B1:
+        case RM_UI_TEXT_MODULE_EXT_B2:
+            return i18n_ext_name((rm_ui_i18n_t *)i18n, 1u,
+                                 index - RM_UI_TEXT_MODULE_EXT_B0,
+                                 k_text_zh[index]);
+        case RM_UI_TEXT_MODULE_EXT_C0:
+        case RM_UI_TEXT_MODULE_EXT_C1:
+        case RM_UI_TEXT_MODULE_EXT_C2:
+            return i18n_ext_name((rm_ui_i18n_t *)i18n, 2u,
+                                 index - RM_UI_TEXT_MODULE_EXT_C0,
+                                 k_text_zh[index]);
+        default:
+            break;
+        }
+    }
+    return i18n->lang == RM_UI_LANG_ZH ? k_text_zh[index]
+                                       : k_text_en[index];
+}
+
+static void i18n_copy_record(char *dst, const uint8_t *src)
+{
+    size_t length = 0u;
+
+    while (length < 12u && src[length] != '\0') {
+        length++;
+    }
+    memcpy(dst, src, length);
+    dst[length] = '\0';
+}
+
+rm_err_t rm_ui_i18n_load_block(rm_ui_i18n_t *i18n, const uint8_t *block,
+                               size_t len)
+{
+    unsigned slot;
+
+    if (i18n == NULL || block == NULL || len < RM_UI_DYNAMIC_SIZE) {
+        return RM_ERR_PARAM;
+    }
+    memcpy(i18n->dynamic, block, RM_UI_DYNAMIC_SIZE);
+    /*
+     * ui_lang_load_dynamicy_str(): the 0x90-byte block is six fixed
+     * 24-byte bilingual records (12-byte English + 12-byte Chinese):
+     * EquipX, EquipY, EquipZ, ExtA, ExtB, ExtC.  Decode each record at
+     * its fixed offset; never scan for NUL-terminated strings, which
+     * would shift every following slot when a record is empty.
+     */
+    memset(i18n->dynamic_slots_en, 0, sizeof(i18n->dynamic_slots_en));
+    memset(i18n->dynamic_slots_zh, 0, sizeof(i18n->dynamic_slots_zh));
+    for (slot = 0u; slot < RM_UI_DYNAMIC_SLOTS; slot++) {
+        const uint8_t *record = i18n->dynamic + slot * 24u;
+
+        i18n_copy_record(i18n->dynamic_slots_en[slot], record);
+        i18n_copy_record(i18n->dynamic_slots_zh[slot], record + 12u);
+    }
+    i18n->dynamic_slot_count = RM_UI_DYNAMIC_SLOTS;
+    memset(i18n->dynamic_name, 0, sizeof(i18n->dynamic_name));
+    (void)snprintf(i18n->dynamic_name, sizeof(i18n->dynamic_name), "%s",
+                   i18n->dynamic_slots_en[0]);
+    i18n->dynamic_loaded = 1;
+    i18n->dynamic_revision++;
+    i18n_refresh_robot_names(i18n);
+    return RM_OK;
+}
+
+rm_err_t rm_ui_i18n_load_dynamic(rm_ui_i18n_t *i18n, const uint8_t *frame,
+                                 size_t len)
+{
+    if (i18n == NULL || frame == NULL ||
+        len < RM_UI_DYNAMIC_FRAME_OFF + RM_UI_DYNAMIC_SIZE) {
+        return RM_ERR_PARAM;
+    }
+    return rm_ui_i18n_load_block(i18n, frame + RM_UI_DYNAMIC_FRAME_OFF,
+                                 RM_UI_DYNAMIC_SIZE);
+}
+
+int rm_ui_i18n_dynamic_loaded(const rm_ui_i18n_t *i18n)
+{
+    return i18n == NULL ? 0 : i18n->dynamic_loaded;
+}
+
+uint32_t rm_ui_i18n_dynamic_revision(const rm_ui_i18n_t *i18n)
+{
+    return i18n == NULL ? 0u : i18n->dynamic_revision;
+}
+
+void rm_ui_i18n_set_slot(rm_ui_i18n_t *i18n, unsigned slot, const char *text)
+{
+    unsigned i;
+
+    if (i18n == NULL || text == NULL) {
+        return;
+    }
+    for (i = 0u; i < 4u; i++) {
+        if (i18n->overridden_used[i] && i18n->overridden[i][0] != '\0') {
+            continue;
+        }
+        i18n->overridden_used[i] = 1;
+        (void)snprintf(i18n->overridden[i], sizeof(i18n->overridden[i]),
+                       "%.47s", text);
+        RM_UNUSED(slot);
+        return;
+    }
+}

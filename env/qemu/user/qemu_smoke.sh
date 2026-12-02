@@ -10,7 +10,7 @@
 #     normal path (no RM_WIFI shortcut in the application).
 #
 # Usage: qemu_smoke.sh [--elf PATH]
-#   --elf defaults to $MC02_BUILD_APP/wifiapp_qemu.elf
+#   --elf defaults to $MC02_BUILD_APP/mips/wifiapp_v2
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 MC02_ROOT=$(cd "$HERE/../../.." && pwd)
@@ -18,7 +18,7 @@ MC02_ROOT=$(cd "$HERE/../../.." && pwd)
 
 ROOTFS=$MC02_ENV/qemu/user/min_rootfs
 FIXTURES=$MC02_ENV/qemu/user/fixtures
-ELF=$MC02_BUILD_APP/wifiapp_qemu.elf
+ELF=$MC02_BUILD_APP/mips/wifiapp_v2
 LOG=$MC02_BUILD_APP/qemu_smoke.log
 IRLOG=$MC02_BUILD_APP/feed_ir_smoke.log
 MAP=/tmp/ffffmap.so
