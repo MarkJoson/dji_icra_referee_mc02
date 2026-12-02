@@ -299,21 +299,29 @@ static void gm_handle_game_state(rm_game_mon_t *mon, const uint8_t *frame,
 static void gm_handle_cfg_update(rm_game_mon_t *mon, const uint8_t *frame,
                                  size_t len)
 {
+    uint8_t pkt[RM_ROBOT_CFG_UPDATE_LEN];
     uint8_t work[RM_ROBOT_CFG_WORK_SIZE];
     uint8_t cfg_bytes[6];
     rm_robot_power_cfg_t power_cfg;
     uint8_t robot_type;
 
-    if (len < RM_ROBOT_CFG_UPDATE_LEN + GM_OFF_PAYLOAD) {
+    /*
+     * The real RMServer wire frame is 0x0f + 0x147 bytes.  The event
+     * dispatcher may hand us a zero-padded max_len buffer, but never read
+     * past the 0x147-byte payload: copy it into a local image whose CRC16
+     * tail is explicitly zeroed, and let rm_robot_cfg_update() append it.
+     * This keeps the const frame untouched on every path.
+     */
+    if (len < RM_ROBOT_CFG_UPDATE_WIRE_LEN + GM_OFF_PAYLOAD) {
         return;
     }
     rm_robot_cfg_set_valid(mon->robot_cfg, 1u);
-    if (rm_robot_cfg_update(mon->robot_cfg, (void *)(frame + GM_OFF_PAYLOAD),
-                            len - GM_OFF_PAYLOAD) != RM_OK) {
+    memset(pkt, 0, sizeof(pkt));
+    memcpy(pkt, frame + GM_OFF_PAYLOAD, RM_ROBOT_CFG_UPDATE_WIRE_LEN);
+    if (rm_robot_cfg_update(mon->robot_cfg, pkt, sizeof(pkt)) != RM_OK) {
         return;
     }
-    memcpy(work, frame + GM_OFF_PAYLOAD + RM_ROBOT_CFG_UPDATE_BODY,
-           sizeof(work));
+    memcpy(work, pkt + RM_ROBOT_CFG_UPDATE_BODY, sizeof(work));
     rm_robot_cfg_get_module_num(mon->robot_cfg, cfg_bytes);
     rm_game_state_module_in_use_update(mon->state, cfg_bytes);
     mon->wifi_cfg_ready = 1;

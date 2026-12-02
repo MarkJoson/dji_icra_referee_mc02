@@ -51,6 +51,9 @@ extern "C" {
 #define RM_ROBOT_CFG_WORK_SIZE 0x145u
 #define RM_ROBOT_CFG_UPDATE_MAGIC 0x783a084fu
 #define RM_ROBOT_CFG_UPDATE_LEN 0x149u /* magic + work image */
+#define RM_ROBOT_CFG_WIRE_BODY_SIZE 0x143u /* body without flash CRC16 */
+/* Real RMServer 0x0023 payload: magic + 0x143-byte body, no CRC16 tail. */
+#define RM_ROBOT_CFG_UPDATE_WIRE_LEN 0x147u
 #define RM_ROBOT_CFG_UPDATE_BODY 4u
 #define RM_ROBOT_VTM_TABLE_SIZE 0x3fu
 #define RM_ROBOT_VTM_CH_SIZE 0x15u
@@ -114,9 +117,16 @@ rm_err_t rm_robot_cfg_save(rm_robot_cfg_t *rc, uint8_t robot_type,
 rm_err_t rm_robot_cfg_save_local(rm_robot_cfg_t *rc);
 
 /*
- * Consume a 0x0023 config-update body (magic + transformed work image).
- * The packet body is converted in place to the canonical image, exactly
- * like the golden RobotCfgTab_Update().  Returns RM_OK or RM_ERR.
+ * Consume a 0x0023 config-update payload.
+ *
+ * len may be the real RMServer wire payload (RM_ROBOT_CFG_UPDATE_WIRE_LEN,
+ * magic + 0x143-byte body) or the older magic + 0x145-byte work image
+ * (RM_ROBOT_CFG_UPDATE_LEN).  The wire body is transformed and CRC16
+ * appended in a private buffer, so bytes past the caller's payload are
+ * never read or written.  For compatibility, callers whose buffer holds a
+ * full work image still receive the transformed image in place; buffers
+ * shorter than RM_ROBOT_CFG_UPDATE_LEN only receive the 0x143-byte body.
+ * Returns RM_OK or RM_ERR.
  */
 rm_err_t rm_robot_cfg_update(rm_robot_cfg_t *rc, void *cfg_pkt, size_t len);
 

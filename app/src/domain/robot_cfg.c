@@ -318,26 +318,42 @@ rm_err_t rm_robot_cfg_save_local(rm_robot_cfg_t *rc)
     return rm_kv_put(rc->kv, param_id, rc->work, RM_ROBOT_CFG_WORK_SIZE);
 }
 
+static void rc_invalidate(rm_robot_cfg_t *rc)
+{
+    (void)rm_mutex_lock(&rc->lock);
+    rc->valid = 0u;
+    (void)rm_mutex_unlock(&rc->lock);
+}
+
 rm_err_t rm_robot_cfg_update(rm_robot_cfg_t *rc, void *cfg_pkt, size_t len)
 {
+    uint8_t work[RM_ROBOT_CFG_WORK_SIZE];
     uint8_t *pkt = (uint8_t *)cfg_pkt;
-    uint8_t *body;
+    uint8_t *body = work;
+    size_t copyback;
     unsigned i;
 
-    if (rc == NULL || pkt == NULL || len < RM_ROBOT_CFG_UPDATE_LEN) {
+    if (rc == NULL || pkt == NULL || len < RM_ROBOT_CFG_UPDATE_WIRE_LEN) {
         if (rc != NULL) {
-            rc->valid = 0u;
+            rc_invalidate(rc);
         }
         return RM_ERR_PARAM;
     }
     if (rm_get_le32(pkt) != RM_ROBOT_CFG_UPDATE_MAGIC ||
         pkt[RM_ROBOT_CFG_UPDATE_BODY] != 0x02u) {
-        (void)rm_mutex_lock(&rc->lock);
-        rc->valid = 0u;
-        (void)rm_mutex_unlock(&rc->lock);
+        rc_invalidate(rc);
         return RM_ERR;
     }
-    body = pkt + RM_ROBOT_CFG_UPDATE_BODY;
+    /*
+     * The real RMServer payload carries only the 0x143-byte wire body; the
+     * last two bytes of the 0x145-byte work image are the flash CRC16 and
+     * are never part of the wire payload.  Transform a private copy so a
+     * short (0x147-byte) caller buffer is neither over-read nor mutated,
+     * and the const frame handed to the event callback is never written.
+     */
+    memset(work, 0, sizeof(work));
+    memcpy(work, pkt + RM_ROBOT_CFG_UPDATE_BODY,
+           RM_ROBOT_CFG_WIRE_BODY_SIZE);
     /* Nine leading u16 fields (health, power header) arrive little-endian. */
     rc_le16_to_be16(body + 0x08u);
     rc_le16_to_be16(body + 0x0au);
@@ -375,17 +391,25 @@ rm_err_t rm_robot_cfg_update(rm_robot_cfg_t *rc, void *cfg_pkt, size_t len)
         misc[3] = b3;
     }
     /*
-     * The last two body bytes (packet offsets 0x147..0x148) are the CRC16
-     * tail of the 0x145-byte record.  The golden Update/Save pair always
-     * re-appends it (append_crc16(body, 0x145)); do it explicitly here so
-     * the transformed packet image is deterministic instead of inheriting
-     * uninitialised stack bytes from the 0x147/0x149 memcpy dance.
+     * The last two body bytes of the work image are the CRC16 tail of the
+     * 0x145-byte record.  The golden Update/Save pair always re-appends it
+     * (append_crc16(body, 0x145)); the wire body copy above zeroed those
+     * bytes, so the result is deterministic.
      */
-    rm_crc16_append(body, RM_ROBOT_CFG_WORK_SIZE);
+    rm_crc16_append(work, RM_ROBOT_CFG_WORK_SIZE);
     (void)rm_mutex_lock(&rc->lock);
-    memcpy(rc->work, body, RM_ROBOT_CFG_WORK_SIZE);
+    memcpy(rc->work, work, RM_ROBOT_CFG_WORK_SIZE);
     rc_update_vital_mask(rc);
     (void)rm_mutex_unlock(&rc->lock);
+    /*
+     * Historical behaviour: a caller passing a full 0x149-byte image also
+     * gets the transformed work image written back in place.  Short wire
+     * payloads only receive the 0x143-byte body; either way the copy stays
+     * inside the caller's buffer.
+     */
+    copyback = len >= RM_ROBOT_CFG_UPDATE_LEN ? RM_ROBOT_CFG_WORK_SIZE
+                                              : RM_ROBOT_CFG_WIRE_BODY_SIZE;
+    memcpy(pkt + RM_ROBOT_CFG_UPDATE_BODY, work, copyback);
     return RM_OK;
 }
 

@@ -483,6 +483,76 @@ static void test_robot_cfg_update_and_vtm(void)
     cleanup_paths();
 }
 
+/*
+ * Boundary regression: a real RMServer 0x0023 payload is exactly 0x147
+ * bytes (magic + 0x143-byte body, no flash CRC16 tail).  Allocate exactly
+ * that many bytes so ASan flags any over-read or over-write; the transform
+ * and CRC16 append must stay inside rm_robot_cfg_update()'s private work
+ * image.  The caller buffer is only rewritten in place within its length.
+ */
+static void test_robot_cfg_update_exact_wire_len(void)
+{
+    rm_robot_cfg_cfg_t cfg;
+    rm_robot_cfg_t *rc;
+    uint8_t encoded[RM_ROBOT_CFG_UPDATE_LEN];
+    uint8_t raw[RM_ROBOT_CFG_WORK_SIZE];
+    uint8_t work[RM_ROBOT_CFG_WORK_SIZE];
+    uint8_t *packet;
+    rm_robot_health_cfg_t health;
+
+    setup_paths();
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.param_path = g_param;
+    rc = rm_robot_cfg_create(&cfg);
+    TEST_ASSERT(rc != NULL);
+    TEST_ASSERT_EQ_INT(rm_robot_cfg_load(rc, 1u), RM_OK);
+    rm_robot_cfg_get_raw(rc, raw);
+    raw[0x08] = 0x01u;
+    raw[0x09] = 0x90u; /* initial HP 400 */
+    raw[0x0a] = 0x01u;
+    raw[0x0b] = 0xf4u; /* maximum HP 500 */
+
+    /* Build the wire payload through the 0x149-byte scratch image. */
+    memset(encoded, 0, sizeof(encoded));
+    rm_put_le32(encoded, RM_ROBOT_CFG_UPDATE_MAGIC);
+    encode_update_body(raw, encoded + RM_ROBOT_CFG_UPDATE_BODY);
+
+    packet = (uint8_t *)malloc(RM_ROBOT_CFG_UPDATE_WIRE_LEN);
+    TEST_ASSERT(packet != NULL);
+    if (packet == NULL) {
+        rm_robot_cfg_destroy(rc);
+        cleanup_paths();
+        return;
+    }
+    memcpy(packet, encoded, RM_ROBOT_CFG_UPDATE_WIRE_LEN);
+    rm_robot_cfg_set_valid(rc, 1u);
+    TEST_ASSERT_EQ_INT(rm_robot_cfg_update(rc, packet,
+                                           RM_ROBOT_CFG_UPDATE_WIRE_LEN),
+                       RM_OK);
+    TEST_ASSERT(rm_robot_cfg_get_valid(rc));
+    rm_robot_cfg_get_health(rc, &health);
+    TEST_ASSERT_EQ_INT(health.cur_hp, 400);
+    TEST_ASSERT_EQ_INT(health.max_hp, 500);
+    rm_robot_cfg_get_raw(rc, work);
+    TEST_ASSERT(rm_crc16_verify(work, RM_ROBOT_CFG_WORK_SIZE));
+    /* Compatibility copy-back: magic untouched, body == work body. */
+    TEST_ASSERT_EQ_U64(rm_get_le32(packet), RM_ROBOT_CFG_UPDATE_MAGIC);
+    TEST_ASSERT_MEM_EQ(packet + RM_ROBOT_CFG_UPDATE_BODY, work,
+                       RM_ROBOT_CFG_WIRE_BODY_SIZE);
+
+    /* One byte short of the wire payload must be rejected and invalidate. */
+    rm_robot_cfg_set_valid(rc, 1u);
+    TEST_ASSERT_EQ_INT(rm_robot_cfg_update(
+                           rc, packet,
+                           RM_ROBOT_CFG_UPDATE_WIRE_LEN - 1u),
+                       RM_ERR_PARAM);
+    TEST_ASSERT(!rm_robot_cfg_get_valid(rc));
+
+    free(packet);
+    rm_robot_cfg_destroy(rc);
+    cleanup_paths();
+}
+
 static void test_lookup_tables(void)
 {
     uint8_t info[2];
@@ -664,6 +734,7 @@ int main(void)
     RUN_TEST(test_robot_cfg_real_fixture);
     RUN_TEST(test_robot_cfg_defaults_and_crc);
     RUN_TEST(test_robot_cfg_update_and_vtm);
+    RUN_TEST(test_robot_cfg_update_exact_wire_len);
     RUN_TEST(test_lookup_tables);
     RUN_TEST(test_shared_kv_alternating_writes);
     return rm_test_summary("sysparam_robot_cfg");

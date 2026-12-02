@@ -10,8 +10,12 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include "../../src/proto/proto_internal.h"
+
 #include "rm/core/endian.h"
 #include "rm/core/event_bus.h"
+#include "rm/core/kvstore.h"
+#include "rm/crypto/crc.h"
 #include "rm/domain/game_mon.h"
 #include "rm/domain/game_state.h"
 #include "rm/domain/hp_engine.h"
@@ -739,6 +743,86 @@ static void test_cfg_update_and_login(void)
     fixture_deinit(&fx);
 }
 
+/*
+ * Exact-wire-width 0x0023 dispatch: the real RMServer frame is
+ * 0x0f + 0x147 bytes (header + magic + 0x143-byte payload).  Allocate
+ * exactly that many bytes on the heap and push it through the protocol
+ * dispatcher, which zero-pads to the 0x15a command spec exactly like the
+ * engine receive path.  The game monitor must commit the config without
+ * reading or writing past the 327-byte payload, and must leave the
+ * caller's frame untouched.
+ */
+static void test_cfg_update_exact_wire_frame(void)
+{
+    fixture_t fx;
+    uint8_t encoded[RM_ROBOT_CFG_UPDATE_LEN];
+    uint8_t raw[RM_ROBOT_CFG_WORK_SIZE];
+    uint8_t record[RM_ROBOT_CFG_WORK_SIZE];
+    uint8_t *frame;
+    uint8_t *frame_copy;
+    size_t frame_len = 0x0fu + RM_ROBOT_CFG_UPDATE_WIRE_LEN;
+    rm_proto_frame_t pframe;
+    rm_robot_health_cfg_t health;
+    rm_kv_t *kv;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    rm_robot_cfg_get_raw(fx.rc, raw);
+    raw[0x08] = 0x01u;
+    raw[0x09] = 0x90u; /* initial HP 400 */
+    raw[0x0a] = 0x01u;
+    raw[0x0b] = 0xf4u; /* maximum HP 500 */
+
+    memset(encoded, 0, sizeof(encoded));
+    rm_put_le32(encoded, RM_ROBOT_CFG_UPDATE_MAGIC);
+    encode_update_body(raw, encoded + RM_ROBOT_CFG_UPDATE_BODY);
+
+    frame = (uint8_t *)malloc(frame_len);
+    frame_copy = (uint8_t *)malloc(frame_len);
+    TEST_ASSERT(frame != NULL && frame_copy != NULL);
+    if (frame == NULL || frame_copy == NULL) {
+        free(frame);
+        free(frame_copy);
+        fixture_deinit(&fx);
+        return;
+    }
+    memset(frame, 0, frame_len);
+    frame[0] = 0x5au;
+    frame[4] = 1u; /* sender robot type => param id 2 */
+    memcpy(frame + 0x0fu, encoded, RM_ROBOT_CFG_UPDATE_WIRE_LEN);
+    memcpy(frame_copy, frame, frame_len);
+
+    memset(&pframe, 0, sizeof(pframe));
+    pframe.version = RM_PROTO_VERSION_V1;
+    pframe.sender_robot_type = 1u;
+    pframe.cmd_id = RM_CMD_0023;
+    pframe.payload = frame + 0x0fu;
+    pframe.payload_len = RM_ROBOT_CFG_UPDATE_WIRE_LEN;
+    pframe.wire = frame;
+    pframe.wire_len = frame_len;
+    rm_proto_dispatch_frame(fx.engine, &pframe, frame, frame_len);
+    (void)rm_game_mon_step(fx.mon, 20000u);
+
+    TEST_ASSERT(rm_robot_cfg_get_valid(fx.rc));
+    rm_robot_cfg_get_health(fx.rc, &health);
+    TEST_ASSERT_EQ_INT(health.cur_hp, 400);
+    TEST_ASSERT_EQ_INT(health.max_hp, 500);
+    TEST_ASSERT_EQ_INT(rm_sysparam_factory_pending(fx.sp), 2);
+    TEST_ASSERT_MEM_EQ(frame, frame_copy, frame_len);
+
+    /* Commit persisted a 0x145-byte record with a valid CRC16 tail. */
+    kv = rm_kv_open(fx.param);
+    TEST_ASSERT(kv != NULL);
+    TEST_ASSERT_EQ_U64(rm_kv_get(kv, 2u, record, sizeof(record)),
+                       RM_ROBOT_CFG_WORK_SIZE);
+    TEST_ASSERT(rm_crc16_verify(record, RM_ROBOT_CFG_WORK_SIZE));
+    TEST_ASSERT_EQ_INT(rm_get_be16(record + 0x08u), 400);
+    rm_kv_close(kv);
+
+    free(frame);
+    free(frame_copy);
+    fixture_deinit(&fx);
+}
+
 static uint64_t wall_us(void)
 {
     struct timeval tv;
@@ -1000,6 +1084,7 @@ int main(void)
     RUN_TEST(test_heartbeat_and_control);
     RUN_TEST(test_power_event_chain);
     RUN_TEST(test_cfg_update_and_login);
+    RUN_TEST(test_cfg_update_exact_wire_frame);
     RUN_TEST(test_forwarded_report_timestamps);
     RUN_TEST(test_forwarded_report_le64_bytes);
     RUN_TEST(test_forwarded_report_duplicate_suppression);
