@@ -185,6 +185,13 @@ struct rm_ui_pages {
     uint8_t fault_index;
     int fault_dir;
     int fault_active;
+    /*
+     * Golden beginning_flag (.data initial value 1): while the factory
+     * record is still pending the main page shows the "connect to the
+     * server" prompt until the first main-page key press or until the
+     * configuration table arrives.
+     */
+    int factory_beginning;
     int developer_enabled;
     int game_area;
     int game_tree_built;
@@ -650,19 +657,37 @@ static void pages_main_long_enter(rm_ui_page_t *page, rm_ui_action_t action,
 }
 
 /*
+ * Golden FUN_00417828() shows the factory tip while
+ * g_sysparam_factory_pending == 1 and beginning_flag != 0.  Any main-page
+ * up/down/esc press consumes beginning_flag exactly once
+ * (FUN_00416400, FUN_0041646c, FUN_00417ecc); the configuration table
+ * commit (factory_pending = 2) clears the tip condition permanently.
+ */
+static int pages_main_factory_pending(rm_ui_pages_t *pages)
+{
+    return pages != NULL && pages->factory_beginning != 0 &&
+           pages->cfg.sysparam != NULL &&
+           rm_sysparam_factory_pending(pages->cfg.sysparam) == 1u;
+}
+
+static int pages_main_factory_consume(rm_ui_pages_t *pages)
+{
+    if (!pages_main_factory_pending(pages)) {
+        return 0;
+    }
+    pages->factory_beginning = 0;
+    return 1;
+}
+
+/*
  * FUN_00416400 / FUN_0041646c: the main-page up/down keys scroll the
- * 33-slot module fault window.  `beginning_flag` consumes the first press
- * while the factory-pending tip is shown.
+ * 33-slot module fault window.  While the factory tip is shown the first
+ * press is consumed by beginning_flag and the scroller does not move.
  */
 static void pages_main_scroll(rm_ui_pages_t *pages, int delta)
 {
     int index;
 
-    if (pages->cfg.sysparam != NULL &&
-        rm_sysparam_factory_pending(pages->cfg.sysparam) &&
-        pages->fault_active && delta > 0) {
-        return;
-    }
     index = (int)pages->fault_index + delta;
     if (index > 0x20) {
         index = 0;
@@ -677,24 +702,108 @@ static void pages_main_scroll(rm_ui_pages_t *pages, int delta)
 static void pages_main_up(rm_ui_page_t *page, rm_ui_action_t action,
                           void *user)
 {
+    rm_ui_pages_t *pages = (rm_ui_pages_t *)user;
+
     RM_UNUSED(action);
-    pages_main_scroll((rm_ui_pages_t *)user, -1);
+    if (pages_main_factory_consume(pages)) {
+        return;
+    }
+    pages_main_scroll(pages, -1);
     rm_ui_page_set_event(page, 1u);
 }
 
 static void pages_main_down(rm_ui_page_t *page, rm_ui_action_t action,
                             void *user)
 {
+    rm_ui_pages_t *pages = (rm_ui_pages_t *)user;
+
     RM_UNUSED(action);
-    pages_main_scroll((rm_ui_pages_t *)user, 1);
+    if (pages_main_factory_consume(pages)) {
+        return;
+    }
+    pages_main_scroll(pages, 1);
     rm_ui_page_set_event(page, 1u);
 }
 
+/* FUN_00417ecc: a short ESC press only dismisses the factory tip. */
+static void pages_main_short_esc(rm_ui_page_t *page, rm_ui_action_t action,
+                                 void *user)
+{
+    RM_UNUSED(page);
+    RM_UNUSED(action);
+    (void)pages_main_factory_consume((rm_ui_pages_t *)user);
+}
+
 static const rm_ui_page_ops_t k_main_ops = {
-    rm_ui_pages_draw_main, pages_main_short_enter, NULL, pages_main_up,
-    pages_main_down, pages_main_long_enter, NULL, pages_main_up,
-    pages_main_down
+    rm_ui_pages_draw_main, pages_main_short_enter, pages_main_short_esc,
+    pages_main_up, pages_main_down, pages_main_long_enter, NULL,
+    pages_main_up, pages_main_down
 };
+
+/*
+ * Golden oled_show_text(): byte-wrap the string into width/6 columns,
+ * vertically centre the block with a 12-pixel glyph plus line_gap and
+ * draw every ASCII/GB2312 glyph at x_start + byte_index * 6.  This is the
+ * exact renderer used by FUN_00417828() for MAIN_FACTORY_TIP:
+ *   oled_show_text(0, 0, 0x80, 0x40, 2, MAIN_FACTORY_TIP)
+ */
+static void pages_show_wrapped_text(rm_canvas_t *canvas, int x_start,
+                                    int width, int height, int line_gap,
+                                    const char *text)
+{
+    size_t length;
+    unsigned chars_per_line;
+    unsigned line_count;
+    int y_pos;
+    unsigned line;
+
+    if (canvas == NULL || text == NULL) {
+        return;
+    }
+    length = strlen(text) & 0xffu;
+    chars_per_line = (unsigned)(width & 0xff) / 6u;
+    if (chars_per_line == 0u) {
+        return;
+    }
+    line_count = (unsigned)(length / chars_per_line);
+    if ((length % chars_per_line) != 0u) {
+        line_count++;
+    }
+    if (line_count == 0u) {
+        return;
+    }
+    if (line_count == 1u) {
+        x_start += ((width & 0xff) - (int)length * 6) / 2;
+    }
+    y_pos = ((height & 0xff) +
+             (int)(line_count - 1u) * (-12 - line_gap) - 12) / 2;
+    for (line = 0u; line < line_count; line++) {
+        const char *segment = text + (size_t)line * chars_per_line;
+        unsigned limit = (unsigned)strlen(segment);
+        unsigned idx = 0u;
+        int y = y_pos + (int)line * (12 + line_gap);
+
+        if (limit > chars_per_line) {
+            limit = chars_per_line;
+        }
+        while (idx < limit) {
+            uint8_t ch = (uint8_t)segment[idx];
+
+            if (ch >= 0x20u && ch <= 0x7eu) {
+                (void)rm_canvas_char(canvas, x_start + (int)(idx * 6u), y,
+                                     ch, RM_UI_FONT_6X12, 0);
+                idx++;
+            } else if (segment[idx + 1u] != '\0') {
+                (void)rm_canvas_gb_char(canvas, x_start + (int)(idx * 6u),
+                                        y, ch, (uint8_t)segment[idx + 1u],
+                                        0);
+                idx += 2u;
+            } else {
+                break;
+            }
+        }
+    }
+}
 
 void rm_ui_pages_draw_main(rm_ui_page_t *page, rm_canvas_t *canvas,
                            void *user)
@@ -717,6 +826,19 @@ void rm_ui_pages_draw_main(rm_ui_page_t *page, rm_canvas_t *canvas,
     }
     cfg = &pages->cfg;
     rm_canvas_clear(canvas, 0);
+
+    /*
+     * FUN_00417828(): with a factory-pending record and beginning_flag
+     * still set, the golden refresh renders only MAIN_FACTORY_TIP and
+     * jumps straight to oled_refresh().  The panel refresh (flush) is
+     * performed by the navigator after this draw callback returns.
+     */
+    if (pages_main_factory_pending(pages)) {
+        pages_show_wrapped_text(canvas, 0, RM_UI_WIDTH, RM_UI_HEIGHT, 2,
+                                pages_str(pages,
+                                          RM_UI_TEXT_MAIN_FACTORY_TIP));
+        return;
+    }
 
     if (cfg->sysparam != NULL) {
         (void)snprintf(line, sizeof(line), "ID:%u %s",
@@ -842,8 +964,6 @@ void rm_ui_pages_draw_main(rm_ui_page_t *page, rm_canvas_t *canvas,
             pages->fault_active = 1;
         }
     }
-    (void)rm_canvas_text(canvas, 0, 52, "ENTER/MENU  LONG:REALTIME",
-                         RM_UI_FONT_6X8, 0);
     page->flags = (uint8_t)(page->flags & (uint8_t)~3u);
 }
 
@@ -3085,6 +3205,7 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
     pages->nav = cfg->nav;
     pages->i18n = cfg->i18n;
     pages->developer_enabled = 0;
+    pages->factory_beginning = 1; /* golden beginning_flag initial value */
     pages->last_action = -1;
     pages->version_filter_type = 0xffu; /* broadcast until a row is picked */
 

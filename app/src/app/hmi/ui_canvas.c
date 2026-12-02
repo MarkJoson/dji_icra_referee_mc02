@@ -63,6 +63,15 @@ rm_err_t rm_canvas_start(rm_canvas_t *canvas)
     if (canvas->oled != NULL) {
         return RM_OK;
     }
+    /*
+     * Golden gui_loop() calls oled_enable() (CS_ON, ioctl 0x20006b02)
+     * immediately before oled_init() (open + INIT ioctl + clear).  The
+     * ATSHA pause hook may have left the panel deselected, so reselect it
+     * before the init sequence exactly like the golden ordering.
+     */
+    if (canvas->hal->ops->oled_enable != NULL) {
+        (void)canvas->hal->ops->oled_enable(canvas->hal);
+    }
     rc = canvas->hal->ops->oled_open(canvas->hal, &canvas->oled);
     if (rc != RM_OK) {
         canvas->oled = NULL;
@@ -301,7 +310,7 @@ int rm_canvas_char(rm_canvas_t *canvas, int x, int y, uint8_t ch,
 {
     draw_glyph(canvas, x, y, ch, font, invert, 0, 0, RM_UI_WIDTH - 1,
                RM_UI_HEIGHT - 1);
-    return x + (int)(font_width(font) / 2u);
+    return x + (int)font_width(font);
 }
 
 int rm_canvas_char_box(rm_canvas_t *canvas, int x, int y, uint8_t ch,
@@ -310,20 +319,22 @@ int rm_canvas_char_box(rm_canvas_t *canvas, int x, int y, uint8_t ch,
 {
     draw_glyph(canvas, x, y, ch, font, invert, clip_x0, clip_y0, clip_x1,
                clip_y1);
-    return x + (int)(font_width(font) / 2u);
+    return x + (int)font_width(font);
 }
 
 /*
- * Golden oled_show_string(): x cursor starts at x+2, glyphs advance by
- * font_size/2; a line wraps to x=0 when x exceeds 128 - half_width and to
- * the top when y exceeds 64 - font.  Invert mode pads the remainder of the
- * line with inverted spaces.
+ * Golden oled_show_string(): the x cursor starts at x+2 and each glyph
+ * advances by glyph_size/2, which is exactly the font cell width (6 px for
+ * ASC2-1206, 8 px for ASC2-1608).  A line wraps to x=0 when the cursor
+ * exceeds 128 - width and to the top when y exceeds 64 - font height.
+ * Invert mode pads the remainder of the line with inverted spaces, using
+ * the same strict < 128 - width boundary as the golden fill loop.
  */
 int rm_canvas_text(rm_canvas_t *canvas, int x, int y, const char *text,
                    rm_ui_font_t font, int invert)
 {
-    unsigned half = font_width(font) / 2u;
-    unsigned height = (unsigned)font_height(font);
+    int width = (int)font_width(font);
+    int height = font_height(font);
     int cursor;
 
     if (canvas == NULL || text == NULL) {
@@ -336,22 +347,22 @@ int rm_canvas_text(rm_canvas_t *canvas, int x, int y, const char *text,
         if (ch < 0x20u || ch > 0x7eu) {
             break;
         }
-        if (cursor > RM_UI_WIDTH - (int)half) {
-            y += (int)height;
+        if (cursor > RM_UI_WIDTH - width) {
+            y += height;
             cursor = 0;
         }
-        if (y > RM_UI_HEIGHT - (int)height) {
+        if (y > RM_UI_HEIGHT - height) {
             y = 0;
             cursor = 0;
         }
         (void)rm_canvas_char(canvas, cursor, y, ch, font, invert);
-        cursor += (int)half;
+        cursor += width;
         text++;
     }
     if (invert) {
-        while (cursor <= RM_UI_WIDTH - (int)half) {
+        while (cursor < RM_UI_WIDTH - width) {
             (void)rm_canvas_char(canvas, cursor, y, (uint8_t)' ', font, 1);
-            cursor += (int)half;
+            cursor += width;
         }
     }
     return cursor;
@@ -361,7 +372,7 @@ int rm_canvas_text_box(rm_canvas_t *canvas, int x, int y, const char *text,
                        rm_ui_font_t font, int invert, int clip_x0,
                        int clip_y0, int clip_x1, int clip_y1)
 {
-    unsigned half = font_width(font) / 2u;
+    int width = (int)font_width(font);
     int cursor = x;
 
     if (canvas == NULL || text == NULL) {
@@ -375,7 +386,7 @@ int rm_canvas_text_box(rm_canvas_t *canvas, int x, int y, const char *text,
         }
         (void)rm_canvas_char_box(canvas, cursor, y, ch, font, invert,
                                  clip_x0, clip_y0, clip_x1, clip_y1);
-        cursor += (int)half;
+        cursor += width;
         text++;
     }
     return cursor;

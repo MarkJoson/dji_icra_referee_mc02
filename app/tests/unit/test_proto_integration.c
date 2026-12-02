@@ -594,6 +594,107 @@ static void test_engine_usb_recovery(void)
     fixture_deinit(&fx);
 }
 
+/*
+ * Golden protocol_extract() returns rc == 0xb (forward AND deliver
+ * locally) for a broadcast module attribute 0x1f, even when the receiver
+ * module pair differs from the local module info.  This is what makes
+ * the server's 0x0080 query and the 0x140f ATSHA check work when they
+ * arrive from 0x81 addressed to receiver 0xff/module 0xff.
+ */
+static void test_engine_broadcast_local_delivery(void)
+{
+    static const struct {
+        uint16_t cmd_id;
+        uint8_t module_type;
+        uint8_t module_attr;
+    } broadcasts[] = {
+        {RM_CMD_0080, 0u, 0x1fu},          /* receiver module byte 0x1f */
+        {RM_CMD_140F, 0u, 0x1fu},          /* ATSHA check, module 0x1f */
+        {RM_CMD_140F, 7u, 0x1fu}           /* receiver module byte 0xff */
+    };
+    engine_fixture_t fx;
+    reply_ctx_t ctx;
+    rm_proto_frame_params_t params;
+    uint8_t frame[64];
+    uint8_t reply[128];
+    rm_proto_frame_t decoded;
+    size_t consumed = 0u;
+    unsigned i;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    TEST_ASSERT_EQ_INT(rm_proto_engine_start(fx.engine), RM_OK);
+    memset(&ctx, 0, sizeof(ctx));
+    ctx.engine = fx.engine;
+    TEST_ASSERT_EQ_INT(rm_proto_reg_handler(fx.engine, RM_CMD_0080,
+                                            reply_handler, &ctx),
+                       RM_OK);
+    TEST_ASSERT_EQ_INT(rm_proto_reg_handler(fx.engine, RM_CMD_140F,
+                                            reply_handler, &ctx),
+                       RM_OK);
+
+    for (i = 0u; i < RM_ARRAY_SIZE(broadcasts); i++) {
+        size_t frame_len;
+        size_t taken;
+
+        memset(&params, 0, sizeof(params));
+        params.version = RM_PROTO_VERSION_V1;
+        params.seq = (uint16_t)(0x20u + i);
+        params.sender_robot_type = 0xffu;
+        params.sender_robot_id = 0xffu;
+        params.receiver_robot_type = 0xffu;
+        params.receiver_module_type = broadcasts[i].module_type;
+        params.receiver_module_attr = broadcasts[i].module_attr;
+        params.sender_module_type = 0x81u;
+        params.cmd_id = broadcasts[i].cmd_id;
+        params.payload = "\x01\x02";
+        params.payload_len = 2u;
+        frame_len = encode_frame(&params, frame, sizeof(frame));
+        TEST_ASSERT(frame_len > 0u);
+        TEST_ASSERT_EQ_INT(rm_hal_mock_serial_inject(fx.hal, RM_SERIAL_UART1,
+                                                     frame, frame_len),
+                           RM_OK);
+
+        /* Local dispatch must run the handler and emit its reply. */
+        taken = wait_serial(fx.hal, RM_SERIAL_UART1, reply, sizeof(reply),
+                            3000u);
+        TEST_ASSERT(taken > 0u);
+        TEST_ASSERT_EQ_INT(ctx.calls, (int)(i + 1u));
+        TEST_ASSERT_EQ_INT(rm_proto_frame_decode(reply, taken, &decoded,
+                                                 &consumed),
+                           RM_OK);
+        TEST_ASSERT_EQ_U64(decoded.cmd_id, RM_CMD_1408);
+    }
+
+    /*
+     * A non-broadcast attribute that does not match the local module
+     * attribute remains forward-only (golden rc == 0xc).
+     */
+    memset(&params, 0, sizeof(params));
+    params.version = RM_PROTO_VERSION_V1;
+    params.seq = 0x40u;
+    params.sender_robot_type = 0xffu;
+    params.sender_robot_id = 0xffu;
+    params.receiver_robot_type = 0xffu;
+    params.receiver_module_type = 0u;
+    params.receiver_module_attr = 0x1eu;
+    params.sender_module_type = 0x81u;
+    params.cmd_id = RM_CMD_140F;
+    params.payload = "\x01\x02";
+    params.payload_len = 2u;
+    {
+        size_t frame_len = encode_frame(&params, frame, sizeof(frame));
+
+        TEST_ASSERT(frame_len > 0u);
+        TEST_ASSERT_EQ_INT(rm_hal_mock_serial_inject(fx.hal, RM_SERIAL_UART1,
+                                                     frame, frame_len),
+                           RM_OK);
+    }
+    rm_sleep_ms(150u);
+    TEST_ASSERT_EQ_INT(ctx.calls, (int)RM_ARRAY_SIZE(broadcasts));
+
+    fixture_deinit(&fx);
+}
+
 int main(void)
 {
     RUN_TEST(test_engine_rx_handler_reply);
@@ -604,5 +705,6 @@ int main(void)
     RUN_TEST(test_engine_forward_modes);
     RUN_TEST(test_engine_forward_route);
     RUN_TEST(test_engine_usb_recovery);
+    RUN_TEST(test_engine_broadcast_local_delivery);
     return rm_test_summary("test_proto_integration");
 }

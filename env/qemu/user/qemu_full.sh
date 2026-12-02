@@ -22,8 +22,10 @@
 #   * rm_supervisor.c is the older seccomp USER_NOTIF variant, kept for
 #     reference; guest stub is the active path.
 #
-# Usage: qemu_full.sh [--no-app] [--timeout N] [--stub-log] [--no-serial]
-#                     [--no-net] [--no-ir]
+# Usage: qemu_full.sh [--elf PATH] [--no-app] [--timeout N] [--stub-log]
+#                     [--no-serial] [--no-net] [--no-ir]
+#   --elf PATH  run PATH as /usr/bin/wifiapp (patched in place with the guest
+#               stub and appmd5 rewritten) instead of the dumped golden app.
 # Exit: 0 all mandatory checks PASS, 1 otherwise.  Logs: build/qemu_full.log,
 # build/env/qemu-user/qemu_stub.log, build/env/qemu-user/qemu_out/*.
 set -u
@@ -40,6 +42,7 @@ STUBLOG=$OUT/qemu_stub.log
 STUBLOG_HOST=$MC02_BUILD_QEMU_USER/qemu_stub.log
 SERLOG=$OUT/serial.log
 TIMEOUT=25
+WIFIAPP_ELF=""
 DO_APP=1
 DO_SERIAL=1
 DO_NET=1
@@ -48,6 +51,7 @@ PRINT_STUB=0
 
 while [ $# -gt 0 ]; do
   case $1 in
+    --elf) WIFIAPP_ELF=$2; shift ;;
     --no-app) DO_APP=0 ;;
     --timeout) TIMEOUT=$2; shift ;;
     --stub-log) PRINT_STUB=1 ;;
@@ -161,7 +165,20 @@ cp -f "$MC02_BUILD_QEMU_USER/rm_supervisor" "$RF/st/rm_supervisor" 2>/dev/null |
 cp -f "$MC02_BUILD_QEMU_USER/stub/mip_stub.so" "$RF/lib/libstub.so"
 chmod 755 "$RF/lib/libstub.so"
 python3 -I "$MC02_ENV/qemu/user/tools/elf_needed_rename.py" "$RF/usr/bin/rm_deamon" libpthread.so.0 >/dev/null
-python3 -I "$MC02_ENV/qemu/user/tools/elf_needed_rename.py" "$RF/usr/bin/wifiapp" libm.so.0 >/dev/null
+# Always replace the app from a clean source so switching between the golden
+# dump and --elf is idempotent (a patched copy must never be patched twice).
+# The DT_NEEDED slot must hold "libstub.so\0" without spilling into the next
+# .dynstr entry: libpthread.so.0 (15+NUL bytes) is safe; libm.so.0 (9+NUL) is
+# only safe in the golden binary, whose strtab layout this harness has always
+# used.  wifiapp_v2 puts libpthread.so.0 first, so patch that slot.
+if [ -n "$WIFIAPP_ELF" ]; then
+  [ -f "$WIFIAPP_ELF" ] || { echo "ERROR: --elf not found: $WIFIAPP_ELF" >&2; exit 2; }
+  cp -f "$WIFIAPP_ELF" "$RF/usr/bin/wifiapp"
+  python3 -I "$MC02_ENV/qemu/user/tools/elf_needed_rename.py" "$RF/usr/bin/wifiapp" libpthread.so.0 >/dev/null
+else
+  cp -f "$MC02_FIRMWARE/rootfs_dump/20261130-175320/usr/bin/wifiapp" "$RF/usr/bin/wifiapp"
+  python3 -I "$MC02_ENV/qemu/user/tools/elf_needed_rename.py" "$RF/usr/bin/wifiapp" libm.so.0 >/dev/null
+fi
 md5sum "$RF/usr/bin/wifiapp" | cut -d' ' -f1 >"$RF/etc/robomaster/config/appmd5"
 
 if [ "$DO_APP" = 1 ]; then
@@ -294,12 +311,17 @@ if [ "$DO_APP" = 1 ]; then
     if grep -aq 'oled frame' "$STUBLOG" 2>/dev/null && ss -lunH 'sport = :60001' 2>/dev/null | grep -q .; then break; fi
     sleep 0.2
   done
-  # The dumped wifiapp gates rx/tx on WIFI_GetCurConnSsidType(); poke it as a
-  # fallback to the fake-iwinfo path while checks run.
-  APP_PID=$(pgrep -f '^/usr/libexec/qemu-binfmt/mips-binfmt-P /usr/bin/wifiapp' 2>/dev/null | head -1)
-  if [ -n "${APP_PID:-}" ]; then
-    python3 -I "$MC02_ENV/qemu/user/fixtures/net_up.py" --pid "$APP_PID" --seconds $((TIMEOUT + 5))       >>"$OUT/net_up.log" 2>&1 &
-    NETUP_PID=$!
+  # The dumped golden wifiapp gates rx/tx on WIFI_GetCurConnSsidType(); poke it
+  # as a fallback to the fake-iwinfo path while checks run.  Never do this for
+  # --elf: net_up.py writes the golden VA 0x48a054 into /proc/$PID/mem, which
+  # would corrupt any other binary; wifiapp_v2 drives the guest fake iwinfo
+  # itself.
+  if [ -z "$WIFIAPP_ELF" ]; then
+    APP_PID=$(pgrep -f '^/usr/libexec/qemu-binfmt/mips-binfmt-P /usr/bin/wifiapp' 2>/dev/null | head -1)
+    if [ -n "${APP_PID:-}" ]; then
+      python3 -I "$MC02_ENV/qemu/user/fixtures/net_up.py" --pid "$APP_PID" --seconds $((TIMEOUT + 5))       >>"$OUT/net_up.log" 2>&1 &
+      NETUP_PID=$!
+    fi
   fi
   sleep 0.5
 fi

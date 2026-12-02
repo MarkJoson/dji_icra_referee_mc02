@@ -255,6 +255,103 @@ static void test_canvas_pixels_fonts(void)
     fixture_deinit(&fx);
 }
 
+/*
+ * V1 regression: golden oled_show_string() advances by glyph_size / 2,
+ * which is the full cell width (6 px for ASC2-1206/6x8, 8 px for
+ * ASC2-1608).  The old font_width/2 advance overlapped every second
+ * glyph by 50%.
+ */
+static void test_canvas_text_advance(void)
+{
+    fixture_t fx;
+    rm_canvas_t *canvas;
+    uint8_t expected[RM_UI_FB_SIZE];
+    static const char two[] = "AB";
+    unsigned i;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    canvas = rm_canvas_create(fx.hal);
+    TEST_ASSERT(canvas != NULL);
+
+    /* Single-glyph and boxed variants return the full cell advance. */
+    TEST_ASSERT_EQ_INT(rm_canvas_char(canvas, 4, 0, 'A',
+                                      RM_UI_FONT_6X12, 0),
+                       10);
+    TEST_ASSERT_EQ_INT(rm_canvas_char(canvas, 4, 0, 'A',
+                                      RM_UI_FONT_8X16, 0),
+                       12);
+    TEST_ASSERT_EQ_INT(rm_canvas_char_box(canvas, 4, 0, 'A',
+                                          RM_UI_FONT_6X12, 0, 0, 0,
+                                          RM_UI_WIDTH - 1,
+                                          RM_UI_HEIGHT - 1),
+                       10);
+    TEST_ASSERT_EQ_INT(rm_canvas_char_box(canvas, 4, 0, 'A',
+                                          RM_UI_FONT_8X16, 0, 0, 0,
+                                          RM_UI_WIDTH - 1,
+                                          RM_UI_HEIGHT - 1),
+                       12);
+    TEST_ASSERT_EQ_INT(rm_canvas_text_box(canvas, 0, 0, two,
+                                          RM_UI_FONT_6X12, 0, 0, 0,
+                                          RM_UI_WIDTH - 1,
+                                          RM_UI_HEIGHT - 1),
+                       12);
+    TEST_ASSERT_EQ_INT(rm_canvas_text_box(canvas, 0, 0, two,
+                                          RM_UI_FONT_8X16, 0, 0, 0,
+                                          RM_UI_WIDTH - 1,
+                                          RM_UI_HEIGHT - 1),
+                       16);
+
+    /* 6x12: text starts at x+2 and advances 6 px per glyph. */
+    rm_canvas_clear(canvas, 0);
+    TEST_ASSERT_EQ_INT(rm_canvas_text(canvas, 0, 0, two, RM_UI_FONT_6X12,
+                                      0),
+                       14);
+    memcpy(expected, rm_canvas_data(canvas), sizeof(expected));
+    rm_canvas_clear(canvas, 0);
+    (void)rm_canvas_char(canvas, 2, 0, 'A', RM_UI_FONT_6X12, 0);
+    (void)rm_canvas_char(canvas, 8, 0, 'B', RM_UI_FONT_6X12, 0);
+    TEST_ASSERT_MEM_EQ(expected, rm_canvas_data(canvas), RM_UI_FB_SIZE);
+
+    /* 8x16: text starts at x+2 and advances 8 px per glyph. */
+    rm_canvas_clear(canvas, 0);
+    TEST_ASSERT_EQ_INT(rm_canvas_text(canvas, 0, 0, two, RM_UI_FONT_8X16,
+                                      0),
+                       18);
+    memcpy(expected, rm_canvas_data(canvas), sizeof(expected));
+    rm_canvas_clear(canvas, 0);
+    (void)rm_canvas_char(canvas, 2, 0, 'A', RM_UI_FONT_8X16, 0);
+    (void)rm_canvas_char(canvas, 10, 0, 'B', RM_UI_FONT_8X16, 0);
+    TEST_ASSERT_MEM_EQ(expected, rm_canvas_data(canvas), RM_UI_FB_SIZE);
+
+    /* 6x8 uses the same 6-pixel pitch as 6x12. */
+    rm_canvas_clear(canvas, 0);
+    TEST_ASSERT_EQ_INT(rm_canvas_text(canvas, 0, 0, two, RM_UI_FONT_6X8,
+                                      0),
+                       14);
+
+    /*
+     * Golden wrap boundary: a glyph may be drawn with its left edge at
+     * 128 - width (21 cells at x=2..122); the next shift wraps to x=0 on
+     * the next 12-pixel row.
+     */
+    rm_canvas_clear(canvas, 0);
+    TEST_ASSERT_EQ_INT(
+        rm_canvas_text(canvas, 0, 0, "ABCDEFGHIJKLMNOPQRSTUV",
+                       RM_UI_FONT_6X12, 0),
+        6);
+    memcpy(expected, rm_canvas_data(canvas), sizeof(expected));
+    rm_canvas_clear(canvas, 0);
+    for (i = 0u; i < 21u; i++) {
+        (void)rm_canvas_char(canvas, 2 + (int)i * 6, 0,
+                             (uint8_t)('A' + (int)i), RM_UI_FONT_6X12, 0);
+    }
+    (void)rm_canvas_char(canvas, 0, 12, 'V', RM_UI_FONT_6X12, 0);
+    TEST_ASSERT_MEM_EQ(expected, rm_canvas_data(canvas), RM_UI_FB_SIZE);
+
+    rm_canvas_destroy(canvas);
+    fixture_deinit(&fx);
+}
+
 static void test_canvas_scroll_text(void)
 {
     fixture_t fx;
@@ -791,6 +888,7 @@ static void test_hmi_update_screen_enables_oled(void)
 int main(void)
 {
     RUN_TEST(test_canvas_pixels_fonts);
+    RUN_TEST(test_canvas_text_advance);
     RUN_TEST(test_canvas_scroll_text);
     RUN_TEST(test_i18n_tables_and_dynamic);
     RUN_TEST(test_navigator_keys_and_remote);

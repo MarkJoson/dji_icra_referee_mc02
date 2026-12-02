@@ -85,7 +85,10 @@ static const char *const k_text_en[RM_UI_TEXT_COUNT] = {
     "ExtC0",
     "ExtC1",
     "ExtC2",
-    "Restore factory settings",
+    /* Golden .rodata 0x447528 (LANG_MAIN_FACTORY_TIP).  The missing space
+     * in "theserver" and the exact length are significant: oled_show_text()
+     * wraps every 21 bytes into the three lines seen on the panel. */
+    "Please connect to theserver to update the configuration table",
     "Logging in",
     "WiFi connecting",
     "Module fault",
@@ -184,7 +187,9 @@ static const char *const k_text_zh[RM_UI_TEXT_COUNT] = {
     "\xc0\xa9\xd5\xb9\x43\x30",
     "\xc0\xa9\xd5\xb9\x43\x31",
     "\xc0\xa9\xd5\xb9\x43\x32",
-    "\xbb\xd6\xb8\xb4\xb3\xf6\xb3\xa7\xc9\xe8\xd6\xc3\xd6\xd0",
+    /* Golden .rodata 0x447568 (p_lang_chinese_main_factory_tip). */
+    "    \xc7\xeb\xc1\xac\xbd\xd3\xb7\xfe\xce\xf1\xc6\xf7          "
+    "\xb8\xfc\xd0\xc2\xc5\xe4\xd6\xc3\xb1\xed",
     "\xd5\xfd\xd4\xda\xb5\xc7\xc2\xbc",
     "\xce\xde\xcf\xdf\xc1\xac\xbd\xd3\xd6\xd0",
     "\xc4\xa3\xbf\xe9\xb9\xca\xd5\xcf",

@@ -1881,6 +1881,13 @@ static void test_main_scroll_and_realtime_nav(void)
     rm_ui_list_page_t *rt;
 
     TEST_ASSERT_EQ_INT(fixture_hmi(&fx, 0), 0);
+    /*
+     * A fresh sysparam record is factory-pending (1), so golden
+     * FUN_00417828() shows the server prompt and the first main-page key
+     * press only consumes beginning_flag.  Mark the configuration table
+     * as committed (2) to exercise the normal page and its scroller.
+     */
+    rm_sysparam_set_factory_pending(fx.sp, 2u);
     /* Create one live module fault so the main-page scroller is active. */
     rm_errno_db_set(fx.db, 1u, 5u);
     rm_errno_db_fault_add(fx.db, 1u);
@@ -1913,6 +1920,224 @@ static void test_main_scroll_and_realtime_nav(void)
     TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "FunctionPage");
     TEST_ASSERT_EQ_U64(rm_ui_nav_current(fx.nav)->child_count, 8u);
 
+    fixture_deinit(&fx);
+}
+
+/* ------------------------------------------------------------------ */
+/* Main-page factory prompt (V3) and row-5 collision (V2)              */
+/* ------------------------------------------------------------------ */
+
+static int canvas_region_equal(const rm_canvas_t *a, const rm_canvas_t *b,
+                               int x0, int y0, int x1, int y1)
+{
+    int x;
+    int y;
+
+    for (y = y0; y <= y1; y++) {
+        for (x = x0; x <= x1; x++) {
+            if (rm_canvas_get_pixel(a, x, y) != rm_canvas_get_pixel(b, x, y)) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+/*
+ * Golden oled_show_text(0, 0, 128, 64, 2, MAIN_FACTORY_TIP) with the
+ * English LANG_MAIN_FACTORY_TIP string: 21 bytes per line, block centred
+ * vertically (three lines at y = 12 / 26 / 40) and left aligned.
+ */
+static void draw_expected_factory_tip_en(rm_canvas_t *canvas)
+{
+    static const char *const lines[3] = {
+        "Please connect to the",
+        "server to update the",
+        "configuration table"
+    };
+    unsigned i;
+    const char *p;
+    int x;
+
+    rm_canvas_clear(canvas, 0);
+    for (i = 0u; i < 3u; i++) {
+        x = 0;
+        for (p = lines[i]; *p != '\0'; p++) {
+            (void)rm_canvas_char(canvas, x, 12 + (int)i * 14,
+                                 (uint8_t)*p, RM_UI_FONT_6X12, 0);
+            x += 6;
+        }
+    }
+}
+
+/*
+ * Chinese golden string at .rodata 0x447568:
+ * "    请连接服务器          更新配置表" (36 GB2312 bytes).  show_text()
+ * wraps it into two 21-byte lines and centres it at y = 19 / 33; the
+ * embedded spaces place the 12x12 glyphs at byte_index * 6.
+ */
+static void draw_expected_factory_tip_zh(rm_canvas_t *canvas)
+{
+    static const uint8_t gb[12] = {
+        0xc7u, 0xebu, 0xc1u, 0xacu, 0xbdu, 0xd3u,
+        0xb7u, 0xfeu, 0xceu, 0xf1u, 0xc6u, 0xf7u
+    };
+    static const uint8_t gb2[10] = {
+        0xb8u, 0xfcu, 0xd0u, 0xc2u, 0xc5u,
+        0xe4u, 0xd6u, 0xc3u, 0xb1u, 0xedu
+    };
+    unsigned i;
+
+    rm_canvas_clear(canvas, 0);
+    /* Line 0: four spaces then six 12x12 glyphs at x = 24 + 12*i. */
+    for (i = 0u; i < 6u; i++) {
+        (void)rm_canvas_gb_char(canvas, 24 + (int)i * 12, 19,
+                                gb[i * 2u], gb[i * 2u + 1u], 0);
+    }
+    /* Line 1: five spaces then five 12x12 glyphs at x = 30 + 12*i. */
+    for (i = 0u; i < 5u; i++) {
+        (void)rm_canvas_gb_char(canvas, 30 + (int)i * 12, 33,
+                                gb2[i * 2u], gb2[i * 2u + 1u], 0);
+    }
+}
+
+static void test_main_page_factory_tip_and_clear(void)
+{
+    fixture_t fx;
+    rm_canvas_t *canvas;
+    rm_canvas_t *expected;
+    uint8_t prompt_fb[RM_UI_FB_SIZE];
+    unsigned before;
+
+    TEST_ASSERT_EQ_INT(fixture_hmi(&fx, 0), 0);
+    canvas = rm_hmi_canvas(fx.hmi);
+    TEST_ASSERT(canvas != NULL);
+
+    /* A fresh sysparam record is factory-pending and beginning_flag = 1. */
+    TEST_ASSERT_EQ_U64(rm_sysparam_factory_pending(fx.sp), 1u);
+    TEST_ASSERT_STR_EQ(
+        rm_ui_i18n_str(fx.i18n, RM_UI_TEXT_MAIN_FACTORY_TIP),
+        "Please connect to theserver to update the configuration table");
+
+    expected = rm_canvas_create(fx.hal);
+    TEST_ASSERT(expected != NULL);
+    draw_expected_factory_tip_en(expected);
+
+    draw_page(&fx, "MainPage");
+    TEST_ASSERT_MEM_EQ(rm_canvas_data(canvas), rm_canvas_data(expected),
+                       RM_UI_FB_SIZE);
+    memcpy(prompt_fb, rm_canvas_data(canvas), sizeof(prompt_fb));
+
+    /*
+     * Golden FUN_00416400: the first main-page DOWN press only consumes
+     * beginning_flag; the fault scroller must not move and the prompt is
+     * replaced by the normal status page even though the record is still
+     * factory-pending.
+     */
+    before = rm_ui_pages_fault_index(fx.pages);
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_DOWN);
+    TEST_ASSERT_EQ_U64(rm_ui_pages_fault_index(fx.pages), before);
+    TEST_ASSERT(memcmp(prompt_fb, rm_canvas_data(canvas),
+                       sizeof(prompt_fb)) != 0);
+    draw_page(&fx, "MainPage");
+    TEST_ASSERT(memcmp(prompt_fb, rm_canvas_data(canvas),
+                       sizeof(prompt_fb)) != 0);
+
+    /* Once the configuration table is committed (pending = 2) the prompt
+     * condition is false regardless of the beginning flag. */
+    rm_sysparam_set_factory_pending(fx.sp, 2u);
+    draw_page(&fx, "MainPage");
+    TEST_ASSERT(memcmp(prompt_fb, rm_canvas_data(canvas),
+                       sizeof(prompt_fb)) != 0);
+
+    rm_canvas_destroy(expected);
+    fixture_deinit(&fx);
+}
+
+static void test_main_page_factory_tip_chinese(void)
+{
+    fixture_t fx;
+    rm_canvas_t *canvas;
+    rm_canvas_t *expected;
+
+    TEST_ASSERT_EQ_INT(fixture_hmi(&fx, 0), 0);
+    canvas = rm_hmi_canvas(fx.hmi);
+    TEST_ASSERT(canvas != NULL);
+    TEST_ASSERT_EQ_U64(rm_sysparam_factory_pending(fx.sp), 1u);
+    rm_ui_i18n_set_lang(fx.i18n, RM_UI_LANG_ZH);
+
+    expected = rm_canvas_create(fx.hal);
+    TEST_ASSERT(expected != NULL);
+    draw_expected_factory_tip_zh(expected);
+    draw_page(&fx, "MainPage");
+    TEST_ASSERT_MEM_EQ(rm_canvas_data(canvas), rm_canvas_data(expected),
+                       RM_UI_FB_SIZE);
+
+    rm_canvas_destroy(expected);
+    fixture_deinit(&fx);
+}
+
+static void test_main_page_row5_clean(void)
+{
+    fixture_t fx;
+    rm_canvas_t *canvas;
+    rm_canvas_t *ref;
+    rm_scroll_text_t scroll;
+    char fault_text[128];
+    const char *fmt;
+    const char *status;
+    int x;
+    int y;
+    int lit = 0;
+
+    TEST_ASSERT_EQ_INT(fixture_hmi(&fx, 0), 0);
+    canvas = rm_hmi_canvas(fx.hmi);
+    TEST_ASSERT(canvas != NULL);
+    /* Committed configuration table: normal MainPage, no factory prompt. */
+    rm_sysparam_set_factory_pending(fx.sp, 2u);
+    draw_page(&fx, "MainPage");
+
+    /*
+     * No fault: rows 5 and 6 (y = 48..63) must be empty.  The removed
+     * "ENTER/MENU  LONG:REALTIME" footer used to paint y = 52..59 on
+     * every MainPage refresh.
+     */
+    for (y = 48; y < RM_UI_HEIGHT; y++) {
+        for (x = 0; x < RM_UI_WIDTH; x++) {
+            TEST_ASSERT_EQ_U64(rm_canvas_get_pixel(canvas, x, y), 0u);
+        }
+    }
+
+    /*
+     * One in-use, online module fault: row 5 holds only the golden scroll
+     * bar.  The module must be online, otherwise the golden "offline"
+     * branch takes precedence over the errno fault text.
+     */
+    rm_game_state_set_module_in_use(fx.gs, 1u, 1ull << 1);
+    rm_game_state_module_online_add(fx.gs, 1u);
+    rm_errno_db_set(fx.db, 1u, 5u);
+    rm_errno_db_fault_add(fx.db, 1u);
+    draw_page(&fx, "MainPage");
+
+    fmt = rm_ui_i18n_str(fx.i18n, RM_UI_TEXT_MAIN_MODULE_FAULT_FMT);
+    status = rm_errno_db_get_str(fx.db, 5u);
+    (void)snprintf(fault_text, sizeof(fault_text), fmt,
+                   rm_module_name_str(1u), 5, status != NULL ? status : "");
+    ref = rm_canvas_create(fx.hal);
+    TEST_ASSERT(ref != NULL);
+    rm_scroll_text_clear(&scroll);
+    rm_scroll_text_set(&scroll, ref, 0, 48, RM_UI_WIDTH, 0, 100, "%s",
+                       fault_text);
+    TEST_ASSERT(canvas_region_equal(canvas, ref, 0, 48, RM_UI_WIDTH - 1,
+                                    59));
+    for (y = 48; y <= 59; y++) {
+        for (x = 0; x < RM_UI_WIDTH; x++) {
+            lit += rm_canvas_get_pixel(canvas, x, y);
+        }
+    }
+    TEST_ASSERT(lit > 0);
+
+    rm_canvas_destroy(ref);
     fixture_deinit(&fx);
 }
 
@@ -2288,6 +2513,9 @@ int main(void)
     RUN_TEST(test_game_area_menu_tree);
     RUN_TEST(test_modal_tips_dismissal);
     RUN_TEST(test_main_scroll_and_realtime_nav);
+    RUN_TEST(test_main_page_factory_tip_and_clear);
+    RUN_TEST(test_main_page_factory_tip_chinese);
+    RUN_TEST(test_main_page_row5_clean);
     RUN_TEST(test_rfid_card_write_and_digit_editor);
     RUN_TEST(test_shooter_calibration_and_ack);
     RUN_TEST(test_first_tip_draw_is_immediate);

@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "rm/app/hmi.h"
 #include "rm/core/endian.h"
 #include "rm/crypto/crc.h"
 #include "rm/hal/hal_mock.h"
@@ -505,6 +506,78 @@ static void test_rootfs_capture_parser(void)
     TEST_ASSERT_MEM_EQ(out, "0123456789abcdef", 16u);
 }
 
+/* ------------------------------------------------------------------ */
+/* Canvas startup ordering (golden gui_loop: enable -> init)           */
+/* ------------------------------------------------------------------ */
+
+typedef struct oled_trace {
+    const rm_hal_ops_t *real;
+    int seq;
+    int enable_seq;
+    int open_seq;
+    int init_seq;
+} oled_trace_t;
+
+static oled_trace_t *g_oled_trace;
+
+static rm_err_t trace_oled_enable(rm_hal_t *hal)
+{
+    g_oled_trace->enable_seq = ++g_oled_trace->seq;
+    return g_oled_trace->real->oled_enable(hal);
+}
+
+static rm_err_t trace_oled_open(rm_hal_t *hal, rm_hal_oled_t **out)
+{
+    g_oled_trace->open_seq = ++g_oled_trace->seq;
+    return g_oled_trace->real->oled_open(hal, out);
+}
+
+static rm_err_t trace_oled_ioctl(rm_hal_oled_t *oled, uint32_t cmd)
+{
+    if (cmd == RM_OLED_IOCTL_INIT) {
+        g_oled_trace->init_seq = ++g_oled_trace->seq;
+    }
+    return g_oled_trace->real->oled_ioctl(oled, cmd);
+}
+
+static void test_canvas_start_enables_oled_first(rm_hal_t *hal)
+{
+    static rm_hal_ops_t traced_ops;
+    oled_trace_t trace;
+    rm_canvas_t *canvas;
+
+    rm_hal_mock_reset(hal);
+    traced_ops = *hal->ops;
+    traced_ops.oled_enable = trace_oled_enable;
+    traced_ops.oled_open = trace_oled_open;
+    traced_ops.oled_ioctl = trace_oled_ioctl;
+
+    memset(&trace, 0, sizeof(trace));
+    trace.real = hal->ops;
+    g_oled_trace = &trace;
+    hal->ops = &traced_ops;
+
+    canvas = rm_canvas_create(hal);
+    TEST_ASSERT(canvas != NULL);
+    TEST_ASSERT_EQ_INT(rm_canvas_start(canvas), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_canvas_is_open(canvas), 1);
+
+    /*
+     * Golden gui_loop(): oled_enable() (CS_ON) strictly precedes
+     * oled_init()'s open + RM_OLED_IOCTL_INIT sequence.
+     */
+    TEST_ASSERT_EQ_INT(trace.enable_seq, 1);
+    TEST_ASSERT_EQ_INT(trace.open_seq, 2);
+    TEST_ASSERT_EQ_INT(trace.init_seq, 3);
+    TEST_ASSERT(trace.enable_seq < trace.init_seq);
+    TEST_ASSERT_EQ_INT(rm_hal_mock_oled_open_count(hal), 1);
+    TEST_ASSERT_EQ_INT(rm_hal_mock_oled_cs(hal), 0);
+
+    rm_canvas_destroy(canvas);
+    hal->ops = trace.real;
+    g_oled_trace = NULL;
+}
+
 int main(void)
 {
     rm_hal_t *hal = rm_hal_create();
@@ -525,6 +598,7 @@ int main(void)
     RUN_TEST_ARGS(test_gpio_and_keys, hal);
     RUN_TEST_ARGS(test_wifi_env_ntp, hal);
     RUN_TEST_ARGS(test_coredump, hal);
+    RUN_TEST_ARGS(test_canvas_start_enables_oled_first, hal);
     RUN_TEST(test_rootfs_capture_parser);
 
     rm_hal_destroy(hal);

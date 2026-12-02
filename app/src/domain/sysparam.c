@@ -131,14 +131,18 @@ static rm_err_t sp_read_factory(rm_sysparam_t *sp, uint8_t rec[4])
     return RM_OK;
 }
 
-static rm_err_t sp_write_factory(rm_sysparam_t *sp, uint16_t magic,
-                                 uint8_t pending)
+/*
+ * Golden param_read()/param_write() move the factory record payload as a
+ * whole 32-bit word: sysparam_init() compares factory_param with 0x7e5 and
+ * robot_cfg_tab_commit() writes that same word.  A record carrying the
+ * vendor encoding 07 e5 02 00 therefore reads back as 0x07e50200 and is
+ * treated as factory-pending on every boot.
+ */
+static rm_err_t sp_write_factory(rm_sysparam_t *sp, uint32_t word)
 {
     uint8_t rec[RM_SYSPARAM_FACTORY_RECORD_SIZE];
 
-    rm_put_be16(rec, magic);
-    rec[2] = pending;
-    rec[3] = 0u;
+    rm_put_be32(rec, word);
     return rm_kv_put(sp->kv, RM_CFG_PARAM_ID_FACTORY, rec, sizeof(rec));
 }
 
@@ -239,13 +243,19 @@ rm_err_t rm_sysparam_init(rm_sysparam_t *sp)
         (void)rm_kv_put(sp->kv, RM_CFG_PARAM_ID_SYSPARAM, sp->block,
                         sizeof(sp->block));
     }
-    /* Factory record: compare only the leading magic halfword. */
-    (void)sp_read_factory(sp, rec);
-    if (rm_get_be16(rec) != RM_SYSPARAM_FACTORY_MAGIC) {
-        sp->factory_pending = 1u;
-        (void)sp_write_factory(sp, RM_SYSPARAM_FACTORY_MAGIC, 1u);
+    /*
+     * Golden sysparam_init(): param_read() fills a 32-bit factory_param
+     * (zero when the read fails) and the whole word is compared with
+     * k_factory_param_magic.  Anything else means the configuration table
+     * has not been received from the server yet.
+     */
+    memset(rec, 0, sizeof(rec));
+    if (sp_read_factory(sp, rec) == RM_OK &&
+        rm_get_be32(rec) == RM_SYSPARAM_FACTORY_MAGIC) {
+        sp->factory_pending = 0u;
     } else {
-        sp->factory_pending = rec[2];
+        sp->factory_pending = 1u;
+        (void)sp_write_factory(sp, RM_SYSPARAM_FACTORY_MAGIC);
     }
     (void)rm_mutex_unlock(&sp->lock);
     return RM_OK;
@@ -659,15 +669,18 @@ uint8_t rm_sysparam_factory_pending(rm_sysparam_t *sp)
 
 void rm_sysparam_set_factory_pending(rm_sysparam_t *sp, uint8_t pending)
 {
-    uint8_t rec[RM_SYSPARAM_FACTORY_RECORD_SIZE];
-
     if (sp == NULL) {
         return;
     }
     (void)rm_mutex_lock(&sp->lock);
     sp->factory_pending = pending;
-    (void)sp_read_factory(sp, rec);
-    (void)sp_write_factory(sp, RM_SYSPARAM_FACTORY_MAGIC, pending);
+    /*
+     * Golden robot_cfg_tab_commit() persists the committed marker word
+     * (0x7e5) regardless of the in-RAM state: 2 means "committed in this
+     * session", 0 means "committed on a previous boot".  sysparam_init()
+     * also rewrites the same marker when it first sees a pending record.
+     */
+    (void)sp_write_factory(sp, RM_SYSPARAM_FACTORY_MAGIC);
     (void)rm_mutex_unlock(&sp->lock);
 }
 

@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "rm/core/endian.h"
@@ -353,6 +354,84 @@ static void test_kvstore_real_fixture(void)
     TEST_ASSERT_MEM_EQ(raw, original, fixture_len);
 }
 
+/*
+ * A read-only store must not abort the boot, and must behave exactly like
+ * golden param_init(): the handle survives with fd == -1, so reads fail
+ * (the app uses compiled-in defaults) and writes report RM_ERR_IO.  A
+ * missing file on an unwritable directory still yields a usable handle.
+ */
+static void test_kvstore_readonly_fallback(void)
+{
+    static const uint8_t payload[4] = {0x11u, 0x22u, 0x33u, 0x44u};
+    uint8_t out[8];
+    uint8_t raw[64];
+    uint8_t original[64];
+    size_t length;
+    size_t original_len;
+    size_t count = 0u;
+    rm_kv_t *kv;
+
+    if (geteuid() == 0u) {
+        /* Permission bits do not restrict root; nothing to simulate. */
+        (void)printf("test_kvstore: read-only fallback skipped as root\n");
+        return;
+    }
+
+    (void)unlink(g_backup);
+    (void)unlink(g_path);
+    kv = rm_kv_open(g_path);
+    TEST_ASSERT(kv != NULL);
+    TEST_ASSERT_EQ_INT(rm_kv_put(kv, 1u, payload, sizeof(payload)), RM_OK);
+    rm_kv_close(kv);
+    original_len = read_raw(g_path, original, sizeof(original));
+    TEST_ASSERT_EQ_U64(original_len, 16u);
+
+    /* chmod-based EACCES is the non-root stand-in for a read-only mount. */
+    TEST_ASSERT_EQ_INT(chmod(g_path, 0444), 0);
+    kv = rm_kv_open(g_path);
+    TEST_ASSERT(kv != NULL);
+    /* Golden keeps fd == -1: every read fails, even for existing data. */
+    memset(out, 0, sizeof(out));
+    TEST_ASSERT_EQ_INT(rm_kv_get(kv, 1u, out, sizeof(out)), RM_ERR_NOENT);
+    TEST_ASSERT_EQ_INT(rm_kv_get(kv, 99u, NULL, 0u), RM_ERR_NOENT);
+
+    TEST_ASSERT_EQ_INT(rm_kv_put(kv, 1u, payload, sizeof(payload)),
+                       RM_ERR_IO);
+    TEST_ASSERT_EQ_INT(rm_kv_put(kv, 2u, payload, sizeof(payload)),
+                       RM_ERR_IO);
+    TEST_ASSERT_EQ_INT(rm_kv_remove(kv, 1u), RM_ERR_IO);
+    TEST_ASSERT_EQ_INT(rm_kv_clear(kv), RM_ERR_IO);
+    /* Repair is a no-op on an immutable handle. */
+    TEST_ASSERT_EQ_INT(rm_kv_repair(kv), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_kv_count(kv, &count), RM_ERR_NOENT);
+    TEST_ASSERT_EQ_U64(count, 0u);
+    rm_kv_close(kv);
+
+    /* The backing file is untouched by any of the rejected writes. */
+    length = read_raw(g_path, raw, sizeof(raw));
+    TEST_ASSERT_EQ_U64(length, original_len);
+    TEST_ASSERT_MEM_EQ(raw, original, original_len);
+    TEST_ASSERT_EQ_INT(chmod(g_path, 0644), 0);
+
+    /*
+     * Missing file in an unwritable directory: open(O_RDWR|O_CREAT) and
+     * open(O_RDONLY) both fail, yet the handle survives with fd == -1 so
+     * the application can still boot with default parameters.
+     */
+    (void)unlink(g_path2);
+    TEST_ASSERT_EQ_INT(chmod(g_dir, 0555), 0);
+    kv = rm_kv_open(g_path2);
+    TEST_ASSERT(kv != NULL);
+    TEST_ASSERT_EQ_INT(rm_kv_get(kv, 1u, NULL, 0u), RM_ERR_NOENT);
+    TEST_ASSERT_EQ_INT(rm_kv_put(kv, 1u, payload, sizeof(payload)),
+                       RM_ERR_IO);
+    TEST_ASSERT_EQ_INT(rm_kv_count(kv, &count), RM_ERR_NOENT);
+    rm_kv_close(kv);
+    TEST_ASSERT_EQ_INT(chmod(g_dir, 0700), 0);
+    (void)unlink(g_path);
+    (void)unlink(g_path2);
+}
+
 int main(void)
 {
     setup_paths();
@@ -360,6 +439,7 @@ int main(void)
     RUN_TEST(test_kvstore_crud);
     RUN_TEST(test_kvstore_repair);
     RUN_TEST(test_kvstore_real_fixture);
+    RUN_TEST(test_kvstore_readonly_fallback);
     cleanup_paths();
     return rm_test_summary("test_kvstore");
 }

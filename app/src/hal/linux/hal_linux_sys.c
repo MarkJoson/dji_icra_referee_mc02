@@ -17,6 +17,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/statfs.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "hal_linux_internal.h"
@@ -410,6 +411,34 @@ rm_err_t rm_linux_wifi_event_start(rm_hal_t *hal)
     return RM_OK;
 }
 
+/*
+ * Reap the "iw event" child if it already exited.  The child is spawned
+ * fire-and-forget (its stdout is the pipe we poll), so without this a
+ * failed exec or an early "iw" exit would leave a permanent zombie for
+ * the lifetime of the application.  WNOHANG keeps this non-blocking and
+ * leaves the child running while it still produces events.
+ */
+static void wifi_event_reap(rm_linux_ctx_t *ctx)
+{
+    int wait_status;
+    pid_t rc;
+
+    if (ctx->wifi_event_pid <= 0) {
+        return;
+    }
+    do {
+        rc = waitpid(ctx->wifi_event_pid, &wait_status, WNOHANG);
+    } while (rc < 0 && errno == EINTR);
+    if (rc == ctx->wifi_event_pid || (rc < 0 && errno == ECHILD)) {
+        if (ctx->wifi_event_fd >= 0) {
+            close(ctx->wifi_event_fd);
+            ctx->wifi_event_fd = -1;
+        }
+        ctx->wifi_event_pid = -1;
+        ctx->wifi_event_len = 0u;
+    }
+}
+
 int rm_linux_wifi_event_read(rm_hal_t *hal, char *line, size_t cap)
 {
     rm_linux_ctx_t *ctx;
@@ -418,6 +447,7 @@ int rm_linux_wifi_event_read(rm_hal_t *hal, char *line, size_t cap)
         return RM_ERR_PARAM;
     }
     ctx = (rm_linux_ctx_t *)hal->ctx;
+    wifi_event_reap(ctx);
     if (ctx->wifi_event_pid <= 0 || ctx->wifi_event_fd < 0) {
         return 0;
     }
@@ -476,6 +506,8 @@ int rm_linux_wifi_event_read(rm_hal_t *hal, char *line, size_t cap)
             continue;
         }
         if (nread == 0) {
+            /* EOF: the child is gone or closed stdout; reap it now. */
+            wifi_event_reap(ctx);
             return RM_ERR_AGAIN;
         }
         if (errno == EINTR) {

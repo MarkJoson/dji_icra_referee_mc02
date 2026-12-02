@@ -262,15 +262,24 @@ static void rx_handle_frame(rm_proto_engine_t *engine, uint8_t source_port,
                             engine->module_attr);
     rc = 0u;
     if (module_info != local_info) {
-        rc = 12u; /* forward only unless the attribute check below wins */
+        rc = 12u;
         if (frame.receiver_robot_type == 0xffu ||
             frame.receiver_robot_type == engine->module_type) {
-            if (((module_byte & 0xe0u) == 0xe0u ||
-                 ((module_byte ^ engine->module_attr) & 0xe0u) == 0u) &&
-                (module_byte & 0x1fu) != 0x1fu) {
-                rc = ((module_byte ^ engine->module_attr) & 0x1fu) == 0u
-                         ? 11u
-                         : 12u;
+            if ((module_byte & 0xe0u) == 0xe0u ||
+                ((module_byte ^ engine->module_attr) & 0xe0u) == 0u) {
+                /*
+                 * Golden protocol_extract(): the 0x1f attribute means
+                 * "broadcast to the module group", so the frame must be
+                 * forwarded AND delivered locally (rc = 0xb).  Only a
+                 * non-broadcast attribute falls back to the local-attr
+                 * equality check (rc = 11 or 12).
+                 */
+                rc = 11u;
+                if ((module_byte & 0x1fu) != 0x1fu) {
+                    rc = ((module_byte ^ engine->module_attr) & 0x1fu) == 0u
+                             ? 11u
+                             : 12u;
+                }
             }
         }
     }

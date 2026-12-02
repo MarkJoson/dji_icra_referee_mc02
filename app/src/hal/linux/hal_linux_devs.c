@@ -3,6 +3,7 @@
  */
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -242,8 +243,34 @@ rm_err_t rm_linux_ir_stop(rm_hal_ir_t *ir)
 
 ssize_t rm_linux_ir_read(rm_hal_ir_t *ir, void *record, size_t len)
 {
+    struct pollfd pfd;
+    int poll_rc;
+
     if (ir == NULL || (len > 0u && record == NULL)) {
         return RM_ERR_PARAM;
+    }
+    /*
+     * The real rm_ir_driver.ko is a char device without .poll, so the
+     * kernel reports DEFAULT_POLLMASK and read() never blocks.  The QEMU
+     * harness backs /dev/rm_gpio_ir with a FIFO, where read() blocks
+     * forever while empty.  A zero-timeout POLLIN probe keeps both
+     * backends non-blocking so the housekeeping loop never stalls
+     * before IR data exists.
+     */
+    pfd.fd = ir->fd;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    do {
+        poll_rc = poll(&pfd, 1, 0);
+    } while (poll_rc < 0 && errno == EINTR);
+    if (poll_rc == 0) {
+        return 0;
+    }
+    if (poll_rc < 0) {
+        return -1;
+    }
+    if ((pfd.revents & (POLLIN | POLLHUP | POLLERR)) == 0) {
+        return 0;
     }
     return read(ir->fd, record, len);
 }

@@ -560,10 +560,18 @@ static void test_version_info(void)
     TEST_ASSERT_EQ_U64(decoded.version, 0u);
     TEST_ASSERT_EQ_U64(decoded.receiver_robot_type, 0x80u);
     if (got == 0x18) {
-        TEST_ASSERT_EQ_U64(rm_get_be32(payload), 0x0500000au);
-        TEST_ASSERT_EQ_U64(rm_get_be32(payload + 4u), 0x07000012u);
+        /*
+         * Golden mon_version_info_cb() byte-swaps each version word before
+         * storing it big-endian (wire order is little-endian), then emits
+         * MAC + 6 x 0xff + 4 zero bytes.
+         */
+        TEST_ASSERT_EQ_U64(rm_get_be32(payload), 0x0a000005u);
+        TEST_ASSERT_EQ_U64(rm_get_be32(payload + 4u), 0x12000007u);
         TEST_ASSERT_MEM_EQ(payload + 8u, mac, sizeof(mac));
         TEST_ASSERT_EQ_INT(payload[14], 0xff);
+        TEST_ASSERT_EQ_INT(payload[19], 0xff);
+        TEST_ASSERT_EQ_INT(payload[20], 0x00);
+        TEST_ASSERT_EQ_INT(payload[23], 0x00);
     }
     fixture_deinit(&fx);
 }

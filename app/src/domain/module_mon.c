@@ -965,7 +965,6 @@ static void rm_module_mon_version_info_cb(rm_module_mon_t *mon,
     uint32_t loader;
     uint32_t app;
     uint8_t mac[6];
-    uint32_t i;
 
     if (mon == NULL || frame == NULL || len < 16u) {
         return;
@@ -980,6 +979,20 @@ static void rm_module_mon_version_info_cb(rm_module_mon_t *mon,
     app = mon->cfg.sysparam != NULL
               ? rm_sysparam_get_app_version(mon->cfg.sysparam)
               : 0u;
+    /*
+     * Golden mon_version_info_cb(): each version word is byte-swapped
+     * before being stored big-endian, i.e. the wire carries the
+     * little-endian representation of the sysparam value.  The reply
+     * tail is 6 x 0xff followed by 4 zero bytes (the golden scratch
+     * buffer starts zeroed and only offsets 8..19 are preset to 0xff;
+     * wifi_get_mac() overwrites 8..13).
+     */
+    loader = ((loader & 0x000000ffu) << 24) |
+             ((loader & 0x0000ff00u) << 8) |
+             ((loader & 0x00ff0000u) >> 8) |
+             ((loader & 0xff000000u) >> 24);
+    app = ((app & 0x000000ffu) << 24) | ((app & 0x0000ff00u) << 8) |
+          ((app & 0x00ff0000u) >> 8) | ((app & 0xff000000u) >> 24);
     rm_put_be32(reply, loader);
     rm_put_be32(reply + 4, app);
     memset(mac, 0xff, sizeof(mac));
@@ -987,9 +1000,7 @@ static void rm_module_mon_version_info_cb(rm_module_mon_t *mon,
         (void)mon->cfg.hal->ops->wifi_get_mac(mon->cfg.hal, mac);
     }
     memcpy(reply + 8, mac, sizeof(mac));
-    for (i = 14u; i < sizeof(reply); i++) {
-        reply[i] = 0xffu;
-    }
+    memset(reply + 14, 0xff, 6u);
     mon_send_reply(mon, frame, 0x0080u, reply, sizeof(reply));
 }
 

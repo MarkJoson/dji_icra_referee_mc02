@@ -27,6 +27,13 @@ typedef struct kv_header {
 struct rm_kv {
     int fd;
     int dirfd;
+    /*
+     * Set when the backing file could only be opened read-only (a
+     * read-only rootfs, or a file the caller may not write).  The golden
+     * param_init() keeps a handle with fd == -1 in this case and lets
+     * every write fail instead of aborting the boot.
+     */
+    int readonly;
     char path[RM_KV_PATH_MAX];
     char name[RM_KV_PATH_MAX];
     char backup_name[RM_KV_BACKUP_MAX];
@@ -191,6 +198,10 @@ static rm_err_t kv_repair_locked(rm_kv_t *kv)
     int changed = 0;
     rm_err_t rc;
 
+    /* A read-only handle (or fd == -1) must never write/truncate. */
+    if (kv->readonly) {
+        return RM_OK;
+    }
     rc = kv_file_size(kv->fd, &file_size);
     if (rc != RM_OK) {
         return rc;
@@ -258,27 +269,49 @@ rm_kv_t *rm_kv_open(const char *path)
     kv->fd = kv_openat_path(kv->dirfd, kv->name,
                             O_RDWR | O_CREAT, RM_CFG_PARAM_FILE_MODE);
     if (kv->fd < 0) {
+        int open_errno = errno;
+
         if (renameat(kv->dirfd, kv->backup_name, kv->dirfd,
                      kv->name) == 0) {
             kv->fd = kv_openat_path(kv->dirfd, kv->name,
                                     O_RDWR | O_CREAT,
                                     RM_CFG_PARAM_FILE_MODE);
+            open_errno = errno;
+        }
+        /*
+         * Golden param_init() tolerates an unwritable store by keeping
+         * the handle with fd == -1: every later param_read() and
+         * param_write() fails, so the application boots with the
+         * compiled-in defaults.  Reproduce that exactly instead of
+         * reading through an O_RDONLY descriptor, because a read-only
+         * store must not change the visible configuration (the AR9342
+         * read-only JFFS2 boot is the reference capture).  ENOENT here
+         * means the file does not exist yet on a read-only mount, which
+         * is equally survivable.
+         */
+        if (open_errno == EROFS || open_errno == EACCES ||
+            open_errno == EPERM) {
+            kv->readonly = 1;
         }
     }
-    if (kv->fd < 0) {
+    if (kv->fd < 0 && !kv->readonly) {
         close(kv->dirfd);
         free(kv);
         return NULL;
     }
     if (rm_mutex_init(&kv->mutex) != RM_OK) {
-        close(kv->fd);
+        if (kv->fd >= 0) {
+            close(kv->fd);
+        }
         close(kv->dirfd);
         free(kv);
         return NULL;
     }
     if (kv_repair_locked(kv) != RM_OK) {
         (void)rm_mutex_destroy(&kv->mutex);
-        close(kv->fd);
+        if (kv->fd >= 0) {
+            close(kv->fd);
+        }
         close(kv->dirfd);
         free(kv);
         return NULL;
@@ -292,8 +325,12 @@ void rm_kv_close(rm_kv_t *kv)
         return;
     }
     (void)rm_mutex_lock(&kv->mutex);
-    (void)fsync(kv->fd);
-    close(kv->fd);
+    if (kv->fd >= 0 && !kv->readonly) {
+        (void)fsync(kv->fd);
+    }
+    if (kv->fd >= 0) {
+        close(kv->fd);
+    }
     kv->fd = -1;
     if (kv->dirfd >= 0) {
         close(kv->dirfd);
@@ -517,6 +554,10 @@ ssize_t rm_kv_get(rm_kv_t *kv, uint32_t id, void *buf, size_t cap)
         return RM_ERR_PARAM;
     }
     (void)rm_mutex_lock(&kv->mutex);
+    if (kv->fd < 0) {
+        (void)rm_mutex_unlock(&kv->mutex);
+        return RM_ERR_NOENT;
+    }
     found = kv_find_locked(kv, id, &found_off, &hdr, &file_size);
     if (found <= 0) {
         (void)rm_mutex_unlock(&kv->mutex);
@@ -549,6 +590,10 @@ rm_err_t rm_kv_put(rm_kv_t *kv, uint32_t id, const void *data, size_t len)
         return RM_ERR_PARAM;
     }
     (void)rm_mutex_lock(&kv->mutex);
+    if (kv->readonly) {
+        (void)rm_mutex_unlock(&kv->mutex);
+        return RM_ERR_IO;
+    }
     found = kv_find_locked(kv, id, &found_off, &hdr, &file_size);
     if (found < 0) {
         (void)rm_mutex_unlock(&kv->mutex);
@@ -625,6 +670,10 @@ rm_err_t rm_kv_clear(rm_kv_t *kv)
         return RM_ERR_PARAM;
     }
     (void)rm_mutex_lock(&kv->mutex);
+    if (kv->readonly || kv->fd < 0) {
+        (void)rm_mutex_unlock(&kv->mutex);
+        return RM_ERR_IO;
+    }
     if (ftruncate(kv->fd, 0) != 0 || lseek(kv->fd, 0, SEEK_SET) < 0) {
         (void)rm_mutex_unlock(&kv->mutex);
         return RM_ERR_IO;
@@ -655,6 +704,10 @@ rm_err_t rm_kv_count(rm_kv_t *kv, size_t *count)
         return RM_ERR_PARAM;
     }
     (void)rm_mutex_lock(&kv->mutex);
+    if (kv->fd < 0) {
+        (void)rm_mutex_unlock(&kv->mutex);
+        return RM_ERR_NOENT;
+    }
     rc = kv_file_size(kv->fd, &file_size);
     if (rc != RM_OK) {
         (void)rm_mutex_unlock(&kv->mutex);
@@ -695,6 +748,10 @@ rm_err_t rm_kv_iter_next(rm_kv_iter_t *iter, uint32_t *id, void *buf,
     }
     kv = iter->kv;
     (void)rm_mutex_lock(&kv->mutex);
+    if (kv->fd < 0) {
+        (void)rm_mutex_unlock(&kv->mutex);
+        return RM_ERR_NOENT;
+    }
     rc = kv_file_size(kv->fd, &file_size);
     if (rc != RM_OK) {
         (void)rm_mutex_unlock(&kv->mutex);
