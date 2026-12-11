@@ -535,6 +535,9 @@ rm_err_t rm_proto_tx_enqueue(rm_proto_engine_t *engine, uint8_t port,
     }
 
     (void)rm_mutex_lock(&engine->mutex);
+    if (cfg == NULL) { /* Forwarded wire retains its sender sequence. */
+        node->seq = engine->seq[port]++;
+    }
     send_list_append(engine, port, node);
     (void)rm_cond_signal(&engine->tx_cond);
     (void)rm_mutex_unlock(&engine->mutex);

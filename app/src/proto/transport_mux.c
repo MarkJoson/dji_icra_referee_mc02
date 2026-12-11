@@ -6,7 +6,7 @@
  *
  *   - robot identity / module identity matching
  *   - dynamic route learning (source module -> source port, 2 s TTL)
- *   - forwarding to the route resolved for the source module
+ *   - forwarding to the route resolved for the destination module
  *   - ACK request replies and ACK response processing
  *   - protocol layer decryption before command dispatch
  *
@@ -163,19 +163,16 @@ static void rx_forward_frame(rm_proto_engine_t *engine, uint8_t source_port,
     rm_proto_route_t route;
     uint8_t *copy;
     uint8_t pkt_type = source_port;
-    uint32_t route_key;
     rm_err_t rc;
 
-    route_key = ((uint32_t)frame->sender_module_type << 24) |
-                ((uint32_t)frame->sender_module_attr << 16) |
-                (uint32_t)frame->seq;
     memset(&ctx, 0, sizeof(ctx));
     ctx.cmd_id = frame->cmd_id;
-    ctx.route_key = route_key;
-    ctx.route_key_hi =
-        (uint32_t)(((uint16_t)frame->receiver_module_type << 8) |
-                   frame->receiver_module_attr)
-        << 16;
+    ctx.route_key = ((uint32_t)frame->receiver_robot_type << 24) |
+                    ((uint32_t)((frame->receiver_module_type << 5) |
+                                frame->receiver_module_attr) << 16);
+    ctx.route_key_hi = ((uint32_t)frame->sender_module_type << 24) |
+                       ((uint32_t)frame->sender_module_attr << 16) |
+                       (uint32_t)frame->seq;
     ctx.allow_dynamic = 1u;
     rc = rm_proto_router_lookup_ctx(engine->router, &ctx, &route);
     if (rc != RM_OK || route.port == source_port) {
@@ -193,7 +190,7 @@ static void rx_forward_frame(rm_proto_engine_t *engine, uint8_t source_port,
     }
     memcpy(copy, frame->wire, frame->wire_len);
     rc = rm_proto_tx_enqueue(engine, route.port, copy, frame->wire_len,
-                             route_key, frame->seq, pkt_type, 1u, 0u,
+                             ctx.route_key, frame->seq, pkt_type, 1u, 0u,
                              route.info, NULL);
     if (rc != RM_OK) {
         free(copy);
@@ -397,9 +394,12 @@ rm_err_t rm_proto_transport_open(rm_proto_engine_t *engine)
         return RM_ERR_PARAM;
     }
     hal = engine->hal;
-    (void)hal->ops->serial_open(hal, RM_SERIAL_UART1, RM_CFG_SERIAL_BAUD,
+    rc = hal->ops->serial_open(hal, RM_SERIAL_UART1, RM_CFG_SERIAL_BAUD,
                                 RM_CFG_SERIAL_DATA_BITS, RM_CFG_SERIAL_PARITY,
                                 RM_CFG_SERIAL_STOP_BITS, &engine->uart);
+    if (rc != RM_OK || engine->uart == NULL) {
+        return rc == RM_OK ? RM_ERR_IO : rc;
+    }
     (void)rm_mutex_lock(&engine->usb_io_mutex);
     (void)hal->ops->serial_open(hal, RM_SERIAL_USB, RM_CFG_SERIAL_BAUD,
                                 RM_CFG_SERIAL_DATA_BITS, RM_CFG_SERIAL_PARITY,
@@ -408,14 +408,7 @@ rm_err_t rm_proto_transport_open(rm_proto_engine_t *engine)
     (void)hal->ops->udp_open(hal, RM_UDP_ROLE_SERVER, &engine->server_udp);
     (void)hal->ops->udp_open(hal, RM_UDP_ROLE_RMTOOL, &engine->rmtool_udp);
     (void)hal->ops->ipc_open(hal, &engine->ipc);
-    (void)rm_mutex_lock(&engine->usb_io_mutex);
-    rc = (engine->uart == NULL && engine->usb == NULL &&
-          engine->server_udp == NULL && engine->rmtool_udp == NULL &&
-          engine->ipc == NULL)
-             ? RM_ERR_IO
-             : RM_OK;
-    (void)rm_mutex_unlock(&engine->usb_io_mutex);
-    return rc;
+    return RM_OK;
 }
 
 void rm_proto_transport_close(rm_proto_engine_t *engine)
