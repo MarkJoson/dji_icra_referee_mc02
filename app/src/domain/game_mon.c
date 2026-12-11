@@ -9,6 +9,12 @@
 
 #include "rm/core/endian.h"
 #include "rm/osal/osal.h"
+#include "rm/api/api_mode.h"
+#include "rm/core/log.h"
+
+/* Game-control parameter sentinel: 0xffff = parameter omitted. */
+#define GM_PARAM_NONE 0xffffu
+
 
 #define GM_OFF_PAYLOAD 0x0fu
 #define GM_TIMER_COUNT 7u
@@ -114,6 +120,9 @@ static void gm_send_cfg(rm_game_mon_t *mon, uint8_t receiver_robot_type,
     if (mon->engine == NULL) {
         return;
     }
+    if (rm_api_mode_enabled() && receiver_module_type == 0x80u) {
+        return;
+    }
     rm_proto_sendcfg_init(&cfg);
     cfg.receiver_robot_type = receiver_robot_type;
     cfg.receiver_module_type = receiver_module_type;
@@ -164,6 +173,10 @@ static void gm_expire_timers(rm_game_mon_t *mon)
             continue;
         }
         mon->timers[i].active = 0;
+        if (rm_api_mode_enabled() && i >= GM_TMR_CHASSIS_POWER &&
+            i <= GM_TMR_SHOOTER_POWER) {
+            continue;
+        }
         switch ((enum gm_timer_id)i) {
         case GM_TMR_FIND_ROBOT:
             rm_game_state_clear_light_effect_bits(mon->state,
@@ -228,7 +241,7 @@ static void gm_handle_game_state(rm_game_mon_t *mon, const uint8_t *frame,
     }
     if (progress == 6u && prev_progress != 6u) {
         gm_send_cfg(mon, 2u, 7u, 0x1fu, RM_PROTO_VERSION_V1, 2u, 500u, 1u,
-                    0u, 0x100au, NULL, 0u);
+                    0u, RM_CMD_GAME_FINISHED, NULL, 0u);
     }
     rm_game_state_set_progress(mon->state, progress);
     rm_game_state_set_remain_time(mon->state, rm_get_le16(d + 0x01));
@@ -271,7 +284,7 @@ static void gm_handle_game_state(rm_game_mon_t *mon, const uint8_t *frame,
             rm_put_le_f32(report + 8u,
                           rm_shooter_get_speed_threshold(mon->power, i));
             gm_send_cfg(mon, 3u, module_type, module_attr,
-                        RM_PROTO_VERSION_V0, 1u, 0u, 0u, 0u, 0x1202u,
+                        RM_PROTO_VERSION_V0, 1u, 0u, 0u, 0u, RM_CMD_ROBOT_CFG,
                         report, sizeof(report));
             mon->last_heat[i] = heat;
             mon->last_threshold[i] = threshold;
@@ -370,7 +383,7 @@ static void gm_handle_control(rm_game_mon_t *mon, const uint8_t *frame,
 
         if (param != 0u) {
             rm_power_mgr_config(mon->power, channel, 1u);
-            if (param != 0xffffu) {
+            if (param != GM_PARAM_NONE) {
                 gm_timer_set(mon,
                              (enum gm_timer_id)(GM_TMR_CHASSIS_POWER + channel),
                              param);
@@ -389,7 +402,7 @@ static void gm_handle_control(rm_game_mon_t *mon, const uint8_t *frame,
     case 6:
         rm_game_enter_kick_out_mode(&mon->ctx);
         rm_game_state_set_light_effect_bits(mon->state, RM_LIGHT_BIT_KICK_OUT);
-        if (param != 0xffffu) {
+        if (param != GM_PARAM_NONE) {
             gm_timer_set(mon, GM_TMR_KICK_OUT, (uint32_t)param * 1000u);
         }
         break;
@@ -492,9 +505,7 @@ static void gm_handle_armor_hit(rm_game_mon_t *mon, const uint8_t *frame,
 {
     const uint8_t *d = gm_payload(frame);
     uint8_t armor_type;
-    uint32_t word0;
     uint32_t damage;
-    uint32_t middle;
     uint8_t report[16];
     uint64_t now_us = meta != NULL ? meta->pub_ts_us : 0u;
 
@@ -516,16 +527,14 @@ static void gm_handle_armor_hit(rm_game_mon_t *mon, const uint8_t *frame,
         }
     }
     armor_type = (uint8_t)(d[8] & 0x03u);
-    /* Golden armor_hit_forward_handle(): word0 packs slot, armor type and
-     * the 16-bit hit value, word4 is the original little-endian float. */
+    /* Hit report word (wire BE32): [armor type][damage BE16][slot 5b];
+     * the golden inserts the 16-bit hit value little-endian and swaps the
+     * middle two bytes - the wire bytes below are identical. */
     damage = (uint32_t)rm_get_le_f32(d + 4u);
-    word0 = ((uint32_t)armor_type << 24) |
-            (uint32_t)(frame[9] & 0x1fu);
-    word0 = (word0 & 0xff0000ffu) | ((damage & 0xffffu) << 8);
-    middle = ((word0 >> 8) & 0xffffu);
-    middle = ((middle >> 8) | ((middle & 0xffu) << 8)) & 0xffffu;
-    word0 = (word0 & 0xff0000ffu) | (middle << 8);
-    rm_put_be32(report, word0);
+    report[0] = armor_type;
+    report[1] = (uint8_t)(damage >> 8);
+    report[2] = (uint8_t)damage;
+    report[3] = (uint8_t)(frame[9] & 0x1fu);
     memcpy(report + 4u, d, 4u);
     /*
      * Golden bswaps each 32-bit half before storing into the big-endian
@@ -533,7 +542,7 @@ static void gm_handle_armor_hit(rm_game_mon_t *mon, const uint8_t *frame,
      * 0x0102030405060708 -> 08 07 06 05 04 03 02 01.
      */
     rm_put_le64(report + 8u, now_us);
-    gm_send_server(mon, 2u, 500u, 1u, 0u, 0x0025u, report,
+    gm_send_server(mon, 2u, 500u, 1u, 0u, RM_CMD_ARMOR_HIT_FWD, report,
                    sizeof(report));
     if (armor_type == 2u) {
         rm_game_state_set_light_effect_bits(mon->state,
@@ -561,7 +570,7 @@ static void gm_handle_rfid(rm_game_mon_t *mon, const uint8_t *frame,
     /* RFID observation time: LE64 publication timestamp, per golden
      * rfid_push_forward_handle(). */
     rm_put_le64(report + 8u, now_us);
-    gm_send_server(mon, 1u, 0u, 0u, 0u, 0x0027u, report, sizeof(report));
+    gm_send_server(mon, 1u, 0u, 0u, 0u, RM_CMD_RFID_OBS, report, sizeof(report));
 }
 
 static void gm_handle_speed_mon(rm_game_mon_t *mon, const uint8_t *frame,
@@ -593,7 +602,7 @@ static void gm_handle_speed_mon(rm_game_mon_t *mon, const uint8_t *frame,
     memcpy(report + 2u, d + 1u, 20u);
     /* LE64 publication timestamp (golden bswap of each 32-bit half). */
     rm_put_le64(report + 22u, now_us);
-    gm_send_server(mon, 2u, 500u, 1u, 0u, 0x0026u, report,
+    gm_send_server(mon, 2u, 500u, 1u, 0u, RM_CMD_SPEEDMON_FWD, report,
                    sizeof(report));
 }
 
@@ -629,25 +638,33 @@ static void gm_event_cb(rm_event_inbox_t *inbox, uint32_t topic,
     if (frame == NULL) {
         return;
     }
+    if (rm_api_mode_enabled() &&
+        (topic == RM_CMD_GAME_STATE_SYNC || topic == RM_CMD_CFG_TAB ||
+         topic == RM_CMD_ROBOT_LOGIN || topic == RM_CMD_LURK_MODE_SET ||
+         topic == RM_CMD_NTP_SERVER_IP || topic == RM_CMD_GAME_CONTROL ||
+         (topic == RM_CMD_WILDCARD && len > 8u && frame[8] == 0x80u))) {
+        rm_log_debug("API: ignored central topic %04x", (unsigned)topic);
+        return;
+    }
     switch (topic) {
-    case RM_CMD_0024:
+    case RM_CMD_GAME_STATE_SYNC:
         gm_handle_game_state(mon, frame, len);
         break;
-    case RM_CMD_0023:
+    case RM_CMD_CFG_TAB:
         gm_handle_cfg_update(mon, frame, len);
         break;
-    case RM_CMD_0021:
+    case RM_CMD_ROBOT_LOGIN:
         gm_handle_login(mon, frame, len);
         break;
-    case RM_CMD_0038:
+    case RM_CMD_LURK_MODE_SET:
         if (len >= 0x13u) {
             rm_game_state_set_lurk_state(mon->state, gm_payload(frame)[0]);
         }
         break;
-    case RM_CMD_0037:
+    case RM_CMD_NTP_SERVER_IP:
         gm_handle_ntp_set(mon, frame, len);
         break;
-    case RM_CMD_0085:
+    case RM_CMD_APP_UPDATE_MODE:
         /*
          * app_update_mode_enter_handle(): freeze the HMI refresh, paint the
          * updating tip, then reply with the empty v0 0x008F packet.
@@ -656,32 +673,32 @@ static void gm_event_cb(rm_event_inbox_t *inbox, uint32_t topic,
             mon->ctx.app_update_mode(mon->ctx.user);
         }
         gm_send_cfg(mon, 1u, 0u, 0u, RM_PROTO_VERSION_V0, 1u, 0u, 0u, 0u,
-                    0x008fu, NULL, 0u);
+                    RM_CMD_APP_UPDATE_REPLY, NULL, 0u);
         break;
-    case RM_CMD_0002:
+    case RM_CMD_GAME_CONTROL:
         gm_handle_control(mon, frame, len);
         break;
-    case RM_CMD_1000:
+    case RM_CMD_ARMOR_HIT:
         gm_handle_armor_hit(mon, frame, len, meta);
         break;
-    case RM_CMD_1600:
+    case RM_CMD_GAME_STATUS:
         gm_handle_rfid(mon, frame, len, meta);
         break;
-    case RM_CMD_1200:
+    case RM_CMD_SHOOTER_DETECT:
         gm_handle_speed_mon(mon, frame, len, meta);
         break;
-    case RM_CMD_1204:
+    case RM_CMD_ROBOT_POSE:
         gm_handle_angle(mon, frame, len);
         break;
-    case RM_CMD_1418:
+    case RM_CMD_UI_LANG_BLOCK:
         mon->ui_lang_loaded = 1;
         break;
-    case RM_CMD_1700:
+    case RM_CMD_GAME_START:
         if (len >= 0x25u) {
             memcpy(mon->uwb_payload, gm_payload(frame), 20u);
         }
         break;
-    case RM_CMD_FFFF:
+    case RM_CMD_WILDCARD:
         if (len >= 0x11u && frame[8] == 0x80u) {
             mon->last_heartbeat_ms = mon->now_ms;
         }
@@ -710,9 +727,19 @@ static int gm_ext_speed_mon_en(rm_game_mon_t *mon)
 }
 
 /* Sign-extend the low 16 bits (MIPS sll/sra pair in the golden code). */
+/* Sign-extension masks: bit 15 is the int16 sign bit, bits 16..31 are the
+ * replicated sign bits. */
+#define GM_SIGN16_BIT 0x8000u
+#define GM_SIGN16_EXT 0xffff0000u
+#define GM_U16_MASK 0xffffu
+/* Bit 31 is the int32 sign bit. */
+#define GM_SIGN32_BIT 0x80000000u
+#define GM_SIGN32_EXT 0xffff0000u
+
 static uint32_t gm_sext16(uint32_t value)
 {
-    return (value & 0x8000u) != 0u ? (value | 0xffff0000u) : (value & 0xffffu);
+    return (value & GM_SIGN16_BIT) != 0u ? (value | GM_SIGN16_EXT)
+                                         : (value & GM_U16_MASK);
 }
 
 /* MIPS sra rd, rs, 16 over a 32-bit value. */
@@ -720,8 +747,8 @@ static uint32_t gm_sra16(uint32_t value)
 {
     uint32_t out = value >> 16;
 
-    if ((value & 0x80000000u) != 0u) {
-        out |= 0xffff0000u;
+    if ((value & GM_SIGN32_BIT) != 0u) {
+        out |= GM_SIGN32_EXT;
     }
     return out;
 }
@@ -885,7 +912,7 @@ static void gm_build_telemetry(rm_game_mon_t *mon)
         uint8_t uwb_frame[0x25];
         size_t uwb_len = 0u;
 
-        if (rm_event_inbox_get_last(mon->inbox, RM_CMD_1700, uwb_frame,
+        if (rm_event_inbox_get_last(mon->inbox, RM_CMD_GAME_START, uwb_frame,
                                     sizeof(uwb_frame), &uwb_len,
                                     NULL) == RM_OK &&
             uwb_len > GM_OFF_PAYLOAD) {
@@ -931,7 +958,7 @@ static void gm_send_app_info(rm_game_mon_t *mon)
 /* Periodic loop                                                       */
 /* ------------------------------------------------------------------ */
 
-size_t rm_game_mon_step(rm_game_mon_t *mon, uint64_t now_ms)
+static size_t gm_step(rm_game_mon_t *mon, uint64_t now_ms)
 {
     size_t drained;
     int server_online;
@@ -945,7 +972,7 @@ size_t rm_game_mon_step(rm_game_mon_t *mon, uint64_t now_ms)
      * then only the 4-byte suffix is kept.  The first step is the v2
      * equivalent of that loop entry.
      */
-    if (!mon->mac_cached) {
+    if (!rm_api_mode_enabled() && !mon->mac_cached) {
         uint8_t mac[6];
 
         memset(mac, 0, sizeof(mac));
@@ -958,6 +985,9 @@ size_t rm_game_mon_step(rm_game_mon_t *mon, uint64_t now_ms)
     mon->now_ms = now_ms;
     drained = rm_event_inbox_drain(mon->inbox, 128u, 0u);
     gm_expire_timers(mon);
+    if (rm_api_mode_enabled()) {
+        return drained;
+    }
     server_online =
         rm_game_state_module_is_online(mon->state, RM_MODULE_SERVER_ID);
     work_mode = (int)rm_game_state_get_work_mode(mon->state);
@@ -1016,6 +1046,30 @@ size_t rm_game_mon_step(rm_game_mon_t *mon, uint64_t now_ms)
                     0u, 0x1417u, &zero, 1u);
     }
     return drained;
+}
+
+size_t rm_game_mon_step(rm_game_mon_t *mon, uint64_t now_ms)
+{
+    size_t drained = 0u;
+
+    if (mon != NULL) {
+        (void)rm_mutex_lock(&mon->lock);
+        drained = gm_step(mon, now_ms);
+        (void)rm_mutex_unlock(&mon->lock);
+    }
+    return drained;
+}
+
+void rm_game_mon_enable_api(rm_game_mon_t *mon)
+{
+    (void)rm_mutex_lock(&mon->lock);
+    rm_api_mode_set_enabled(1);
+    rm_game_state_set_server_light_effect(mon->state, 0u);
+    rm_game_state_module_forget(mon->state, RM_MODULE_SERVER_ID);
+    mon->timers[GM_TMR_CHASSIS_POWER].active = 0;
+    mon->timers[GM_TMR_GIMBAL_POWER].active = 0;
+    mon->timers[GM_TMR_SHOOTER_POWER].active = 0;
+    (void)rm_mutex_unlock(&mon->lock);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1079,13 +1133,13 @@ rm_game_mon_t *rm_game_mon_create(const rm_game_mon_cfg_t *cfg)
             size_t depth;
             int latest;
         } k_topics[] = {
-            {RM_CMD_0024, 0x55u, 0x10u, 0}, {RM_CMD_0023, 0x15au, 2u, 0},
-            {RM_CMD_0021, 0x15u, 2u, 0}, {RM_CMD_0038, 0x13u, 8u, 0},
-            {RM_CMD_0037, 0x15u, 2u, 0}, {RM_CMD_0085, 0x11u, 2u, 0},
-            {RM_CMD_0002, 0x15u, 0x10u, 0}, {RM_CMD_1000, 0x1au, 0x10u, 0},
-            {RM_CMD_1600, 0x19u, 8u, 0}, {RM_CMD_1200, 0x26u, 0x10u, 0},
-            {RM_CMD_1204, 0x1du, 0x10u, 0}, {RM_CMD_1418, 0xa1u, 2u, 0},
-            {RM_CMD_1700, 0x25u, 0u, 1}, {RM_CMD_FFFF, 0x12u, 1u, 0},
+            {RM_CMD_GAME_STATE_SYNC, 0x55u, 0x10u, 0}, {RM_CMD_CFG_TAB, 0x15au, 2u, 0},
+            {RM_CMD_ROBOT_LOGIN, 0x15u, 2u, 0}, {RM_CMD_LURK_MODE_SET, 0x13u, 8u, 0},
+            {RM_CMD_NTP_SERVER_IP, 0x15u, 2u, 0}, {RM_CMD_APP_UPDATE_MODE, 0x11u, 2u, 0},
+            {RM_CMD_GAME_CONTROL, 0x15u, 0x10u, 0}, {RM_CMD_ARMOR_HIT, 0x1au, 0x10u, 0},
+            {RM_CMD_GAME_STATUS, 0x19u, 8u, 0}, {RM_CMD_SHOOTER_DETECT, 0x26u, 0x10u, 0},
+            {RM_CMD_ROBOT_POSE, 0x1du, 0x10u, 0}, {RM_CMD_UI_LANG_BLOCK, 0xa1u, 2u, 0},
+            {RM_CMD_GAME_START, 0x25u, 0u, 1}, {RM_CMD_WILDCARD, 0x12u, 1u, 0},
         };
         size_t i;
 

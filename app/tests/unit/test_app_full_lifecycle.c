@@ -333,12 +333,12 @@ static void test_full_lifecycle(void)
     /* 0x0080 version information from the UART. */
     memset(payload, 0, sizeof(payload));
     payload[0] = 0x01u;
-    inject_wire(&fx, RM_CMD_0080, RM_PROTO_VERSION_V1, 0xffu, 0x81u, 0u,
+    inject_wire(&fx, RM_CMD_QUERY_INFO, RM_PROTO_VERSION_V1, 0xffu, 0x81u, 0u,
                 payload, 0x14u, 0u);
 
     /* 0x140F ATSHA watchdog request. */
     memset(payload, 0, sizeof(payload));
-    inject_wire(&fx, RM_CMD_140F, RM_PROTO_VERSION_V1, 0xffu, 0x81u, 0u,
+    inject_wire(&fx, RM_CMD_ATSHA_CHECK, RM_PROTO_VERSION_V1, 0xffu, 0x81u, 0u,
                 payload, 3u, 0u);
 
     /*
@@ -350,7 +350,7 @@ static void test_full_lifecycle(void)
         uint8_t state_payload[0x46];
 
         build_game_state(state_payload);
-        inject_wire(&fx, RM_CMD_0024, RM_PROTO_VERSION_V1, 0xffu, 0x80u,
+        inject_wire(&fx, RM_CMD_GAME_STATE_SYNC, RM_PROTO_VERSION_V1, 0xffu, 0x80u,
                     0u, state_payload, sizeof(state_payload), 0u);
     }
 
@@ -383,7 +383,7 @@ static void test_full_lifecycle(void)
     memset(cfg_payload, 0, sizeof(cfg_payload));
     rm_put_le32(cfg_payload, RM_ROBOT_CFG_UPDATE_MAGIC);
     encode_update_body(raw, cfg_payload + 4u);
-    inject_wire(&fx, RM_CMD_0023, RM_PROTO_VERSION_V1, 1u, 0x80u, 0u,
+    inject_wire(&fx, RM_CMD_CFG_TAB, RM_PROTO_VERSION_V1, 1u, 0x80u, 0u,
                 cfg_payload, sizeof(cfg_payload), 0u);
     deadline = rm_now_ms() + 5000u;
     while (!rm_robot_cfg_get_valid(rm_app_robot_cfg(fx.app)) &&
@@ -397,7 +397,7 @@ static void test_full_lifecycle(void)
     rm_game_state_set_cur_hp(rm_app_game_state(fx.app), 300);
     memset(payload, 0, sizeof(payload));
     payload[8] = 1u;
-    inject_wire(&fx, RM_CMD_1000, RM_PROTO_VERSION_V1, 0xffu, 0x81u, 0x01u,
+    inject_wire(&fx, RM_CMD_ARMOR_HIT, RM_PROTO_VERSION_V1, 0xffu, 0x81u, 0x01u,
                 payload, 11u, 0u);
 
     /* Telemetry (0x71) is emitted to the server socket. */
@@ -445,7 +445,7 @@ static void test_full_lifecycle(void)
 
     /* The ATSHA service answered on the USB transport (or at least the
      * application processed the frame and stayed alive). */
-    (void)stream_has_cmd(&fx, 0, 1, RM_CMD_140F, 1000u, &frame);
+    (void)stream_has_cmd(&fx, 0, 1, RM_CMD_ATSHA_CHECK, 1000u, &frame);
     TEST_ASSERT_EQ_U64(rm_app_is_started(fx.app), 1u);
 
     (void)rm_event_bus_unsubscribe(ir_sub);

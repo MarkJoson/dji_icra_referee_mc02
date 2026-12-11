@@ -218,7 +218,7 @@ int rm_camera_send_vtm_channel(rm_camera_vtm_t *cam)
     version = cam->version;
     (void)rm_mutex_unlock(&cam->lock);
     if (version == 0) {
-        cam_send(cam, RM_PROTO_VERSION_V0, 1, 1u, 0u, 0u, 0u, 0x1300u,
+        cam_send(cam, RM_PROTO_VERSION_V0, 1, 1u, 0u, 0u, 0u, RM_CMD_VTM_SET_CHANNEL_V0,
                  &channel, sizeof(channel));
         (void)rm_mutex_lock(&cam->lock);
         cam->last_send_ms = rm_now_ms();
@@ -226,7 +226,7 @@ int rm_camera_send_vtm_channel(rm_camera_vtm_t *cam)
         return 0;
     }
     if (version == 1) {
-        cam_send(cam, RM_PROTO_VERSION_V1, 0, 2u, 500u, 1u, 2u, 0x1304u,
+        cam_send(cam, RM_PROTO_VERSION_V1, 0, 2u, 500u, 1u, 2u, RM_CMD_VTM_SET_CHANNEL_V1,
                  &channel, sizeof(channel));
         (void)rm_mutex_lock(&cam->lock);
         cam->last_send_ms = rm_now_ms();
@@ -348,7 +348,7 @@ int rm_camera_loop_handle(rm_camera_vtm_t *cam, uint64_t now_ms)
         cam->cur_channel = 0u;
         cam->setted_channel = 0u;
         (void)rm_mutex_unlock(&cam->lock);
-        cam_send(cam, RM_PROTO_VERSION_V1, 0, 2u, 500u, 1u, 0u, 0x1303u,
+        cam_send(cam, RM_PROTO_VERSION_V1, 0, 2u, 500u, 1u, 0u, RM_CMD_VTM_DETECT,
                  NULL, 0u);
         (void)rm_mutex_lock(&cam->lock);
         cam->init_tick_ms = now_ms;
@@ -391,13 +391,13 @@ int rm_camera_loop_handle(rm_camera_vtm_t *cam, uint64_t now_ms)
         channel = cam->setted_channel;
         if (cam->version == 0) {
             (void)rm_mutex_unlock(&cam->lock);
-            cam_send(cam, RM_PROTO_VERSION_V0, 1, 1u, 0u, 0u, 0u, 0x1301u,
+            cam_send(cam, RM_PROTO_VERSION_V0, 1, 1u, 0u, 0u, 0u, RM_CMD_VTM_GET_CHANNEL_2018,
                      NULL, 0u);
             (void)rm_mutex_lock(&cam->lock);
             status = 0;
         } else if (cam->version == 1) {
             (void)rm_mutex_unlock(&cam->lock);
-            cam_send(cam, RM_PROTO_VERSION_V1, 0, 2u, 500u, 1u, 0u, 0x1305u,
+            cam_send(cam, RM_PROTO_VERSION_V1, 0, 2u, 500u, 1u, 0u, RM_CMD_VTM_GET_CHANNEL_2019,
                      &channel, sizeof(channel));
             (void)rm_mutex_lock(&cam->lock);
             status = 1;

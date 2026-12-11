@@ -41,3 +41,17 @@ foreach(rm_test ${RM_TEST_NAMES})
     rm_enable_warnings(${rm_test})
     add_test(NAME ${rm_test} COMMAND ${rm_test})
 endforeach()
+
+if(RM_ENABLE_HTTP_API AND RM_USE_MOCK_HAL)
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_executable(api_fixture api_fixture.c)
+        target_link_libraries(api_fixture PRIVATE rm_v2)
+        rm_enable_warnings(api_fixture)
+        add_test(NAME test_api_contract
+                 COMMAND ${Python3_EXECUTABLE}
+                         ${CMAKE_CURRENT_SOURCE_DIR}/test_api_contract.py
+                         $<TARGET_FILE:api_fixture>)
+        set_tests_properties(test_api_contract PROPERTIES TIMEOUT 25)
+    endif()
+endif()

@@ -163,6 +163,7 @@ typedef struct rm_module_mon_cfg {
     rm_mon_fd_cb server_sock_fd;
     rm_mon_fd_cb usb_fd;
     void (*developer_option_cmd)(void *user, int enable);
+    void (*module_offline)(void *user, uint8_t module);
     void *user;
 
     uint32_t tick_ms; /* 0 => 100 */

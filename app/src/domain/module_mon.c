@@ -1,6 +1,7 @@
 /*
  * RM MC02 v2 - module monitor service and module error-code registry.
  */
+#include "rm/api/api_mode.h"
 #include "rm/domain/module_mon.h"
 
 #include <stdio.h>
@@ -9,8 +10,17 @@
 
 #include "rm/config.h"
 #include "rm/core/endian.h"
+#include "rm/domain/module_bits.h"
 #include "rm/osal/osal.h"
 #include "rm/osal/proc_exec.h"
+
+/*
+ * Sent-only wire commands used here (see the sent-only section of
+ * cmd_ids.h): 0x0004 robot type+id reply, 0x0005 robot colour reply,
+ * 0x0033 mark timestamp reply, 0x1202 robot config report, 0x1705/0x1706
+ * locator state/pose pushes, 0x1802 power-manager switch push,
+ * 0x2001/0x2002 robot info reports to the server.
+ */
 
 /*
  * P1-1: the inbox must hold the sum of every per-topic queue cap
@@ -527,17 +537,18 @@ void rm_module_mon_send_robot_info(rm_module_mon_t *mon, uint8_t recv_id,
                      ? rm_sysparam_get_robot_id(mon->cfg.sysparam)
                      : 0u;
     mon_send(mon, recv_id, recv_version, recv_attr, RM_PROTO_VERSION_V0, 1,
-             0x0004u, type_id, sizeof(type_id), 1u, 0u, 0u, 0u);
+             RM_CMD_ROBOT_TYPE_ID, type_id, sizeof(type_id), 1u, 0u, 0u,
+             0u);
     robot_color = mon_robot_color(mon);
     color_word = 0u;
     if (robot_color == 1) {
-        color_word = 0xff000000u;
+        color_word = RM_LIGHT_RGB_RED;
     } else if (robot_color == 2) {
-        color_word = 0x0000ff00u;
+        color_word = RM_LIGHT_RGB_GREEN;
     }
     rm_put_be32(color, color_word);
     mon_send(mon, recv_id, recv_version, recv_attr, RM_PROTO_VERSION_V0, 1,
-             0x0005u, color, sizeof(color), 1u, 0u, 0u, 0u);
+             RM_CMD_ROBOT_COLOR, color, sizeof(color), 1u, 0u, 0u, 0u);
 }
 
 void rm_module_mon_send_kick_out_state(rm_module_mon_t *mon,
@@ -568,8 +579,9 @@ void rm_module_mon_send_kick_out_state(rm_module_mon_t *mon,
     cmd_payload[0] = state_byte;
     cmd_payload[1] = kick_robot_id;
     cmd_payload[2] = 0x0eu;
-    mon_send(mon, 0x0eu, 0u, 0u, RM_PROTO_VERSION_V0, 1, 0x1705u,
-             cmd_payload, sizeof(cmd_payload), 1u, 0u, 0u, 0u);
+    mon_send(mon, 0x0eu, 0u, 0u, RM_PROTO_VERSION_V0, 1,
+             RM_CMD_LOCATOR_STATE, cmd_payload, sizeof(cmd_payload), 1u,
+             0u, 0u, 0u);
 
     memset(pose, 0, sizeof(pose));
     pose[0] = kick_cfg;
@@ -577,16 +589,17 @@ void rm_module_mon_send_kick_out_state(rm_module_mon_t *mon,
     rm_put_le_f32(pose + 7, 28.0f);
     rm_put_le_f32(pose + 11, 0.0f);
     rm_put_le_f32(pose + 15, 15.0f);
-    mon_send(mon, 0x0eu, 1u, 0u, RM_PROTO_VERSION_V0, 1, 0x1706u, pose,
-             sizeof(pose), 1u, 0u, 0u, 0u);
+    mon_send(mon, 0x0eu, 1u, 0u, RM_PROTO_VERSION_V0, 1,
+             RM_CMD_LOCATOR_POSE, pose, sizeof(pose), 1u, 0u, 0u, 0u);
 }
 
 static void mon_send_switch_current_update(rm_module_mon_t *mon)
 {
     uint8_t payload[3] = {0u, 0u, 0u};
 
-    mon_send(mon, 0x0fu, 0u, 0u, RM_PROTO_VERSION_V1, 0, 0x1802u, payload,
-             sizeof(payload), 2u, 500u, 1u, 0u);
+    mon_send(mon, 0x0fu, 0u, 0u, RM_PROTO_VERSION_V1, 0,
+             RM_CMD_POWER_SWITCH, payload, sizeof(payload), 2u, 500u, 1u,
+             0u);
 }
 
 void rm_module_mon_apply_work_mode(rm_module_mon_t *mon, int work_mode)
@@ -641,7 +654,7 @@ void rm_module_mon_forward_cmd_0x2f(rm_module_mon_t *mon,
     if (payload_len > len - 15u) {
         payload_len = len - 15u;
     }
-    mon_send(mon, 0x80u, 0u, 0u, RM_PROTO_VERSION_V1, 0, 0x002fu,
+    mon_send(mon, 0x80u, 0u, 0u, RM_PROTO_VERSION_V1, 0, RM_CMD_MODULE_LIFE,
              mon_payload(frame), payload_len, 1u, 0u, 0u, 0u);
 }
 
@@ -652,8 +665,8 @@ void rm_module_mon_poll_now(rm_module_mon_t *mon)
     if (mon == NULL) {
         return;
     }
-    mon_send(mon, 0xffu, 7u, 0x1fu, RM_PROTO_VERSION_V0, 1, 0x1500u, &zero,
-             sizeof(zero), 1u, 0u, 0u, 0u);
+    mon_send(mon, 0xffu, 7u, 0x1fu, RM_PROTO_VERSION_V0, 1, RM_CMD_ENV_HEARTBEAT,
+             &zero, sizeof(zero), 1u, 0u, 0u, 0u);
     mon->poll_count++;
 }
 
@@ -724,24 +737,24 @@ static void mon_module_online_handler(rm_module_mon_t *mon, uint8_t module_idx,
     rm_module_mon_send_robot_info(mon, frame[8], (uint8_t)(frame[9] >> 5),
                                   (uint8_t)(frame[9] & 0x1fu));
     if (mon->cfg.light != NULL) {
-        if (module_idx == 0u) {
+        if (module_idx == RM_MODULE_LIGHT_IDX) {
             rm_light_manager_online(mon->cfg.light, 0u);
             rm_light_manager_online(mon->cfg.light, 1u);
-        } else if (module_idx == 0x0eu) {
+        } else if (module_idx == RM_MODULE_RFID_IDX) {
             rm_light_manager_online(mon->cfg.light, 2u);
-        } else if ((module_idx - 1u) < 10u) {
+        } else if ((module_idx - RM_MODULE_ARMOR_FIRST) < 10u) {
             rm_light_manager_online(mon->cfg.light, 3u);
-        } else if ((module_idx - 0x0bu) < 3u) {
+        } else if ((module_idx - RM_MODULE_SPEEDMON_FIRST) < 3u) {
             rm_light_manager_online(mon->cfg.light, 4u);
         }
     }
-    if (module_idx == 0x0fu) {
+    if (module_idx == RM_MODULE_CAMERA_IDX) {
         if (mon->cfg.camera != NULL) {
             rm_camera_online_process(mon->cfg.camera);
         }
         return;
     }
-    if (module_idx == 0x11u) {
+    if (module_idx == RM_MODULE_POWERMGR_IDX) {
         mon_send_switch_current_update(mon);
         if (mon->cfg.power != NULL && mon->cfg.robot_cfg != NULL) {
             rm_robot_power_cfg_t power_cfg;
@@ -751,7 +764,7 @@ static void mon_module_online_handler(rm_module_mon_t *mon, uint8_t module_idx,
         }
         return;
     }
-    if (module_idx == 0x10u) {
+    if (module_idx == RM_MODULE_LOCATOR_IDX) {
         rm_module_mon_send_kick_out_state(mon, 1u);
     }
 }
@@ -797,12 +810,15 @@ static void rm_module_mon_module_state_cb(rm_module_mon_t *mon,
     }
     type_byte = frame[8];
     errno_code = frame[15];
+    /* The camera (when not versioned yet) and the server never fault. */
     if ((mon->cfg.camera != NULL &&
-         rm_camera_get_version(mon->cfg.camera) == 0 && type_byte == 6u) ||
-        type_byte == 0x80u) {
+         rm_camera_get_version(mon->cfg.camera) == 0 &&
+         type_byte == RM_WIRE_MOD_CAMERA) ||
+        type_byte == RM_WIRE_MOD_SERVER) {
         errno_code = 0u;
     }
-    if (type_byte == 0x0eu && errno_code == 0xb0u) {
+    /* Locator fault code 0xb0 is transient; it is not stored. */
+    if (type_byte == RM_WIRE_MOD_LOCATOR && errno_code == 0xb0u) {
         errno_code = 0u;
     }
     if (mon->cfg.errno_db != NULL) {
@@ -820,7 +836,8 @@ static void rm_module_mon_module_state_cb(rm_module_mon_t *mon,
             }
         }
     }
-    if (type_byte == 0x0eu && (frame[9] & 0xe0u) == 0x20u &&
+    /* Locator status frame with non-zero state bits: treat as online. */
+    if (type_byte == RM_WIRE_MOD_LOCATOR && (frame[9] & 0xe0u) == 0x20u &&
         mon->cfg.engine != NULL) {
         uint8_t ltype = 0u;
         uint8_t lid = 0u;
@@ -844,33 +861,36 @@ static void mon_module_offline_cb(void *user, uint8_t module_idx)
         rm_errno_db_fault_del(mon->cfg.errno_db, module_idx);
         rm_errno_db_set(mon->cfg.errno_db, module_idx, RM_ERRNO_OFFLINE);
     }
-    if (module_idx == 0x0fu) {
+    if (mon->cfg.module_offline != NULL && rm_api_mode_enabled()) {
+        mon->cfg.module_offline(mon->cfg.user, module_idx);
+    }
+    if (module_idx == RM_MODULE_CAMERA_IDX) {
         if (mon->cfg.camera != NULL) {
             rm_camera_offline_process(mon->cfg.camera);
         }
         return;
     }
-    if (module_idx == 0x11u) {
+    if (module_idx == RM_MODULE_POWERMGR_IDX) {
         if (mon->cfg.power != NULL) {
             rm_power_mgr_init(mon->cfg.power);
         }
         return;
     }
-    if (module_idx == 0x20u) {
-        if (mon->cfg.game_state != NULL) {
+    if (module_idx == RM_MODULE_SERVER_IDX) {
+        if (mon->cfg.game_state != NULL && !rm_api_mode_enabled()) {
             rm_game_state_set_work_mode(mon->cfg.game_state, 1);
         }
         return;
     }
     if (mon->cfg.light != NULL) {
-        if (module_idx == 0u) {
+        if (module_idx == RM_MODULE_LIGHT_IDX) {
             rm_light_manager_offline(mon->cfg.light, 0u);
             rm_light_manager_offline(mon->cfg.light, 1u);
-        } else if (module_idx == 0x0eu) {
+        } else if (module_idx == RM_MODULE_RFID_IDX) {
             rm_light_manager_offline(mon->cfg.light, 2u);
-        } else if ((module_idx - 1u) < 10u) {
+        } else if ((module_idx - RM_MODULE_ARMOR_FIRST) < 10u) {
             rm_light_manager_offline(mon->cfg.light, 3u);
-        } else if ((module_idx - 0x0bu) < 3u) {
+        } else if ((module_idx - RM_MODULE_SPEEDMON_FIRST) < 3u) {
             rm_light_manager_offline(mon->cfg.light, 4u);
         }
     }
@@ -904,11 +924,12 @@ static void rm_module_mon_shooter_detect_cb(rm_module_mon_t *mon,
         memcpy(state + 2, &speed, sizeof(speed));
     }
     flags = rm_shooter_detect_shoot(mon->cfg.power, shooter_idx, state);
-    if (flags != 0u && mon_work_mode(mon) != 2u) {
+    if (flags != 0u && (mon_work_mode(mon) != 2u || rm_api_mode_enabled())) {
         uint8_t out[8];
 
         memset(out, 0, sizeof(out));
         out[0] = (uint8_t)shooter_idx;
+        out[1] = rm_api_mode_enabled() ? (uint8_t)flags : 0u;
         hurt = rm_shooter_get_hurt_percent(mon->cfg.power, shooter_idx);
         memcpy(out + 4, &hurt, sizeof(hurt));
         if (mon->cfg.bus != NULL) {
@@ -933,7 +954,7 @@ static void rm_module_mon_power_data_cb(rm_module_mon_t *mon, const uint8_t *fra
     }
     rm_power_mgr_data_update(mon->cfg.power, mon_payload(frame));
     updated = rm_power_mgr_calc_update(mon->cfg.power);
-    if (updated != 0 && mon_work_mode(mon) != 2u) {
+    if (updated != 0 && (mon_work_mode(mon) != 2u || rm_api_mode_enabled())) {
         hurt = rm_power_get_hurt_percent(mon->cfg.power);
         if (hurt > 0.0f && mon->cfg.bus != NULL) {
             (void)rm_event_bus_publish(mon->cfg.bus, RM_EVT_POWER_HURT, &hurt,
@@ -987,12 +1008,8 @@ static void rm_module_mon_version_info_cb(rm_module_mon_t *mon,
      * buffer starts zeroed and only offsets 8..19 are preset to 0xff;
      * wifi_get_mac() overwrites 8..13).
      */
-    loader = ((loader & 0x000000ffu) << 24) |
-             ((loader & 0x0000ff00u) << 8) |
-             ((loader & 0x00ff0000u) >> 8) |
-             ((loader & 0xff000000u) >> 24);
-    app = ((app & 0x000000ffu) << 24) | ((app & 0x0000ff00u) << 8) |
-          ((app & 0x00ff0000u) >> 8) | ((app & 0xff000000u) >> 24);
+    loader = rm_bswap32(loader);
+    app = rm_bswap32(app);
     rm_put_be32(reply, loader);
     rm_put_be32(reply + 4, app);
     memset(mac, 0xff, sizeof(mac));
@@ -1001,7 +1018,7 @@ static void rm_module_mon_version_info_cb(rm_module_mon_t *mon,
     }
     memcpy(reply + 8, mac, sizeof(mac));
     memset(reply + 14, 0xff, 6u);
-    mon_send_reply(mon, frame, 0x0080u, reply, sizeof(reply));
+    mon_send_reply(mon, frame, RM_CMD_QUERY_INFO, reply, sizeof(reply));
 }
 
 /* ------------------------------------------------------------------ */
@@ -1017,7 +1034,7 @@ static void rm_module_mon_robot_type_cb(rm_module_mon_t *mon, const uint8_t *fra
     if (mon_robot_type(mon) != 0x80) {
         return;
     }
-    mon_send(mon, 0x93u, 0u, 0u, RM_PROTO_VERSION_V0, 1, 0x2002u,
+    mon_send(mon, 0x93u, 0u, 0u, RM_PROTO_VERSION_V0, 1, RM_CMD_ROBOT_INFO_2,
              mon_payload(frame), 9u, 1u, 0u, 0u, 0u);
 }
 
@@ -1051,7 +1068,7 @@ static void rm_module_mon_game_status_cb(rm_module_mon_t *mon, const uint8_t *fr
         status = frame[17];
         switch (status) {
         case 1u:
-            mon_detach_topic(mon, RM_CMD_1600);
+            mon_detach_topic(mon, RM_CMD_GAME_STATUS);
             mon_detach_topic(mon, RM_EVT_IR_COMMAND);
             mon->kick_active = 1;
             mon_prepare_mode(mon, 1u);
@@ -1077,7 +1094,7 @@ static void rm_module_mon_game_status_cb(rm_module_mon_t *mon, const uint8_t *fr
                 if (mon->cfg.camera != NULL) {
                     rm_camera_force_set_channel(mon->cfg.camera, 0x0bu);
                 }
-                mon_detach_topic(mon, RM_CMD_1600);
+                mon_detach_topic(mon, RM_CMD_GAME_STATUS);
                 mon_detach_topic(mon, RM_EVT_IR_COMMAND);
                 mon->kick_active = 1;
                 mon_prepare_mode(mon, 4u);
@@ -1117,7 +1134,7 @@ static void rm_module_mon_game_status_cb(rm_module_mon_t *mon, const uint8_t *fr
             mon_status_prepare(mon, 2u, 2u);
             break;
         case 0xc9u:
-            mon_detach_topic(mon, RM_CMD_1600);
+            mon_detach_topic(mon, RM_CMD_GAME_STATUS);
             mon_detach_topic(mon, RM_EVT_IR_COMMAND);
             mon->kick_active = 1;
             mon_prepare_mode(mon, 1u);
@@ -1147,7 +1164,7 @@ static void rm_module_mon_game_start_cb(rm_module_mon_t *mon, const uint8_t *fra
                : 0u;
     if (frame[0x20] != 0u && mon->kick_active == 0) {
         mon->kick_active = 1;
-        mon_detach_topic(mon, RM_CMD_1600);
+        mon_detach_topic(mon, RM_CMD_GAME_STATUS);
         mon_detach_topic(mon, RM_EVT_IR_COMMAND);
         mon_prepare_mode(mon, 1u);
     }
@@ -1185,7 +1202,7 @@ static void rm_module_mon_set_wifi_mac_cb(rm_module_mon_t *mon,
     } else {
         result = 1u;
     }
-    mon_send_reply(mon, frame, 0x1401u, &result, sizeof(result));
+    mon_send_reply(mon, frame, RM_CMD_SET_WIFI_MAC, &result, sizeof(result));
 }
 
 static void rm_module_mon_get_wifi_mac_cb(rm_module_mon_t *mon,
@@ -1200,7 +1217,7 @@ static void rm_module_mon_get_wifi_mac_cb(rm_module_mon_t *mon,
     if (mon->cfg.hal != NULL) {
         (void)mon->cfg.hal->ops->wifi_get_mac(mon->cfg.hal, mac);
     }
-    mon_send_reply(mon, frame, 0x1404u, mac, sizeof(mac));
+    mon_send_reply(mon, frame, RM_CMD_GET_WIFI_MAC, mac, sizeof(mac));
 }
 
 static void rm_module_mon_set_country_code_cb(rm_module_mon_t *mon,
@@ -1225,7 +1242,7 @@ static void rm_module_mon_set_country_code_cb(rm_module_mon_t *mon,
         (void)mon->cfg.set_country_code(mon->cfg.user, code, 0);
     }
     /* Golden replies with the single apply-status byte. */
-    mon_send_reply(mon, frame, 0x1406u, &result, sizeof(result));
+    mon_send_reply(mon, frame, RM_CMD_SET_COUNTRY_CODE, &result, sizeof(result));
 }
 
 static void rm_module_mon_get_country_code_cb(rm_module_mon_t *mon,
@@ -1242,7 +1259,7 @@ static void rm_module_mon_get_country_code_cb(rm_module_mon_t *mon,
                : 0u;
     /* Golden bswaps the code before protocol_send_v0 => LE wire order. */
     rm_put_le32(reply, code);
-    mon_send_reply(mon, frame, 0x1407u, reply, sizeof(reply));
+    mon_send_reply(mon, frame, RM_CMD_GET_COUNTRY_CODE, reply, sizeof(reply));
 }
 
 static void rm_module_mon_get_rootfs_version_cb(rm_module_mon_t *mon,
@@ -1289,7 +1306,8 @@ static void rm_module_mon_get_mark_timestamp_cb(rm_module_mon_t *mon,
     if (rm_sysparam_get_mark_timestamp(mon->cfg.sysparam, reply) == NULL) {
         return;
     }
-    mon_send_reply(mon, frame, 0x0033u, reply, sizeof(reply));
+    mon_send_reply(mon, frame, RM_CMD_MARK_TS_REPLY, reply,
+                   sizeof(reply));
 }
 
 static void rm_module_mon_update_vtm_tab_cb(rm_module_mon_t *mon,
@@ -1328,7 +1346,7 @@ static void mon_ir_cmd_cb(rm_module_mon_t *mon, const uint8_t *payload,
     }
     switch (code) {
     case 1u:
-        mon_detach_topic(mon, RM_CMD_1600);
+        mon_detach_topic(mon, RM_CMD_GAME_STATUS);
         mon_detach_topic(mon, RM_EVT_IR_COMMAND);
         mon->kick_active = 1;
         mon_prepare_mode(mon, 1u);
@@ -1414,53 +1432,57 @@ static void mon_event_cb(rm_event_inbox_t *inbox, uint32_t topic,
     if (mon == NULL || frame == NULL) {
         return;
     }
+    if (rm_api_mode_enabled() &&
+        (topic == RM_CMD_GAME_STATE_SYNC || (len > 8u && frame[8] == 0x80u))) {
+        return;
+    }
     switch (topic) {
-    case RM_CMD_1500:
-    case RM_CMD_0024:
+    case RM_CMD_ENV_HEARTBEAT:
+    case RM_CMD_GAME_STATE_SYNC:
         rm_module_mon_module_state_cb(mon, frame, len);
         break;
-    case RM_CMD_0080:
+    case RM_CMD_QUERY_INFO:
         rm_module_mon_version_info_cb(mon, frame, len);
         break;
-    case RM_CMD_1000:
+    case RM_CMD_ARMOR_HIT:
         rm_module_mon_robot_type_cb(mon, frame, len);
         break;
-    case RM_CMD_1600:
+    case RM_CMD_GAME_STATUS:
         rm_module_mon_game_status_cb(mon, frame, len);
         break;
-    case RM_CMD_1700:
+    case RM_CMD_GAME_START:
         rm_module_mon_game_start_cb(mon, frame, len);
         break;
-    case RM_CMD_1200:
+    case RM_CMD_SHOOTER_DETECT:
         rm_module_mon_shooter_detect_cb(mon, frame, len);
         break;
-    case RM_CMD_1805:
+    case RM_CMD_POWER_DATA:
         rm_module_mon_power_data_cb(mon, frame, len);
         break;
-    case RM_CMD_1803:
+    case RM_CMD_SWITCH_CURRENT:
         rm_module_mon_switch_current_cb(mon, frame, len);
         break;
-    case RM_CMD_1303:
+    case RM_CMD_VTM_DETECT:
         if (mon->cfg.camera != NULL) {
             rm_camera_country_handler(mon->cfg.camera, frame, len);
         }
         break;
-    case RM_CMD_1301:
+    case RM_CMD_VTM_GET_CHANNEL_2018:
         if (mon->cfg.camera != NULL) {
             rm_camera_get_channel_2018_handler(mon->cfg.camera, frame, len);
         }
         break;
-    case RM_CMD_1305:
+    case RM_CMD_VTM_GET_CHANNEL_2019:
         if (mon->cfg.camera != NULL) {
             rm_camera_get_channel_2019_handler(mon->cfg.camera, frame, len);
         }
         break;
-    case RM_CMD_1807:
+    case RM_CMD_MODULE_STATE:
         if (mon->cfg.armor != NULL) {
             rm_armor_acq_id(mon->cfg.armor, frame, len);
         }
         break;
-    case RM_CMD_1010:
+    case RM_CMD_ARMOR_CPUID_REQ:
         if (mon->cfg.armor != NULL) {
             rm_armor_get_cpuid_handler(mon->cfg.armor, frame, len);
         }
@@ -1468,58 +1490,58 @@ static void mon_event_cb(rm_event_inbox_t *inbox, uint32_t topic,
     case RM_EVT_IR_COMMAND:
         mon_ir_cmd_cb(mon, (const uint8_t *)payload, len);
         break;
-    case RM_CMD_1401:
+    case RM_CMD_SET_WIFI_MAC:
         rm_module_mon_set_wifi_mac_cb(mon, frame, len);
         break;
-    case RM_CMD_1404:
+    case RM_CMD_GET_WIFI_MAC:
         rm_module_mon_get_wifi_mac_cb(mon, frame, len);
         break;
-    case RM_CMD_1406:
+    case RM_CMD_SET_COUNTRY_CODE:
         rm_module_mon_set_country_code_cb(mon, frame, len);
         break;
-    case RM_CMD_1407:
+    case RM_CMD_GET_COUNTRY_CODE:
         rm_module_mon_get_country_code_cb(mon, frame, len);
         break;
-    case RM_CMD_140F:
+    case RM_CMD_ATSHA_CHECK:
         if (mon->cfg.atsha != NULL) {
             (void)rm_atsha_svc_dispatch(mon->cfg.atsha, topic, frame, len);
         }
         break;
-    case RM_CMD_140E:
+    case RM_CMD_GET_ROOTFS_VERSION:
         /* module_mon has exclusive ownership of 0x140E; ATSHA must not
          * produce a second reply for this request. */
         rm_module_mon_get_rootfs_version_cb(mon, frame, len);
         break;
-    case RM_CMD_1408:
-    case RM_CMD_1409:
-    case RM_CMD_140A:
-    case RM_CMD_140B:
-    case RM_CMD_140C:
-    case RM_CMD_140D:
+    case RM_CMD_ATSHA_GET_CONFIG:
+    case RM_CMD_ATSHA_SET_CONFIG:
+    case RM_CMD_ATSHA_GET_DATA:
+    case RM_CMD_ATSHA_SET_DATA:
+    case RM_CMD_ATSHA_LOCK_CONFIG:
+    case RM_CMD_ATSHA_LOCK_DATA:
         if (mon->cfg.atsha != NULL) {
             (void)rm_atsha_svc_dispatch(mon->cfg.atsha, topic, frame, len);
         }
         break;
-    case RM_CMD_002F:
+    case RM_CMD_MODULE_LIFE:
         rm_module_mon_forward_cmd_0x2f(mon, frame, len);
         break;
-    case RM_CMD_1018:
+    case RM_CMD_ARMOR_CFG_RESET:
         if (mon->cfg.armor != NULL) {
             rm_armor_get_cfg_handler(mon->cfg.armor, frame, len);
         }
         break;
-    case RM_CMD_1019:
+    case RM_CMD_ARMOR_STATUS:
         if (mon->cfg.armor != NULL) {
             rm_armor_req_cfg_handler(mon->cfg.armor, frame, len);
         }
         break;
-    case RM_CMD_0032:
+    case RM_CMD_GET_MARK_TIMESTAMP:
         rm_module_mon_get_mark_timestamp_cb(mon, frame, len);
         break;
-    case RM_CMD_0031:
+    case RM_CMD_SET_MARK_TIMESTAMP:
         rm_module_mon_set_mark_timestamp_cb(mon, frame, len);
         break;
-    case RM_CMD_1419:
+    case RM_CMD_VTM_TAB_UPDATE:
         rm_module_mon_update_vtm_tab_cb(mon, frame, len);
         break;
     default:
@@ -1563,12 +1585,14 @@ static void mon_heat_loop(rm_module_mon_t *mon)
             }
         }
         flags = rm_shooter_heat_cd(mon->cfg.power, i, double_cd);
-        if (flags != 0u && mon_work_mode(mon) == 1u) {
+        if (flags != 0u && (mon_work_mode(mon) == 1u ||
+                           (rm_api_mode_enabled() && mon_work_mode(mon) == 2u))) {
             uint8_t out[8];
             float hurt;
 
             memset(out, 0, sizeof(out));
             out[0] = (uint8_t)i;
+            out[1] = rm_api_mode_enabled() ? (uint8_t)flags : 0u;
             hurt = rm_shooter_get_hurt_percent(mon->cfg.power, i);
             memcpy(out + 4, &hurt, sizeof(hurt));
             if (mon->cfg.bus != NULL) {
@@ -1588,11 +1612,13 @@ static void mon_heat_loop(rm_module_mon_t *mon)
             rm_put_le_f32(report + 4, threshold);
             rm_put_le_f32(report + 8, speed);
             if (i == 1u) {
-                mon_send(mon, 3u, 1u, 1u, RM_PROTO_VERSION_V0, 1, 0x1202u,
+                mon_send(mon, 3u, 1u, 1u, RM_PROTO_VERSION_V0, 1,
+                         RM_CMD_ROBOT_CFG,
                          report, sizeof(report), 1u, 0u, 0u, 0u);
             } else if ((i & 1u) == 0u) {
                 mon_send(mon, 3u, 0u, (uint8_t)i, RM_PROTO_VERSION_V0, 1,
-                         0x1202u, report, sizeof(report), 1u, 0u, 0u, 0u);
+                         RM_CMD_ROBOT_CFG, report, sizeof(report), 1u, 0u,
+                         0u, 0u);
             }
         }
     }
@@ -1626,7 +1652,7 @@ static void mon_base_telemetry(rm_module_mon_t *mon)
     rm_put_be32(report + 4,
                 rm_game_state_get_utc_time(mon->cfg.game_state));
     report[8] = (uint8_t)rm_game_state_get_alive_state(mon->cfg.game_state);
-    mon_send(mon, 0x93u, 0u, 0u, RM_PROTO_VERSION_V0, 1, 0x2001u, report,
+    mon_send(mon, 0x93u, 0u, 0u, RM_PROTO_VERSION_V0, 1, RM_CMD_ROBOT_INFO_1, report,
              sizeof(report), 1u, 0u, 0u, 0u);
 }
 
@@ -1756,29 +1782,29 @@ static rm_err_t mon_attach_all(rm_module_mon_t *mon)
         size_t size;
         size_t depth;
     } topics[] = {
-        {RM_CMD_1500, 0x12u, 0x40u}, {RM_CMD_0080, 0x29u, 0x10u},
-        {RM_CMD_1000, 0x1au, 0x10u}, {RM_CMD_1600, 0x19u, 8u},
-        {RM_CMD_1700, 0x25u, 3u}, {RM_CMD_1200, 0x26u, 0x10u},
-        {RM_CMD_0024, 0x55u, 0x10u}, {RM_CMD_1805, 0x41u, 0x40u},
-        {RM_CMD_1803, 0x14u, 8u}, {RM_CMD_1303, 0x12u, 8u},
-        {RM_CMD_1301, 0x14u, 8u}, {RM_CMD_1305, 0x12u, 8u},
-        {RM_CMD_1807, 0x22u, 0x40u}, {RM_CMD_1010, 0x1du, 0x40u},
-        {RM_EVT_IR_COMMAND, 4u, 1u}, {RM_CMD_1401, 0x17u, 2u},
-        {RM_CMD_1404, 0x17u, 2u}, {RM_CMD_1406, 0x15u, 2u},
-        {RM_CMD_1407, 0x15u, 2u}, {RM_CMD_140E, 0x21u, 2u},
-        {RM_CMD_002F, 0x111u, 0x20u}, {RM_CMD_1018, 0x1du, 0x10u},
-        {RM_CMD_1019, 0x12u, 0x10u}, {RM_CMD_0032, 0x12u, 8u},
-        {RM_CMD_0031, 0x26u, 8u}, {RM_CMD_1419, 0x50u, 2u},
+        {RM_CMD_ENV_HEARTBEAT, 0x12u, 0x40u}, {RM_CMD_QUERY_INFO, 0x29u, 0x10u},
+        {RM_CMD_ARMOR_HIT, 0x1au, 0x10u}, {RM_CMD_GAME_STATUS, 0x19u, 8u},
+        {RM_CMD_GAME_START, 0x25u, 3u}, {RM_CMD_SHOOTER_DETECT, 0x26u, 0x10u},
+        {RM_CMD_GAME_STATE_SYNC, 0x55u, 0x10u}, {RM_CMD_POWER_DATA, 0x41u, 0x40u},
+        {RM_CMD_SWITCH_CURRENT, 0x14u, 8u}, {RM_CMD_VTM_DETECT, 0x12u, 8u},
+        {RM_CMD_VTM_GET_CHANNEL_2018, 0x14u, 8u}, {RM_CMD_VTM_GET_CHANNEL_2019, 0x12u, 8u},
+        {RM_CMD_MODULE_STATE, 0x22u, 0x40u}, {RM_CMD_ARMOR_CPUID_REQ, 0x1du, 0x40u},
+        {RM_EVT_IR_COMMAND, 4u, 1u}, {RM_CMD_SET_WIFI_MAC, 0x17u, 2u},
+        {RM_CMD_GET_WIFI_MAC, 0x17u, 2u}, {RM_CMD_SET_COUNTRY_CODE, 0x15u, 2u},
+        {RM_CMD_GET_COUNTRY_CODE, 0x15u, 2u}, {RM_CMD_GET_ROOTFS_VERSION, 0x21u, 2u},
+        {RM_CMD_MODULE_LIFE, 0x111u, 0x20u}, {RM_CMD_ARMOR_CFG_RESET, 0x1du, 0x10u},
+        {RM_CMD_ARMOR_STATUS, 0x12u, 0x10u}, {RM_CMD_GET_MARK_TIMESTAMP, 0x12u, 8u},
+        {RM_CMD_SET_MARK_TIMESTAMP, 0x26u, 8u}, {RM_CMD_VTM_TAB_UPDATE, 0x50u, 2u},
     };
     static const struct {
         uint32_t topic;
         size_t size;
         size_t depth;
     } atsha_topics[] = {
-        {RM_CMD_1408, 0x12u, 2u}, {RM_CMD_1409, 0x31u, 2u},
-        {RM_CMD_140A, 0x12u, 2u}, {RM_CMD_140B, 0x112u, 2u},
-        {RM_CMD_140C, 0x12u, 2u}, {RM_CMD_140D, 0x12u, 2u},
-        {RM_CMD_140F, 0x12u, 2u},
+        {RM_CMD_ATSHA_GET_CONFIG, 0x12u, 2u}, {RM_CMD_ATSHA_SET_CONFIG, 0x31u, 2u},
+        {RM_CMD_ATSHA_GET_DATA, 0x12u, 2u}, {RM_CMD_ATSHA_SET_DATA, 0x112u, 2u},
+        {RM_CMD_ATSHA_LOCK_CONFIG, 0x12u, 2u}, {RM_CMD_ATSHA_LOCK_DATA, 0x12u, 2u},
+        {RM_CMD_ATSHA_CHECK, 0x12u, 2u},
     };
     size_t i;
     rm_err_t rc;
@@ -2012,7 +2038,7 @@ void rm_module_mon_set_kick_out(rm_module_mon_t *mon, int active)
         if (mon->kick_active != 0) {
             return;
         }
-        mon_detach_topic(mon, RM_CMD_1600);
+        mon_detach_topic(mon, RM_CMD_GAME_STATUS);
         mon_detach_topic(mon, RM_EVT_IR_COMMAND);
         mon->kick_active = 1;
     } else {
@@ -2024,8 +2050,8 @@ void rm_module_mon_set_kick_out(rm_module_mon_t *mon, int active)
          * 0x20000003 with max_queued = 1 (event_subscribe depth 1), not
          * with the default unbounded-per-topic options.
          */
-        if (!rm_event_inbox_is_attached(mon->inbox, RM_CMD_1600)) {
-            (void)mon_attach_one(mon, RM_CMD_1600, 0x19u, 1u);
+        if (!rm_event_inbox_is_attached(mon->inbox, RM_CMD_GAME_STATUS)) {
+            (void)mon_attach_one(mon, RM_CMD_GAME_STATUS, 0x19u, 1u);
         }
         if (!rm_event_inbox_is_attached(mon->inbox, RM_EVT_IR_COMMAND)) {
             (void)mon_attach_one(mon, RM_EVT_IR_COMMAND, 4u, 1u);

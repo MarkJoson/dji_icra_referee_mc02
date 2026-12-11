@@ -77,6 +77,7 @@ int rm_game_mon_is_running(rm_game_mon_t *mon);
  * every periodic query/telemetry check against now_ms.  Returns the number
  * of events drained.
  */
+void rm_game_mon_enable_api(rm_game_mon_t *mon);
 size_t rm_game_mon_step(rm_game_mon_t *mon, uint64_t now_ms);
 
 /* Diagnostics: last assembled 0x71-byte telemetry payload. */

@@ -13,6 +13,7 @@ project(rm_mc02_v2 C)
 option(RM_ENABLE_TESTS "Build host unit tests" ON)
 option(RM_ENABLE_SANITIZERS "Build host tests with ASan/UBSan" OFF)
 option(RM_USE_MOCK_HAL "Use the in-memory mock HAL instead of Linux devices" OFF)
+option(RM_ENABLE_HTTP_API "Build HTTP API server for distributed control" ON)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -76,6 +77,7 @@ set(RM_SOURCES
     src/app/student_if.c
     src/app/autotest/autotest.c
     src/app/linktest.c
+    src/api/api_mode.c
     src/app/supervisor.c
     src/app/sys_housekeep.c
     src/app/hmi/ui_canvas.c
@@ -85,6 +87,16 @@ set(RM_SOURCES
     src/app/hmi/ui_pages.c
     src/app/hmi/ui_hmi.c
 )
+
+# HTTP and WebSocket server sources
+if(RM_ENABLE_HTTP_API)
+    list(APPEND RM_SOURCES
+        src/api/api_server.c
+        src/api/api_handlers.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/mongoose/mongoose.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/cJSON/cJSON.c
+    )
+endif()
 
 if(RM_USE_MOCK_HAL)
     list(APPEND RM_SOURCES
@@ -98,6 +110,31 @@ endif()
 
 add_library(rm_v2 STATIC ${RM_SOURCES})
 target_include_directories(rm_v2 PUBLIC "${RM_INCLUDE_DIR}")
+
+# HTTP API third-party includes
+if(RM_ENABLE_HTTP_API)
+    set(RM_OPENAPI "${CMAKE_CURRENT_SOURCE_DIR}/../docs/API_REFERENCE.json")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${RM_OPENAPI}")
+    file(READ "${RM_OPENAPI}" RM_OPENAPI_C_STRING)
+    string(REPLACE "\\" "\\\\" RM_OPENAPI_C_STRING "${RM_OPENAPI_C_STRING}")
+    string(REPLACE "\"" "\\\"" RM_OPENAPI_C_STRING "${RM_OPENAPI_C_STRING}")
+    string(REPLACE "\n" "\\n\"\n\"" RM_OPENAPI_C_STRING "${RM_OPENAPI_C_STRING}")
+    configure_file(cmake/api_openapi.inc.in api_openapi.inc @ONLY)
+    target_compile_definitions(rm_v2 PRIVATE
+        RM_ENABLE_HTTP_API=1 MG_IO_SIZE=2048 MG_MAX_RECV_SIZE=16384
+        CJSON_NESTING_LIMIT=16)
+    target_include_directories(rm_v2 PRIVATE
+        ${CMAKE_CURRENT_BINARY_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/mongoose
+        ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/cJSON
+    )
+    # Suppress warnings from third-party code
+    set_source_files_properties(
+        ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/mongoose/mongoose.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/cJSON/cJSON.c
+        PROPERTIES COMPILE_FLAGS "-Wno-all -Wno-extra"
+    )
+endif()
 target_compile_definitions(rm_v2 PRIVATE
     _POSIX_C_SOURCE=200809L
     _GNU_SOURCE)

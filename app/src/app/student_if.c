@@ -13,6 +13,7 @@
 #include <sys/time.h>
 
 #include "rm/core/endian.h"
+#include "rm/domain/module_bits.h"
 #include "rm/osal/osal.h"
 
 #define STU_0201_LEN 0x1bu
@@ -21,6 +22,49 @@
 #define STU_0207_LEN 0x07u
 #define STU_POLL_MS 10u
 #define STU_FRAME_DATA_OFF RM_PROTO_V1_HEADER_LEN
+
+/*
+ * 0x1801 student-interface sub-commands (sent under RM_CMD_STUDENT_UI):
+ *   0x0201 robot status report     0x0202 offline scratch image
+ *   0x0203 power report            0x0206 warning event push
+ *   0x0207 shooter report
+ */
+#define STU_SUB_ROBOT_STATUS 0x0201u
+#define STU_SUB_SCRATCH      0x0202u
+#define STU_SUB_POWER_REPORT 0x0203u
+#define STU_SUB_EVENT_PUSH   0x0206u
+#define STU_SUB_SHOOTER_RPT  0x0207u
+
+/* 0x0206 warning codes. */
+#define STU_EVT_MODULE_OFFLINE 0x10u /* a vital module went offline      */
+#define STU_EVT_OVER_SPEED     0x20u /* shooter over speed threshold     */
+#define STU_EVT_OVER_HEAT_2X   0x30u /* heat above 2x threshold          */
+#define STU_EVT_POWER_EMPTY    0x40u /* power buffer drained             */
+#define STU_EVT_CLASS3_BASE    0x50u /* event class 3 base code          */
+
+/*
+ * Student data-link ports (0x1800 sub-command 0x0301): red robots 1..20
+ * are addressed at 0x0101..0x0106, blue robots 101..120 at 0x0165..0x016A
+ * (local alias range 0x65..0x78).  The 0x100..0x104 / 0x110 range selects
+ * the video-transmission (VT) ports; 0x200..0x2ff is the forward range.
+ */
+#define STU_PORT_ROBOT_MIN     1u
+#define STU_PORT_ROBOT_MAX     20u
+#define STU_PORT_RED_MIN       0x101u
+#define STU_PORT_RED_MAX       0x106u
+#define STU_PORT_BLUE_ALIAS_MIN 0x65u
+#define STU_PORT_BLUE_ALIAS_MAX 0x78u
+#define STU_PORT_BLUE_MIN      0x165u
+#define STU_PORT_BLUE_MAX      0x16au
+#define STU_PORT_VT_MIN        0x100u
+#define STU_PORT_VT_MAX        0x104u
+#define STU_PORT_VT_SINGLE     0x110u
+#define STU_PORT_FORWARD_MIN   0x200u
+#define STU_PORT_FORWARD_MAX   0x2ffu
+#define STU_RED_ID_BASE        0x65u /* blue robot ids start at 101     */
+
+/* 0x1800 sub-command: configure the forward route (ports + 0x0029). */
+#define STU_SUB_FORWARD_CFG 0x0301u
 
 struct rm_student_if {
     rm_student_if_cfg_t cfg;
@@ -68,7 +112,7 @@ static uint16_t stu_u16(float value)
         return 0u;
     }
     if (value > 65535.0f) {
-        return 0xffffu;
+        return UINT16_MAX;
     }
     return (uint16_t)(unsigned)value;
 }
@@ -168,7 +212,7 @@ static void stu_shoot_report(rm_student_if_t *stu, const uint8_t *frame)
     report[2] = stu_u8(rm_get_le_f32(payload + 5u));
     memcpy(report + 3, payload + 1u, 4u);
     stu->last_shoot_seq = payload[0];
-    stu_send_1801(stu, 0x0207u, report, sizeof(report));
+    stu_send_1801(stu, STU_SUB_SHOOTER_RPT, report, sizeof(report));
 
     if (stu->cfg.power == NULL) {
         return;
@@ -176,7 +220,7 @@ static void stu_shoot_report(rm_student_if_t *stu, const uint8_t *frame)
     speed = rm_get_le_f32(payload + 1u);
     if (idx < RM_SHOOTER_CHANNELS &&
         speed > rm_shooter_get_speed_threshold(stu->cfg.power, idx)) {
-        stu_send_1801_byte(stu, 0x0206u, 0x20u);
+        stu_send_1801_byte(stu, STU_SUB_EVENT_PUSH, STU_EVT_OVER_SPEED);
     }
     if (stu->cfg.game_state != NULL && idx < RM_GAME_SHOOTER_COUNT) {
         heat = rm_game_state_get_shoot_heat(stu->cfg.game_state, idx);
@@ -184,7 +228,7 @@ static void stu_shoot_report(rm_student_if_t *stu, const uint8_t *frame)
             rm_game_state_get_shoot_heat_threshold(stu->cfg.game_state,
                                                    idx);
         if (heat > threshold + threshold) {
-            stu_send_1801_byte(stu, 0x0206u, 0x30u);
+            stu_send_1801_byte(stu, STU_SUB_EVENT_PUSH, STU_EVT_OVER_HEAT_2X);
         }
     }
 }
@@ -197,9 +241,9 @@ static void stu_event_notify(rm_student_if_t *stu, const uint8_t *frame)
     if (event_class == 0u) {
         return;
     }
-    code = (uint8_t)((event_class == 3u ? 0x50u : 0x00u) |
+    code = (uint8_t)((event_class == 3u ? STU_EVT_CLASS3_BASE : 0u) |
                      (frame[9] & 0x0fu));
-    stu_send_1801_byte(stu, 0x0206u, code);
+    stu_send_1801_byte(stu, STU_SUB_EVENT_PUSH, code);
 }
 
 static int stu_port_is_valid(rm_student_if_t *stu, uint32_t port)
@@ -209,13 +253,13 @@ static int stu_port_is_valid(rm_student_if_t *stu, uint32_t port)
     rid = stu->cfg.sysparam != NULL
               ? (uint32_t)rm_sysparam_get_robot_id(stu->cfg.sysparam)
               : 0u;
-    if ((port >= 1u && port <= 20u) ||
-        (port >= 0x101u && port <= 0x106u)) {
-        return rid >= 1u && rid <= 20u;
+    if ((port >= STU_PORT_ROBOT_MIN && port <= STU_PORT_ROBOT_MAX) ||
+        (port >= STU_PORT_RED_MIN && port <= STU_PORT_RED_MAX)) {
+        return rid >= STU_PORT_ROBOT_MIN && rid <= STU_PORT_ROBOT_MAX;
     }
-    if ((port >= 0x65u && port <= 0x78u) ||
-        (port >= 0x165u && port <= 0x16au)) {
-        return ((rid - 0x65u) & 0xffu) < 20u;
+    if ((port >= STU_PORT_BLUE_ALIAS_MIN && port <= STU_PORT_BLUE_ALIAS_MAX) ||
+        (port >= STU_PORT_BLUE_MIN && port <= STU_PORT_BLUE_MAX)) {
+        return ((rid - STU_RED_ID_BASE) & 0xffu) < STU_PORT_ROBOT_MAX;
     }
     return 0;
 }
@@ -228,14 +272,14 @@ static void stu_cmd_1800(rm_student_if_t *stu, uint8_t *frame)
     uint16_t port_val;
     rm_proto_sendcfg_t cfg;
 
-    if (sub_cmd == 0x0301u) {
+    if (sub_cmd == STU_SUB_FORWARD_CFG) {
         port_val = rm_get_le16(payload + 2u);
-        if (port_val > 0x2ffu) {
+        if (port_val > STU_PORT_FORWARD_MAX) {
             return;
         }
-        if (port_val < 0x200u) {
-            if (!((port_val >= 0x100u && port_val < 0x105u) ||
-                  port_val == 0x110u)) {
+        if (port_val < STU_PORT_FORWARD_MIN) {
+            if (!((port_val >= STU_PORT_VT_MIN && port_val < STU_PORT_VT_MAX) ||
+                  port_val == STU_PORT_VT_SINGLE)) {
                 return;
             }
         }
@@ -248,7 +292,8 @@ static void stu_cmd_1800(rm_student_if_t *stu, uint8_t *frame)
         return;
     }
     rm_proto_sendcfg_init(&cfg);
-    cfg.receiver_robot_type = 0x80u;
+    /* Golden forward: addressed to the central (server) link, 0x80. */
+    cfg.receiver_robot_type = RM_WIRE_MOD_SERVER;
     cfg.receiver_module_type = 0u;
     cfg.receiver_module_attr = 0u;
     cfg.version = RM_PROTO_VERSION_V1;
@@ -256,7 +301,7 @@ static void stu_cmd_1800(rm_student_if_t *stu, uint8_t *frame)
     cfg.period_ms = 0u;
     cfg.band = 0u;
     cfg.crypto = 0u;
-    (void)rm_proto_send(stu->cfg.engine, &cfg, 0x0029u, payload,
+    (void)rm_proto_send(stu->cfg.engine, &cfg, RM_CMD_STUDENT_FORWARD, payload,
                         payload_len);
     stu->count_1800++;
 }
@@ -307,23 +352,23 @@ static void stu_event_cb(rm_event_inbox_t *inbox, uint32_t topic,
     }
     stu->count_events++;
     switch (topic) {
-    case 0x1204u:
+    case RM_CMD_ROBOT_POSE:
         stu_shoot_store(stu, (const uint8_t *)payload);
         break;
-    case 0x1200u:
+    case RM_CMD_SHOOTER_DETECT:
         stu_shoot_report(stu, (const uint8_t *)payload);
         break;
-    case 0x1000u:
+    case RM_CMD_ARMOR_HIT:
         stu_event_notify(stu, (const uint8_t *)payload);
         break;
-    case 0x1800u:
+    case RM_CMD_STUDENT_CMD:
         stu_cmd_1800(stu, (uint8_t *)(uintptr_t)payload);
         break;
-    case 0x0028u:
-    case 0x002au:
+    case RM_CMD_TIME_SYNC:
+    case RM_CMD_TIME_SYNC_ALT:
         stu_time_sync(stu, (uint8_t *)(uintptr_t)payload);
         break;
-    case 0x1700u:
+    case RM_CMD_GAME_START:
         memcpy(stu->pkt1700, stu_payload(payload), sizeof(stu->pkt1700));
         stu->pkt1700_valid = 1;
         /* event_msg_get_last() keeps the complete 0x25-byte event frame. */
@@ -494,13 +539,13 @@ static rm_err_t stu_attach(rm_student_if_t *stu)
      * g_ui_info_subscriber (0x1700/0x1204) is latest-value
      * (event_subscriber_init(..., 1)).
      */
-    if (stu_attach_one(stu, 0x1200u, 0x26u, 2u, 0) != RM_OK ||
+    if (stu_attach_one(stu, RM_CMD_SHOOTER_DETECT, 0x26u, 2u, 0) != RM_OK ||
         stu_attach_one(stu, 0x1000u, 0x1au, 6u, 0) != RM_OK ||
-        stu_attach_one(stu, 0x0028u, 0x93u, 0x10u, 0) != RM_OK ||
-        stu_attach_one(stu, 0x002au, 0x93u, 0x10u, 0) != RM_OK ||
-        stu_attach_one(stu, 0x1800u, 0x93u, 0x10u, 0) != RM_OK ||
+        stu_attach_one(stu, RM_CMD_TIME_SYNC, 0x93u, 0x10u, 0) != RM_OK ||
+        stu_attach_one(stu, RM_CMD_TIME_SYNC_ALT, 0x93u, 0x10u, 0) != RM_OK ||
+        stu_attach_one(stu, RM_CMD_STUDENT_CMD, 0x93u, 0x10u, 0) != RM_OK ||
         stu_attach_one(stu, 0x1204u, 0x1du, 2u, 0) != RM_OK ||
-        stu_attach_one(stu, 0x1700u, 0x25u, 0u, 1) != RM_OK) {
+        stu_attach_one(stu, RM_CMD_GAME_START, 0x25u, 0u, 1) != RM_OK) {
         return RM_ERR_NOMEM;
     }
     return RM_OK;
@@ -607,7 +652,7 @@ static void stu_check_offline(rm_student_if_t *stu)
         vital = rm_robot_cfg_get_vital_module_mask(stu->cfg.robot_cfg);
     }
     if ((offline & vital) != 0u) {
-        stu_send_1801_byte(stu, 0x0206u, 0x10u);
+        stu_send_1801_byte(stu, STU_SUB_EVENT_PUSH, STU_EVT_MODULE_OFFLINE);
         stu->count_0206++;
     }
 }
@@ -637,7 +682,7 @@ static void stu_check_power(rm_student_if_t *stu)
          * must survive a low-buffer warning before the next 0x0202.
          */
         stu->info_pkt[0] = 0x40u;
-        stu_send_1801_byte(stu, 0x0206u, 0x40u);
+        stu_send_1801_byte(stu, STU_SUB_EVENT_PUSH, STU_EVT_POWER_EMPTY);
         stu->count_0206++;
     }
 }
@@ -656,7 +701,7 @@ size_t rm_student_if_step(rm_student_if_t *stu, uint64_t now_ms)
     stu->poll_toggle = !stu->poll_toggle;
     if (!stu->poll_toggle) {
         (void)rm_student_build_0202(stu, pkt);
-        stu_send_1801(stu, 0x0202u, pkt, STU_0202_LEN);
+        stu_send_1801(stu, STU_SUB_SCRATCH, pkt, STU_0202_LEN);
         stu->count_0202++;
     }
     if (stu->send_power_flag) {
@@ -669,7 +714,7 @@ size_t rm_student_if_step(rm_student_if_t *stu, uint64_t now_ms)
             uint8_t uwb[0x25];
             size_t uwb_len = 0u;
 
-            if (rm_event_inbox_get_last(stu->inbox, 0x1700u, uwb,
+            if (rm_event_inbox_get_last(stu->inbox, RM_CMD_GAME_START, uwb,
                                         sizeof(uwb), &uwb_len,
                                         NULL) == RM_OK &&
                 uwb_len >= STU_FRAME_DATA_OFF + sizeof(stu->pkt1700)) {
@@ -686,7 +731,7 @@ size_t rm_student_if_step(rm_student_if_t *stu, uint64_t now_ms)
             memcpy(stu->info_pkt, stu->frame1700, stu->frame1700_len);
         }
         (void)rm_student_build_0203(stu, pkt);
-        stu_send_1801(stu, 0x0203u, pkt, STU_0203_LEN);
+        stu_send_1801(stu, STU_SUB_POWER_REPORT, pkt, STU_0203_LEN);
         stu->count_0203++;
         stu->send_power_flag = 0;
     } else {
@@ -696,7 +741,7 @@ size_t rm_student_if_step(rm_student_if_t *stu, uint64_t now_ms)
     if (stu->report_tick > 9u) {
         stu->report_tick = 0u;
         (void)rm_student_build_0201(stu, pkt);
-        stu_send_1801(stu, 0x0201u, pkt, STU_0201_LEN);
+        stu_send_1801(stu, STU_SUB_ROBOT_STATUS, pkt, STU_0201_LEN);
         stu->count_0201++;
     }
     stu->offline_tick++;

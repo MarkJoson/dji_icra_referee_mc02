@@ -12,6 +12,7 @@
 
 #include "rm/core/endian.h"
 #include "rm/crypto/crc.h"
+#include "rm/domain/module_bits.h"
 #include "rm/osal/osal.h"
 
 #define RC_OFF_HEALTH 0x08u
@@ -67,47 +68,65 @@ static uint32_t rc_ld_be16(const uint8_t *p)
     return rm_get_be16(p);
 }
 
+/*
+ * Vital-mask config bits: the work config table (wire 0x1202 image)
+ * packs per-group module presence into bytes 5..7; each group expands to
+ * its module bits of the 64-bit vital mask (see rm/domain/module_bits.h).
+ */
+#define RC_CFG_BIT_ARMORS       0x03u /* w[5]: Armor0-9                    */
+#define RC_CFG_BIT_SPEEDMON_PAIR 0x10u /* w[5]: SpeedMon0 + SpeedMon2      */
+#define RC_CFG_BIT_SPEEDMON1    0x20u /* w[5]: SpeedMon1                   */
+#define RC_CFG_BIT_RFID         0x80u /* w[5]: RFID                        */
+#define RC_CFG_BIT_CAMERA       0x40u /* w[5]: Camera                      */
+#define RC_CFG_BIT_POWERMGR     0x08u /* w[5]: PowerMgr                    */
+#define RC_CFG_BIT_LIGHT_IND    0x04u /* w[5]: LightInd                    */
+#define RC_CFG_BIT_LOCATOR      0x01u /* w[6]: Locator                     */
+#define RC_CFG_BIT_CAPMGR       0x04u /* w[6]: CapMgr                      */
+#define RC_CFG_BIT_EXT_A        0x40u /* w[6]: ExtA0-6                     */
+#define RC_CFG_BIT_EXT_B        0x04u /* w[7]: ExtB0-2                     */
+#define RC_CFG_BIT_EXT_C        0x20u /* w[7]: ExtC0-2                     */
+
 static void rc_update_vital_mask(rm_robot_cfg_t *rc)
 {
     const uint8_t *w = rc->work;
     uint32_t hi = 0u;
     uint32_t lo = 0u;
 
-    if ((w[5] & 0x03u) != 0u) {
-        hi |= 0x7feu;
+    if ((w[5] & RC_CFG_BIT_ARMORS) != 0u) {
+        hi |= RM_MOD_MASK_ARMORS;
     }
-    if ((w[5] & 0x10u) != 0u) {
-        hi |= 0x2800u;
+    if ((w[5] & RC_CFG_BIT_SPEEDMON_PAIR) != 0u) {
+        hi |= RM_MOD_MASK_SPEEDMON0_2;
     }
-    if ((w[5] & 0x20u) != 0u) {
-        hi |= 0x1000u;
+    if ((w[5] & RC_CFG_BIT_SPEEDMON1) != 0u) {
+        hi |= RM_MOD_MASK_SPEEDMON1;
     }
-    if ((w[5] & 0x80u) != 0u) {
-        hi |= 0x4000u;
+    if ((w[5] & RC_CFG_BIT_RFID) != 0u) {
+        hi |= RM_MOD_MASK_RFID;
     }
-    if ((w[5] & 0x40u) != 0u) {
-        hi |= 0x8000u;
+    if ((w[5] & RC_CFG_BIT_CAMERA) != 0u) {
+        hi |= RM_MOD_MASK_CAMERA;
     }
-    if ((w[5] & 0x08u) != 0u) {
-        hi |= 0x20000u;
+    if ((w[5] & RC_CFG_BIT_POWERMGR) != 0u) {
+        hi |= RM_MOD_MASK_POWERMGR;
     }
-    if ((w[5] & 0x04u) != 0u) {
-        hi |= 1u;
+    if ((w[5] & RC_CFG_BIT_LIGHT_IND) != 0u) {
+        hi |= RM_MOD_MASK_LIGHT_IND;
     }
-    if ((w[6] & 0x01u) != 0u) {
-        hi |= 0x10000u;
+    if ((w[6] & RC_CFG_BIT_LOCATOR) != 0u) {
+        hi |= RM_MOD_MASK_LOCATOR;
     }
-    if ((w[6] & 0x04u) != 0u) {
-        hi |= 0x40000u;
+    if ((w[6] & RC_CFG_BIT_CAPMGR) != 0u) {
+        hi |= RM_MOD_MASK_CAPMGR;
     }
-    if ((w[6] & 0x40u) != 0u) {
-        hi |= 0x3f80000u;
+    if ((w[6] & RC_CFG_BIT_EXT_A) != 0u) {
+        hi |= RM_MOD_MASK_EXT_A;
     }
-    if ((w[7] & 0x04u) != 0u) {
-        hi |= 0x1c000000u;
+    if ((w[7] & RC_CFG_BIT_EXT_B) != 0u) {
+        hi |= RM_MOD_MASK_EXT_B;
     }
-    if ((w[7] & 0x20u) != 0u) {
-        hi |= 0xe0000000u;
+    if ((w[7] & RC_CFG_BIT_EXT_C) != 0u) {
+        hi |= RM_MOD_MASK_EXT_C;
     }
     rc->vital_hi = hi;
     rc->vital_lo = lo;
@@ -301,21 +320,56 @@ rm_err_t rm_robot_cfg_save_local(rm_robot_cfg_t *rc)
 {
     uint32_t param_id;
     uint8_t robot_type;
+    rm_err_t result;
 
     if (rc == NULL) {
         return RM_ERR_PARAM;
     }
     (void)rm_mutex_lock(&rc->lock);
-    rm_crc16_append(rc->work, RM_ROBOT_CFG_WORK_SIZE);
-    (void)rm_mutex_unlock(&rc->lock);
     robot_type = rc->sysparam != NULL
                      ? rm_sysparam_get_robot_type(rc->sysparam)
                      : rc->robot_type;
     param_id = rm_robot_cfg_type_to_param_id(robot_type);
     if (param_id == 0u) {
-        return RM_ERR_NOTSUP;
+        result = RM_ERR_NOTSUP;
+    } else {
+        rm_crc16_append(rc->work, RM_ROBOT_CFG_WORK_SIZE);
+        result = rm_kv_put(rc->kv, param_id, rc->work, RM_ROBOT_CFG_WORK_SIZE);
     }
-    return rm_kv_put(rc->kv, param_id, rc->work, RM_ROBOT_CFG_WORK_SIZE);
+    (void)rm_mutex_unlock(&rc->lock);
+    return result;
+}
+
+rm_err_t rm_robot_cfg_commit_raw(rm_robot_cfg_t *rc,
+                                  const uint8_t *expected, uint8_t *next,
+                                  int robot_id, int robot_type)
+{
+    rm_err_t result = RM_ERR_BUSY;
+    uint32_t id;
+
+    (void)rm_mutex_lock(&rc->lock);
+    if (memcmp(rc->work, expected, sizeof(rc->work)) == 0) {
+        id = rm_robot_cfg_type_to_param_id(rc->robot_type);
+        if (id == 0u) {
+            result = RM_ERR_NOTSUP;
+        } else {
+            rm_crc16_append(next, sizeof(rc->work));
+            if (robot_id >= 0 || robot_type >= 0) {
+                result = rm_sysparam_stage_config(rc->sysparam, id, next,
+                                                 sizeof(rc->work), robot_id,
+                                                 robot_type);
+            } else {
+                result = rm_kv_put_atomic(rc->kv, id, next, sizeof(rc->work));
+            }
+            if (result == RM_OK) {
+                memcpy(rc->work, next, sizeof(rc->work));
+                rc->valid = 1u;
+                rc_update_vital_mask(rc);
+            }
+        }
+    }
+    (void)rm_mutex_unlock(&rc->lock);
+    return result;
 }
 
 static void rc_invalidate(rm_robot_cfg_t *rc)

@@ -30,12 +30,39 @@ extern "C" {
 #define RM_MODULE_SERVER_ID 0x20u
 #define RM_GAME_SHOOTER_COUNT 3u
 
+/* Game progress (official referee enum, game status wire command). */
+#define RM_GAME_PROGRESS_NOT_STARTED 0u
+#define RM_GAME_PROGRESS_PREPARE 1u
+#define RM_GAME_PROGRESS_SELF_CHECK 2u
+#define RM_GAME_PROGRESS_COUNTDOWN 3u
+#define RM_GAME_PROGRESS_FIGHTING 4u
+#define RM_GAME_PROGRESS_CALCULATING 5u
+#define RM_GAME_PROGRESS_FINISHED 6u
+
 /* Light-effect bits from game_control_robot_handle / armor hits. */
 #define RM_LIGHT_BIT_ARMOR_17MM 0x00100000u
 #define RM_LIGHT_BIT_ARMOR_42MM 0x00200000u
 #define RM_LIGHT_BIT_FIND_ROBOT 0x00400000u
 #define RM_LIGHT_BIT_REVIVE 0x01000000u
 #define RM_LIGHT_BIT_KICK_OUT 0x02000000u
+
+/*
+ * Server light-effect bits (game status wire command, word at +0x10).
+ * The two low-order bits select one of five server-driven fx states
+ * (0..4, indexed by the golden g_light_fx_state_param[5] table); the
+ * remaining bits are independent toggles consumed by the light manager.
+ */
+#define RM_SERVER_LIGHT_STATE_MASK 0x00000003u /* fx state 0..4                 */
+#define RM_SERVER_LIGHT_BIT_0      0x00000001u /* fx state odd                  */
+#define RM_SERVER_LIGHT_BIT_1      0x00000002u /* fx state 1 or 2               */
+#define RM_SERVER_LIGHT_BIT_2      0x00000004u /* fx state bit 2                */
+#define RM_SERVER_LIGHT_BIT_3      0x00000008u
+#define RM_SERVER_LIGHT_BIT_5      0x00000020u
+#define RM_SERVER_LIGHT_BIT_6      0x00000040u
+#define RM_SERVER_LIGHT_BIT_7      0x00000080u
+#define RM_SERVER_LIGHT_BIT_8      0x00000100u
+#define RM_SERVER_LIGHT_BIT_10     0x00000400u
+#define RM_SERVER_LIGHT_BIT_11     0x00000800u
 
 typedef struct rm_game_state rm_game_state_t;
 
@@ -57,6 +84,11 @@ void rm_game_state_set_utc_time(rm_game_state_t *gs, uint32_t utc_time);
 uint32_t rm_game_state_get_utc_time(rm_game_state_t *gs);
 void rm_game_state_set_level(rm_game_state_t *gs, uint8_t level);
 uint8_t rm_game_state_get_level(rm_game_state_t *gs);
+void rm_game_state_get_hp(rm_game_state_t *gs, int32_t *current, int32_t *max);
+int rm_game_state_update_hp(rm_game_state_t *gs, const int32_t *current,
+                            const int32_t *max);
+int32_t rm_game_state_deduct_hp(rm_game_state_t *gs, int32_t damage,
+                                int32_t *before);
 void rm_game_state_set_cur_hp(rm_game_state_t *gs, int32_t cur_hp);
 int32_t rm_game_state_get_cur_hp(rm_game_state_t *gs);
 void rm_game_state_set_max_hp(rm_game_state_t *gs, int32_t max_hp);
@@ -101,6 +133,7 @@ uint16_t rm_game_state_module_offline_cnt_get(rm_game_state_t *gs,
                                               uint32_t idx);
 int rm_game_state_module_is_online(rm_game_state_t *gs, uint8_t idx);
 void rm_game_state_module_online_add(rm_game_state_t *gs, uint8_t idx);
+void rm_game_state_module_forget(rm_game_state_t *gs, uint8_t idx);
 void rm_game_state_module_online_dec(rm_game_state_t *gs, uint8_t idx);
 typedef void (*rm_module_offline_cb_t)(void *user, uint8_t module_idx);
 void rm_game_state_module_offline_cnt_dec(rm_game_state_t *gs,

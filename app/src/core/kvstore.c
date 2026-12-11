@@ -133,7 +133,7 @@ static rm_err_t kv_file_size(int fd, uint32_t *size)
     if (fstat(fd, &st) != 0 || st.st_size < 0) {
         return RM_ERR_IO;
     }
-    if ((uint64_t)st.st_size > 0xffffffffu) {
+    if ((uint64_t)st.st_size > UINT32_MAX) {
         return RM_ERR_NOSPC;
     }
     *size = (uint32_t)st.st_size;
@@ -146,7 +146,7 @@ static int kv_header_plausible(const kv_header_t *hdr, uint32_t off,
     if (hdr->rec_size < RM_CFG_PARAM_RECORD_SIZE) {
         return 0;
     }
-    if (off > 0xffffffffu - hdr->rec_size) {
+    if (off > UINT32_MAX - hdr->rec_size) {
         return 0;
     }
     return off + hdr->rec_size <= file_size;
@@ -576,6 +576,135 @@ ssize_t rm_kv_get(rm_kv_t *kv, uint32_t id, void *buf, size_t cap)
     return (ssize_t)payload;
 }
 
+typedef struct kv_update {
+    uint32_t id;
+    const void *data;
+    size_t len;
+    int applied;
+} kv_update_t;
+
+static rm_err_t kv_write_updated(int fd, uint32_t *out, const kv_update_t *u)
+{
+    uint32_t record = RM_CFG_PARAM_RECORD_SIZE + (uint32_t)u->len;
+    uint8_t header[RM_CFG_PARAM_RECORD_SIZE];
+
+    if (*out > UINT32_MAX - record) {
+        return RM_ERR_NOSPC;
+    }
+    rm_put_be32(header, *out + record);
+    rm_put_be32(header + 4u, record);
+    rm_put_be32(header + 8u, u->id);
+    if (kv_write_all(fd, header, sizeof(header)) != RM_OK ||
+        kv_write_all(fd, u->data, u->len) != RM_OK) {
+        return RM_ERR_IO;
+    }
+    *out += record;
+    return RM_OK;
+}
+
+rm_err_t rm_kv_put_pair(rm_kv_t *kv, uint32_t first_id, const void *first,
+                         size_t first_len, uint32_t second_id,
+                         const void *second, size_t second_len)
+{
+    kv_update_t updates[] = {{first_id, first, first_len, 0},
+                             {second_id, second, second_len, 0}};
+    uint32_t size;
+    uint32_t off = 0u;
+    uint32_t out = 0u;
+    int tmp = -1;
+    rm_err_t rc = RM_ERR_IO;
+    unsigned i;
+
+    if (kv == NULL || first_id == 0u || first_id == second_id ||
+        first == NULL || first_len == 0u ||
+        (second_id != 0u && (second == NULL || second_len == 0u)) ||
+        first_len > UINT32_MAX - RM_CFG_PARAM_RECORD_SIZE ||
+        second_len > UINT32_MAX - RM_CFG_PARAM_RECORD_SIZE) {
+        return RM_ERR_PARAM;
+    }
+    (void)rm_mutex_lock(&kv->mutex);
+    if (kv->readonly || kv_file_size(kv->fd, &size) != RM_OK) {
+        goto done;
+    }
+    tmp = kv_openat_path(kv->dirfd, kv->backup_name,
+                         O_RDWR | O_CREAT | O_TRUNC, RM_CFG_PARAM_FILE_MODE);
+    if (tmp < 0) {
+        goto done;
+    }
+    while (off < size) {
+        kv_header_t hdr;
+        kv_update_t *update = NULL;
+
+        if (kv_read_header(kv->fd, off, &hdr) != 1 ||
+            !kv_header_plausible(&hdr, off, size)) {
+            rc = RM_ERR_IO;
+            goto done;
+        }
+        for (i = 0; i < RM_ARRAY_SIZE(updates); i++) {
+            if (updates[i].id != 0u && updates[i].id == hdr.id) {
+                update = &updates[i];
+                break;
+            }
+        }
+        if (update != NULL) {
+            rc = kv_write_updated(tmp, &out, update);
+            update->applied = 1;
+        } else {
+            uint8_t header[RM_CFG_PARAM_RECORD_SIZE];
+
+            if (out > UINT32_MAX - hdr.rec_size) {
+                rc = RM_ERR_NOSPC;
+                goto done;
+            }
+            rm_put_be32(header, out + hdr.rec_size);
+            rm_put_be32(header + 4u, hdr.rec_size);
+            rm_put_be32(header + 8u, hdr.id);
+            rc = kv_write_all(tmp, header, sizeof(header));
+            if (rc == RM_OK) {
+                rc = kv_copy_range(kv->fd, off + RM_CFG_PARAM_RECORD_SIZE,
+                                   hdr.rec_size - RM_CFG_PARAM_RECORD_SIZE, tmp);
+            }
+            out += hdr.rec_size;
+        }
+        if (rc != RM_OK) {
+            goto done;
+        }
+        off += hdr.rec_size;
+    }
+    for (i = 0; i < RM_ARRAY_SIZE(updates); i++) {
+        if (updates[i].id != 0u && !updates[i].applied) {
+            rc = kv_write_updated(tmp, &out, &updates[i]);
+            if (rc != RM_OK) {
+                goto done;
+            }
+        }
+    }
+    if (fsync(tmp) != 0 ||
+        renameat(kv->dirfd, kv->backup_name, kv->dirfd, kv->name) != 0) {
+        rc = RM_ERR_IO;
+        goto done;
+    }
+    (void)close(kv->fd);
+    kv->fd = tmp;
+    tmp = -1;
+    (void)kv_sync_parent(kv);
+    rc = RM_OK;
+
+done:
+    if (tmp >= 0) {
+        (void)close(tmp);
+        (void)unlinkat(kv->dirfd, kv->backup_name, 0);
+    }
+    (void)rm_mutex_unlock(&kv->mutex);
+    return rc;
+}
+
+rm_err_t rm_kv_put_atomic(rm_kv_t *kv, uint32_t id,
+                          const void *data, size_t len)
+{
+    return rm_kv_put_pair(kv, id, data, len, 0u, NULL, 0u);
+}
+
 rm_err_t rm_kv_put(rm_kv_t *kv, uint32_t id, const void *data, size_t len)
 {
     uint32_t found_off = 0;
@@ -586,7 +715,7 @@ rm_err_t rm_kv_put(rm_kv_t *kv, uint32_t id, const void *data, size_t len)
 
     if (kv == NULL || id == 0u ||
         (len > 0u && data == NULL) ||
-        len > 0xffffffffu - RM_CFG_PARAM_RECORD_SIZE) {
+        len > UINT32_MAX - RM_CFG_PARAM_RECORD_SIZE) {
         return RM_ERR_PARAM;
     }
     (void)rm_mutex_lock(&kv->mutex);
@@ -638,7 +767,7 @@ rm_err_t rm_kv_put(rm_kv_t *kv, uint32_t id, const void *data, size_t len)
         uint32_t new_size = RM_CFG_PARAM_RECORD_SIZE + (uint32_t)len;
         uint32_t new_next;
 
-        if (file_size > 0xffffffffu - new_size) {
+        if (file_size > UINT32_MAX - new_size) {
             (void)rm_mutex_unlock(&kv->mutex);
             return RM_ERR_NOSPC;
         }

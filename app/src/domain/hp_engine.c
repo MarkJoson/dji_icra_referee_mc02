@@ -3,9 +3,11 @@
  */
 #include "rm/domain/hp_engine.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "rm/api/api_mode.h"
 #include "rm/core/endian.h"
 #include "rm/osal/osal.h"
 #include "rm/proto/cmd_ids.h"
@@ -22,6 +24,12 @@ struct rm_hp_engine {
     int running;
     int last_work_mode;
     int last_hp;
+    void (*settled)(void *user, uint32_t topic, uint8_t channel,
+                    uint8_t detail, float metric, int32_t before, int32_t after);
+    void *user;
+    uint16_t armor_samples[32][50];
+    uint8_t armor_sample_count[32];
+    uint8_t armor_sample_next[32];
     uint64_t dead_enter_ms;
 };
 
@@ -32,19 +40,23 @@ static void hp_power_config(rm_hp_engine_t *hp, uint8_t state)
     rm_power_mgr_config(hp->power, 2, state);
 }
 
-static void hp_apply_damage(rm_hp_engine_t *hp, int32_t damage)
+static void hp_apply_damage(rm_hp_engine_t *hp, uint32_t topic,
+                            uint8_t channel, uint8_t detail,
+                            float metric, int32_t damage)
 {
-    int32_t cur;
+    int32_t before;
+    int32_t after = rm_game_state_deduct_hp(hp->state, damage, &before);
 
-    cur = rm_game_state_get_cur_hp(hp->state);
-    if (cur < 1) {
-        return;
+    if (hp->settled != NULL && rm_api_mode_enabled()) {
+        hp->settled(hp->user, topic, channel, detail, metric, before, after);
     }
-    cur -= damage;
-    if (cur < 0) {
-        cur = 0;
-    }
-    rm_game_state_set_cur_hp(hp->state, cur);
+}
+
+static int hp_local_settlement(rm_hp_engine_t *hp)
+{
+    uint8_t mode = rm_game_state_get_work_mode(hp->state);
+
+    return mode == 1u || (mode == 2u && rm_api_mode_enabled());
 }
 
 static float hp_read_float(const void *p)
@@ -55,19 +67,18 @@ static float hp_read_float(const void *p)
     return value;
 }
 
-static void hp_apply_percent_damage(rm_hp_engine_t *hp, float percent)
+static void hp_apply_percent_damage(rm_hp_engine_t *hp, uint32_t topic,
+                                    uint8_t channel, uint8_t detail, float percent)
 {
-    int32_t cur;
-    int32_t max_hp;
-    int32_t damage;
+    int32_t max_hp = rm_game_state_get_max_hp(hp->state);
+    double damage;
 
-    cur = rm_game_state_get_cur_hp(hp->state);
-    if (cur < 1) {
+    if (!isfinite(percent) || percent < 0.0f || max_hp < 0) {
         return;
     }
-    max_hp = rm_game_state_get_max_hp(hp->state);
-    damage = (int32_t)(percent * (float)max_hp / 100.0f + 0.5f);
-    hp_apply_damage(hp, damage);
+    damage = percent * (float)max_hp / 100.0f + 0.5f;
+    hp_apply_damage(hp, topic, channel, detail, percent,
+                   damage > INT32_MAX ? INT32_MAX : (int32_t)damage);
 }
 
 static void hp_cb_ignore_rfid(rm_event_inbox_t *inbox, uint32_t topic,
@@ -94,7 +105,7 @@ static void hp_cb_armor_hit(rm_event_inbox_t *inbox, uint32_t topic,
     if (frame == NULL || len < 0x18u) {
         return;
     }
-    if (rm_game_state_get_work_mode(hp->state) != 1u) {
+    if (!hp_local_settlement(hp)) {
         return;
     }
     armor_type = (uint8_t)(frame[0x17] & 0x03u);
@@ -106,7 +117,25 @@ static void hp_cb_armor_hit(rm_event_inbox_t *inbox, uint32_t topic,
     } else if (armor_type == 3u) {
         damage = health.armor_damage[2];
     }
-    hp_apply_damage(hp, (int32_t)damage);
+    if (rm_api_mode_enabled()) {
+        unsigned slot = frame[9] & 0x1fu;
+        uint16_t sample = rm_get_be16(frame + 10u);
+        unsigned i;
+
+        for (i = 0; i < hp->armor_sample_count[slot]; i++) {
+            if (hp->armor_samples[slot][i] == sample) {
+                return;
+            }
+        }
+        i = hp->armor_sample_next[slot];
+        hp->armor_samples[slot][i] = sample;
+        hp->armor_sample_next[slot] = (uint8_t)((i + 1u) % 50u);
+        if (hp->armor_sample_count[slot] < 50u) {
+            hp->armor_sample_count[slot]++;
+        }
+    }
+    hp_apply_damage(hp, topic, frame[9] & 0x1fu, armor_type,
+                    rm_get_le_f32(frame + 0x0fu), damage);
 }
 
 static void hp_cb_power_hurt(rm_event_inbox_t *inbox, uint32_t topic,
@@ -119,10 +148,10 @@ static void hp_cb_power_hurt(rm_event_inbox_t *inbox, uint32_t topic,
     if (payload == NULL || len < 4u) {
         return;
     }
-    if (rm_game_state_get_work_mode(hp->state) != 1u) {
+    if (!hp_local_settlement(hp)) {
         return;
     }
-    hp_apply_percent_damage(hp, hp_read_float(payload));
+    hp_apply_percent_damage(hp, topic, 0u, 0u, hp_read_float(payload));
 }
 
 static void hp_cb_shooter_hurt(rm_event_inbox_t *inbox, uint32_t topic,
@@ -136,10 +165,10 @@ static void hp_cb_shooter_hurt(rm_event_inbox_t *inbox, uint32_t topic,
     if (pkt == NULL || len < 8u) {
         return;
     }
-    if (rm_game_state_get_work_mode(hp->state) != 1u) {
+    if (!hp_local_settlement(hp)) {
         return;
     }
-    hp_apply_percent_damage(hp, hp_read_float(pkt + 4u));
+    hp_apply_percent_damage(hp, topic, pkt[0], pkt[1], hp_read_float(pkt + 4u));
 }
 
 /* Dead-state helper: golden enterDeadState() only acts in work mode 1. */
@@ -194,6 +223,8 @@ rm_hp_engine_t *rm_hp_engine_create(const rm_hp_engine_cfg_t *cfg)
     hp->state = cfg->state;
     hp->robot_cfg = cfg->robot_cfg;
     hp->power = cfg->power;
+    hp->settled = cfg->settled;
+    hp->user = cfg->user;
     hp->tick_ms = cfg->tick_ms != 0u ? cfg->tick_ms
                                      : RM_HP_THREAD_PERIOD_MS;
     hp->inbox = rm_event_inbox_create(cfg->bus, 64u, 0x200u);
@@ -202,9 +233,9 @@ rm_hp_engine_t *rm_hp_engine_create(const rm_hp_engine_cfg_t *cfg)
         free(hp);
         return NULL;
     }
-    if (rm_event_inbox_attach(hp->inbox, RM_CMD_1600, 0x19u,
+    if (rm_event_inbox_attach(hp->inbox, RM_CMD_GAME_STATUS, 0x19u,
                               hp_cb_ignore_rfid, hp) != RM_OK ||
-        rm_event_inbox_attach(hp->inbox, RM_CMD_1000, 0x1au,
+        rm_event_inbox_attach(hp->inbox, RM_CMD_ARMOR_HIT, 0x1au,
                               hp_cb_armor_hit, hp) != RM_OK ||
         rm_event_inbox_attach(hp->inbox, RM_EVT_POWER_HURT, 4u,
                               hp_cb_power_hurt, hp) != RM_OK ||
@@ -259,11 +290,11 @@ size_t rm_hp_engine_step(rm_hp_engine_t *hp, uint64_t now_ms)
     cur_hp = rm_game_state_get_cur_hp(hp->state);
     if (cur_hp == 0) {
         if (hp->last_hp != 0 && hp->last_work_mode != 0 &&
-            !rm_robot_cfg_get_valid(hp->robot_cfg)) {
+            (rm_api_mode_enabled() || !rm_robot_cfg_get_valid(hp->robot_cfg))) {
             hp_enter_dead(hp);
         }
     } else if (hp->last_hp == 0 && hp->last_work_mode != 0 &&
-               !rm_robot_cfg_get_valid(hp->robot_cfg)) {
+               (rm_api_mode_enabled() || !rm_robot_cfg_get_valid(hp->robot_cfg))) {
         hp_enter_live(hp);
     }
     hp->last_hp = rm_game_state_get_cur_hp(hp->state);

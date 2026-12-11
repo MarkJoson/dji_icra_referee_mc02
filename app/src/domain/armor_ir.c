@@ -13,10 +13,51 @@
 #include "rm/domain/module_mon.h"
 #include "rm/osal/osal.h"
 #include "rm/osal/proc_exec.h"
+#include "rm/api/api_mode.h"
 
 #define ARMOR_FILE_SIZE 0x8eu
 #define ARMOR_ACQ_STRIDE 0x0eu
 #define ARMOR_IR_MAX_RECORDS 16
+
+/*
+ * Armor/IR wire commands: golden k_armor_cmd_* names map to the sent-only
+ * RM_CMD_* ids in cmd_ids.h (0x1017 send cfg, 0x1018 reset cfg, 0x1010
+ * cpuID request, 0x1011 cpuID report, 0x1005 auto-id request, 0x0025 hit
+ * report).
+ */
+
+/* Armor config word (frame[8..9] BE16 << 16):
+ * [receiver id 8b][module type 3b][cfg index 5b]. */
+#define RM_ARMOR_CFG_RECV_ID_SHIFT 24u
+#define RM_ARMOR_CFG_MODULE_SHIFT  21u
+#define RM_ARMOR_CFG_MODULE_MASK   0x07u
+#define RM_ARMOR_CFG_INDEX_SHIFT   16u
+#define RM_ARMOR_CFG_INDEX_MASK    0x1fu
+
+/*
+ * IR message header word (wire BE32 at payload+4): a 14-bit module id,
+ * 10 reserved bits and an 8-bit direction (0 = store/compare, 1 = CRC
+ * verify).  Golden: module_id = hdr_be >> 18, direction = hdr_word >> 24.
+ */
+#define RM_IR_HDR_MODULE_ID_SHIFT 18u
+#define RM_IR_HDR_MODULE_ID_MASK  0x3fffu
+#define RM_IR_HDR_DIRECTION_MASK  0xffu
+#define RM_IR_HDR_DIRECTION_VERIFY 1u /* golden hdr_word >> 24 == 1 */
+
+/*
+ * IR code word: the NEC receiver stores the 3 code bytes plus a CRC byte;
+ * the code proper is the low 24 bits.
+ */
+#define RM_IR_CODE_MASK 0x00ffffffu
+
+/*
+ * Armor hit report word (wire BE32): [armor type 8b][damage BE16]
+ * [shooter id 5b].  damage arrives little-endian from the hit frame, so
+ * its two bytes are swapped into wire order.
+ */
+#define RM_HIT_ARMOR_TYPE_MASK 0x03u
+#define RM_HIT_DAMAGE_MASK     0xffffu
+#define RM_HIT_SHOOTER_MASK    0x1fu
 
 typedef struct rm_armor_node {
     uint8_t cpuid[8];
@@ -121,12 +162,6 @@ rm_err_t rm_ir_init(rm_armor_ir_t *ai)
     return RM_OK;
 }
 
-static uint32_t ir_swap32(uint32_t value)
-{
-    return ((value & 0xff000000u) >> 24) | ((value & 0x00ff0000u) >> 8) |
-           ((value & 0x0000ff00u) << 8) | ((value & 0x000000ffu) << 24);
-}
-
 int rm_ir_update(rm_armor_ir_t *ai)
 {
     uint8_t record[RM_ARMOR_IR_RECORD_SIZE];
@@ -167,7 +202,7 @@ uint32_t rm_ir_get_code(rm_armor_ir_t *ai)
     if (ai == NULL) {
         return 0u;
     }
-    swapped = ir_swap32(ai->ir_raw);
+    swapped = rm_bswap32(ai->ir_raw);
     /* Store swapped as a big-endian word: the golden verifies the three
      * low-order code bytes followed by the CRC byte. */
     le[0] = (uint8_t)(swapped >> 24);
@@ -175,7 +210,7 @@ uint32_t rm_ir_get_code(rm_armor_ir_t *ai)
     le[2] = (uint8_t)(swapped >> 8);
     le[3] = (uint8_t)swapped;
     if (rm_crc8_verify(le, sizeof(le))) {
-        code = ai->ir_raw & 0x00ffffffu;
+        code = ai->ir_raw & RM_IR_CODE_MASK;
         if (ai->cfg.bus != NULL) {
             (void)rm_event_bus_publish(ai->cfg.bus, RM_EVT_IR_COMMAND, &code,
                                        sizeof(code));
@@ -249,18 +284,21 @@ void rm_armor_send_cfg(rm_armor_ir_t *ai, uint32_t cfg_word)
     if (ai == NULL) {
         return;
     }
-    cfg_index = (cfg_word >> 16) & 0x1fu;
+    cfg_index = (cfg_word >> RM_ARMOR_CFG_INDEX_SHIFT) &
+                RM_ARMOR_CFG_INDEX_MASK;
     if (cfg_index >= RM_ARMOR_CFG_MAX_INDEX) {
         return;
     }
-    receiver_id = (uint8_t)(cfg_word >> 24);
+    receiver_id = (uint8_t)(cfg_word >> RM_ARMOR_CFG_RECV_ID_SHIFT);
     memset(block, 0, sizeof(block));
     if (ai->cfg.robot_cfg != NULL && cfg_index < RM_ROBOT_CFG_ARMOR_COUNT) {
         rm_robot_cfg_get_armor(ai->cfg.robot_cfg, cfg_index, block);
     }
-    ai_send(ai, receiver_id, (uint8_t)((cfg_word >> 21) & 0x07u),
-            (uint8_t)cfg_index, RM_PROTO_VERSION_V1, 0, 0x1017u, block,
-            sizeof(block), 2u, 500u, 1u, 0u);
+    ai_send(ai, receiver_id,
+            (uint8_t)((cfg_word >> RM_ARMOR_CFG_MODULE_SHIFT) &
+                      RM_ARMOR_CFG_MODULE_MASK),
+            (uint8_t)cfg_index, RM_PROTO_VERSION_V1, 0, RM_CMD_ARMOR_CFG_SEND,
+            block, sizeof(block), 2u, 500u, 1u, 0u);
 }
 
 static void ai_write_cpuid_file(rm_armor_ir_t *ai)
@@ -387,8 +425,10 @@ void rm_armor_acq_id(rm_armor_ir_t *ai, const uint8_t *frame, size_t len)
     d = frame + RM_PROTO_V1_HEADER_LEN;
     hdr_be = ((uint32_t)d[7] << 24) | ((uint32_t)d[6] << 16) |
              ((uint32_t)d[5] << 8) | (uint32_t)d[4];
-    direction = (uint8_t)(hdr_be & 0xffu);
-    module_id = (uint16_t)((hdr_be >> 18) & 0x3fffu);
+    /* Wire BE32 header: [module_id 14b][reserved 10b][direction 8b]. */
+    direction = (uint8_t)(hdr_be & RM_IR_HDR_DIRECTION_MASK);
+    module_id = (uint16_t)((hdr_be >> RM_IR_HDR_MODULE_ID_SHIFT) &
+                           RM_IR_HDR_MODULE_ID_MASK);
     cpuid_len = d[8];
     if (cpuid_len > RM_ARMOR_CPUID_LEN) {
         cpuid_len = RM_ARMOR_CPUID_LEN;
@@ -528,8 +568,8 @@ void rm_armor_reset_cfg(rm_armor_ir_t *ai)
     if (ai == NULL) {
         return;
     }
-    ai_send(ai, 2u, 7u, 0x1fu, RM_PROTO_VERSION_V1, 0, 0x1018u, &zero,
-            sizeof(zero), 1u, 0u, 0u, 0u);
+    ai_send(ai, 2u, 7u, 0x1fu, RM_PROTO_VERSION_V1, 0, RM_CMD_ARMOR_CFG_RESET,
+            &zero, sizeof(zero), 1u, 0u, 0u, 0u);
 }
 
 void rm_armor_get_cfg_handler(rm_armor_ir_t *ai, const uint8_t *frame,
@@ -571,8 +611,8 @@ void rm_armor_req_cfg_handler(rm_armor_ir_t *ai, const uint8_t *frame,
 static void ai_send_autoid_req(rm_armor_ir_t *ai, uint8_t offline_slot,
                                uint8_t receiver_attr)
 {
-    ai_send(ai, 2u, 7u, receiver_attr, RM_PROTO_VERSION_V1, 0, 0x1005u,
-            &offline_slot, 1u, 1u, 0u, 0u, 0u);
+    ai_send(ai, 2u, 7u, receiver_attr, RM_PROTO_VERSION_V1, 0,
+            RM_CMD_ARMOR_SET_GROUP, &offline_slot, 1u, 1u, 0u, 0u, 0u);
 }
 
 static void ai_send_cpuid_report(rm_armor_ir_t *ai, uint8_t module_id,
@@ -582,7 +622,7 @@ static void ai_send_cpuid_report(rm_armor_ir_t *ai, uint8_t module_id,
 
     payload[0] = module_id;
     memcpy(payload + 1u, cpuid, RM_ARMOR_CPUID_LEN);
-    ai_send_broadcast(ai, 0x1011u, payload, sizeof(payload));
+    ai_send_broadcast(ai, RM_CMD_ARMOR_CPUID_REPORT, payload, sizeof(payload));
 }
 
 void rm_armor_loop_handler(rm_armor_ir_t *ai, uint64_t now_ms)
@@ -611,7 +651,7 @@ void rm_armor_loop_handler(rm_armor_ir_t *ai, uint64_t now_ms)
         memset(ai->cpuid_tab, 0, sizeof(ai->cpuid_tab));
         memset(ai->cpuid_id_tab, 0, sizeof(ai->cpuid_id_tab));
         (void)rm_mutex_unlock(&ai->lock);
-        ai_send_broadcast(ai, 0x1010u, NULL, 0u);
+        ai_send_broadcast(ai, RM_CMD_ARMOR_CPUID_REQ, NULL, 0u);
         ai->autoid_deadline_ms = now_ms;
         ai->autoid_state = RM_ARMOR_AUTOID_WAIT;
         return;
@@ -811,7 +851,7 @@ void rm_armor_ir_cmd_cb(rm_armor_ir_t *ai, uint32_t code)
     mode = rm_game_state_get_work_mode(ai->cfg.game_state);
     switch (code) {
     case 1u:
-        ai_detach(ai, RM_CMD_1600);
+        ai_detach(ai, RM_CMD_GAME_STATUS);
         ai_detach(ai, RM_EVT_IR_COMMAND);
         ai_prepare_mode(ai, 1u);
         return;
@@ -879,8 +919,6 @@ void rm_armor_hit_forward_handle(rm_armor_ir_t *ai, const uint8_t *frame,
     uint32_t slot;
     uint8_t armor_type;
     uint32_t damage;
-    uint32_t word0;
-    uint32_t middle;
     uint8_t report[16];
     uint64_t usec = 0u;
     uint32_t i;
@@ -913,14 +951,18 @@ void rm_armor_hit_forward_handle(rm_armor_ir_t *ai, const uint8_t *frame,
             }
         }
     }
-    armor_type = (uint8_t)(d[8] & 0x03u);
+    armor_type = (uint8_t)(d[8] & RM_HIT_ARMOR_TYPE_MASK);
     damage = rm_get_le32(d + 4u);
-    word0 = ((uint32_t)armor_type << 24) | (uint32_t)(frame[9] & 0x1fu);
-    word0 = (word0 & 0xff0000ffu) | ((damage & 0xffffu) << 8);
-    middle = ((word0 >> 8) & 0xffffu);
-    middle = ((middle >> 8) | ((middle & 0xffu) << 8)) & 0xffffu;
-    word0 = (word0 & 0xff0000ffu) | (middle << 8);
-    rm_put_be32(report, word0);
+    /*
+     * Hit report word (wire BE32): [armor type][damage BE16][shooter 5b].
+     * The golden MIPS sequence inserts damage little-endian, then swaps the
+     * middle two bytes; the wire bytes below are identical: armor type,
+     * damage high byte, damage low byte, shooter id.
+     */
+    report[0] = armor_type;
+    report[1] = (uint8_t)(damage >> 8);
+    report[2] = (uint8_t)damage;
+    report[3] = (uint8_t)(frame[9] & RM_HIT_SHOOTER_MASK);
     memcpy(report + 4u, d, 4u);
     if (timestamp_sec != NULL && timestamp_usec != NULL) {
         usec = (uint64_t)(*timestamp_sec) * 1000000u +
@@ -929,7 +971,8 @@ void rm_armor_hit_forward_handle(rm_armor_ir_t *ai, const uint8_t *frame,
     rm_put_le32(report + 8u, (uint32_t)usec);
     rm_put_le32(report + 12u, (uint32_t)(usec >> 32));
     if (ai->cfg.engine != NULL) {
-        (void)rm_proto_send_server(ai->cfg.engine, 2u, 500u, 1u, 0u, 0x0025u,
+        (void)rm_proto_send_server(ai->cfg.engine, 2u, 500u, 1u, 0u,
+                                   RM_CMD_ARMOR_HIT_FWD,
                                    report, sizeof(report));
     }
     if (armor_type == 2u && ai->cfg.game_state != NULL) {

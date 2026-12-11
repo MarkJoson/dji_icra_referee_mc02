@@ -90,6 +90,7 @@ typedef struct rm_app_cfg {
 rm_app_t *rm_app_create(void);
 rm_app_t *rm_app_create_with(const rm_app_cfg_t *cfg);
 
+int rm_app_poll_api(rm_app_t *app);
 rm_err_t rm_app_start(rm_app_t *app);
 rm_err_t rm_app_stop(rm_app_t *app);
 void rm_app_destroy(rm_app_t *app);

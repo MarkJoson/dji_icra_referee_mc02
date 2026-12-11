@@ -12,6 +12,7 @@
 
 #include "../../src/proto/proto_internal.h"
 
+#include "rm/api/api_mode.h"
 #include "rm/core/endian.h"
 #include "rm/core/event_bus.h"
 #include "rm/core/kvstore.h"
@@ -314,7 +315,7 @@ static void test_telemetry_and_game_update(void)
     rm_put_le16(d + 0x3e, 10u);
     rm_put_le16(d + 0x40, 20u);
     rm_put_le16(d + 0x42, 30u);
-    TEST_ASSERT(publish(&fx, RM_CMD_0024, frame, 0x55u) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_GAME_STATE_SYNC, frame, 0x55u) > 0u);
 
     /* UWB cached pose payload. */
     rm_game_state_module_errno_set(fx.gs, 0x11u, 0x91u);
@@ -329,7 +330,7 @@ static void test_telemetry_and_game_update(void)
     for (i = 0; i < 20u; i++) {
         d[i] = (uint8_t)(0x40u + i);
     }
-    TEST_ASSERT(publish(&fx, RM_CMD_1700, frame, 0x25u) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_GAME_START, frame, 0x25u) > 0u);
 
     /* Chassis pose event (slot 0, little-endian floats per golden 0x1204). */
     memset(frame, 0, sizeof(frame));
@@ -339,7 +340,7 @@ static void test_telemetry_and_game_update(void)
     rm_put_le_f32(d, 5.5f);
     rm_put_le_f32(d + 4u, 2.25f);
     rm_put_le_f32(d + 8u, 1.0f);
-    TEST_ASSERT(publish(&fx, RM_CMD_1204, frame, 0x1du) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_ROBOT_POSE, frame, 0x1du) > 0u);
 
     /* 0x1700 is a latest-value attachment: it does not enqueue, so the
      * queued 0x0024 + 0x1204 pair is what step() drains. */
@@ -415,7 +416,7 @@ static void test_hp_damage_and_grace(void)
     frame[0] = 0x5au;
     frame[9] = 1u;
     frame[0x0fu + 8u] = 1u; /* armor type 1 */
-    TEST_ASSERT(publish(&fx, RM_CMD_1000, frame, 0x1au) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_ARMOR_HIT, frame, 0x1au) > 0u);
     (void)rm_hp_engine_step(fx.hp, 2001u);
     TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 190);
 
@@ -503,7 +504,7 @@ static void test_heartbeat_and_control(void)
     memset(frame, 0, sizeof(frame));
     frame[0] = 0x5au;
     frame[8] = 0x80u;
-    TEST_ASSERT(publish(&fx, RM_CMD_FFFF, frame, 0x12u) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_WILDCARD, frame, 0x12u) > 0u);
     (void)rm_game_mon_step(fx.mon, 8000u);
     TEST_ASSERT_EQ_U64(rm_game_mon_last_heartbeat(fx.mon), 8000u);
 
@@ -518,7 +519,7 @@ static void test_heartbeat_and_control(void)
     memset(frame, 0, sizeof(frame));
     frame[0] = 0x5au;
     frame[8] = 0x80u;
-    TEST_ASSERT(publish(&fx, RM_CMD_FFFF, frame, 0x12u) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_WILDCARD, frame, 0x12u) > 0u);
     (void)rm_game_mon_step(fx.mon, 14000u);
     TEST_ASSERT_EQ_U64(rm_game_mon_last_heartbeat(fx.mon), 14000u);
     (void)rm_game_mon_step(fx.mon, 14001u);
@@ -534,7 +535,7 @@ static void test_heartbeat_and_control(void)
     d = frame + 0x0fu;
     rm_put_le16(d, 6u);        /* kick out */
     rm_put_le16(d + 2u, 1u); /* 1 s */
-    TEST_ASSERT(publish(&fx, RM_CMD_0002, frame, 0x15u) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_GAME_CONTROL, frame, 0x15u) > 0u);
     (void)rm_game_mon_step(fx.mon, 15000u);
     TEST_ASSERT_EQ_INT(rm_game_state_get_area(fx.gs), 8);
     TEST_ASSERT_EQ_INT(rm_game_mon_kick_out_active(fx.mon), 1);
@@ -552,7 +553,7 @@ static void test_heartbeat_and_control(void)
     d = frame + 0x0fu;
     rm_put_le16(d, 2u);
     rm_put_le16(d + 2u, 500u);
-    TEST_ASSERT(publish(&fx, RM_CMD_0002, frame, 0x15u) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_GAME_CONTROL, frame, 0x15u) > 0u);
     (void)rm_game_mon_step(fx.mon, 17000u);
     {
         uint8_t target[3];
@@ -635,7 +636,7 @@ static void test_power_event_chain(void)
     frame[0] = 0x5au;
     d = frame + 0x0fu;
     rm_put_le_f32(d + 8u, 150.0f); /* chassis power, no buffer */
-    TEST_ASSERT(publish(&fx, RM_CMD_1805, frame, 0x41u) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_POWER_DATA, frame, 0x41u) > 0u);
     /* Only module_mon owns 0x1805 power accounting and the hurt event. */
     (void)rm_module_mon_step(mm, 2500u);
     (void)rm_game_mon_step(fx.mon, 2500u);
@@ -708,7 +709,7 @@ static void test_cfg_update_and_login(void)
     frame[0x0fu + 4u + 0x09u] = 0x01u;
     frame[0x0fu + 4u + 0x0au] = 0xf4u;
     frame[0x0fu + 4u + 0x0bu] = 0x01u;
-    TEST_ASSERT(publish(&fx, RM_CMD_0023, frame, 0x15au) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_CFG_TAB, frame, 0x15au) > 0u);
     (void)rm_game_mon_step(fx.mon, 18000u);
     TEST_ASSERT(rm_robot_cfg_get_valid(fx.rc));
     rm_robot_cfg_get_health(fx.rc, &health);
@@ -721,7 +722,7 @@ static void test_cfg_update_and_login(void)
     frame[0] = 0x5au;
     d = frame + 0x0fu;
     rm_put_le32(d, 0u);
-    TEST_ASSERT(publish(&fx, RM_CMD_0021, frame, 0x15u) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_ROBOT_LOGIN, frame, 0x15u) > 0u);
     (void)rm_game_mon_step(fx.mon, 18500u);
     TEST_ASSERT(!rm_robot_cfg_get_valid(fx.rc));
     TEST_ASSERT_EQ_INT(rm_game_state_get_last_login_status(fx.gs), 1);
@@ -737,7 +738,7 @@ static void test_cfg_update_and_login(void)
     frame[0] = 0x5au;
     d = frame + 0x0fu;
     rm_put_le32(d, 1u);
-    TEST_ASSERT(publish(&fx, RM_CMD_0021, frame, 0x15u) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_ROBOT_LOGIN, frame, 0x15u) > 0u);
     (void)rm_game_mon_step(fx.mon, 19500u);
     TEST_ASSERT_EQ_INT(rm_game_state_get_last_login_status(fx.gs), 3);
     fixture_deinit(&fx);
@@ -794,7 +795,7 @@ static void test_cfg_update_exact_wire_frame(void)
     memset(&pframe, 0, sizeof(pframe));
     pframe.version = RM_PROTO_VERSION_V1;
     pframe.sender_robot_type = 1u;
-    pframe.cmd_id = RM_CMD_0023;
+    pframe.cmd_id = RM_CMD_CFG_TAB;
     pframe.payload = frame + 0x0fu;
     pframe.payload_len = RM_ROBOT_CFG_UPDATE_WIRE_LEN;
     pframe.wire = frame;
@@ -864,7 +865,7 @@ static void test_forwarded_report_timestamps(void)
     memset(frame, 0, sizeof(frame));
     frame[0] = 0x5au;
     memcpy(frame + 15u, "RFID1234", 8u);
-    TEST_ASSERT(publish(&fx, RM_CMD_1600, frame, 0x19u) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_GAME_STATUS, frame, 0x19u) > 0u);
     pub_after = wall_us();
     rm_sleep_ms(60u); /* publication is at least 60 ms in the past */
     step_before = wall_us();
@@ -881,7 +882,7 @@ static void test_forwarded_report_timestamps(void)
     frame[9] = 0u;
     frame[15u + 8u] = 2u; /* 42mm armor type */
     rm_put_le_f32(frame + 15u + 4u, 25.0f);
-    TEST_ASSERT(publish(&fx, RM_CMD_1000, frame, 0x1au) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_ARMOR_HIT, frame, 0x1au) > 0u);
     pub_after = wall_us();
     rm_sleep_ms(60u);
     step_before = wall_us();
@@ -897,7 +898,7 @@ static void test_forwarded_report_timestamps(void)
     frame[0] = 0x5au;
     frame[9] = 1u;
     frame[15u] = 7u; /* sample number */
-    TEST_ASSERT(publish(&fx, RM_CMD_1200, frame, 0x26u) > 0u);
+    TEST_ASSERT(publish(&fx, RM_CMD_SHOOTER_DETECT, frame, 0x26u) > 0u);
     pub_after = wall_us();
     rm_sleep_ms(60u);
     step_before = wall_us();
@@ -939,7 +940,7 @@ static void test_forwarded_report_le64_bytes(void)
     frame[10] = 0x12u;
     frame[11] = 0x34u;
     frame[15u + 8u] = 1u; /* 17mm armor type */
-    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_1000, frame, 0x1au,
+    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_ARMOR_HIT, frame, 0x1au,
                                         0x0102030405060708ULL) > 0u);
     (void)rm_game_mon_step(fx.mon, 1000u);
     got = read_command(&fx, 0x0025u, report, sizeof(report), 3000u);
@@ -965,7 +966,7 @@ static void test_forwarded_report_duplicate_suppression(void)
     frame[10] = 0x12u;
     frame[11] = 0x34u;
     frame[15u + 8u] = 1u;
-    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_1000, frame, 0x1au,
+    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_ARMOR_HIT, frame, 0x1au,
                                         1000u) > 0u);
     (void)rm_game_mon_step(fx.mon, 1000u);
     TEST_ASSERT_EQ_U64(read_command(&fx, 0x0025u, report,
@@ -973,7 +974,7 @@ static void test_forwarded_report_duplicate_suppression(void)
                        16u);
 
     /* Same sample id on the same slot: no second 0x0025. */
-    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_1000, frame, 0x1au,
+    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_ARMOR_HIT, frame, 0x1au,
                                         2000u) > 0u);
     (void)rm_game_mon_step(fx.mon, 1100u);
     TEST_ASSERT_EQ_U64(read_command(&fx, 0x0025u, report,
@@ -982,7 +983,7 @@ static void test_forwarded_report_duplicate_suppression(void)
 
     /* A new sample id on the same slot forwards again. */
     frame[11] = 0x35u;
-    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_1000, frame, 0x1au,
+    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_ARMOR_HIT, frame, 0x1au,
                                         3000u) > 0u);
     (void)rm_game_mon_step(fx.mon, 1200u);
     TEST_ASSERT_EQ_U64(read_command(&fx, 0x0025u, report,
@@ -995,20 +996,20 @@ static void test_forwarded_report_duplicate_suppression(void)
     frame[9] = 0u;
     frame[10] = 0x21u;
     frame[11] = 0x01u;
-    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_1200, frame, 0x26u,
+    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_SHOOTER_DETECT, frame, 0x26u,
                                         4000u) > 0u);
     (void)rm_game_mon_step(fx.mon, 1300u);
     TEST_ASSERT_EQ_U64(read_command(&fx, 0x0026u, report,
                                     sizeof(report), 3000u),
                        0x1eu);
-    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_1200, frame, 0x26u,
+    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_SHOOTER_DETECT, frame, 0x26u,
                                         5000u) > 0u);
     (void)rm_game_mon_step(fx.mon, 1400u);
     TEST_ASSERT_EQ_U64(read_command(&fx, 0x0026u, report,
                                     sizeof(report), 150u),
                        0u);
     frame[11] = 0x02u;
-    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_1200, frame, 0x26u,
+    TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_SHOOTER_DETECT, frame, 0x26u,
                                         6000u) > 0u);
     (void)rm_game_mon_step(fx.mon, 1500u);
     TEST_ASSERT_EQ_U64(read_command(&fx, 0x0026u, report,
@@ -1065,7 +1066,7 @@ static void test_uwb_latest_value(void)
         memset(frame, 0, sizeof(frame));
         frame[0] = 0x5au;
         memset(frame + 15u, (int)(0x40u + i), 20u);
-        TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_1700, frame,
+        TEST_ASSERT(rm_event_bus_publish_at(fx.bus, RM_CMD_GAME_START, frame,
                                             0x25u, 1000u + i) > 0u);
     }
     (void)rm_game_mon_step(fx.mon, 1000u);
@@ -1074,6 +1075,50 @@ static void test_uwb_latest_value(void)
                        RM_GAME_MON_TELEMETRY_SIZE);
     TEST_ASSERT_EQ_INT(tele[82], 0x42);
     TEST_ASSERT_EQ_INT(tele[101], 0x42);
+    fixture_deinit(&fx);
+}
+
+static void test_api_local_settlement_and_central_guard(void)
+{
+    fixture_t fx;
+    uint8_t armor[0x1a] = {0};
+    uint8_t central[0x55] = {0};
+    uint8_t hurt[8] = {0};
+    float percent = 5.0f;
+
+    rm_api_mode_set_enabled(1);
+    if (!rm_api_mode_enabled()) {
+        return; /* API-disabled build. */
+    }
+    rm_api_mode_set_enabled(0);
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    rm_game_mon_enable_api(fx.mon);
+    TEST_ASSERT_EQ_INT(rm_game_state_get_module_online_count(fx.gs), 0);
+    rm_game_state_set_work_mode(fx.gs, 2);
+    rm_game_state_set_cur_hp(fx.gs, 200);
+    rm_game_state_set_max_hp(fx.gs, 300);
+
+    central[8] = 0x80u;
+    TEST_ASSERT(publish(&fx, RM_CMD_GAME_STATE_SYNC, central, sizeof(central)) > 0u);
+    (void)rm_game_mon_step(fx.mon, 1000u);
+    TEST_ASSERT_EQ_INT(rm_game_state_get_work_mode(fx.gs), 2);
+    TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 200);
+
+    armor[9] = 1u;
+    armor[0x17] = 1u;
+    rm_put_be16(armor + 10u, 42u);
+    TEST_ASSERT(publish(&fx, RM_CMD_ARMOR_HIT, armor, sizeof(armor)) > 0u);
+    (void)rm_hp_engine_step(fx.hp, 1010u);
+    TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 190);
+    TEST_ASSERT(publish(&fx, RM_CMD_ARMOR_HIT, armor, sizeof(armor)) > 0u);
+    (void)rm_hp_engine_step(fx.hp, 1020u);
+    TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 190);
+
+    memcpy(hurt + 4, &percent, sizeof(percent));
+    TEST_ASSERT(publish(&fx, RM_EVT_SHOOTER_HURT, hurt, sizeof(hurt)) > 0u);
+    (void)rm_hp_engine_step(fx.hp, 1030u);
+    TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 175);
+    rm_api_mode_set_enabled(0);
     fixture_deinit(&fx);
 }
 
@@ -1090,5 +1135,6 @@ int main(void)
     RUN_TEST(test_forwarded_report_duplicate_suppression);
     RUN_TEST(test_telemetry_mac_suffix_cached);
     RUN_TEST(test_uwb_latest_value);
+    RUN_TEST(test_api_local_settlement_and_central_guard);
     return rm_test_summary("game_hp_engine");
 }

@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 #include "rm/core/endian.h"
+#include "rm/domain/module_bits.h"
 #include "rm/osal/osal.h"
 
 #define SP_OFF_MAGIC 0x00u
@@ -45,6 +46,8 @@ struct rm_sysparam {
     uint32_t app_version;
     uint8_t dirty;
     uint8_t factory_pending;
+    int pending_id;
+    int pending_type;
 };
 
 /* ------------------------------------------------------------------ */
@@ -176,6 +179,8 @@ rm_sysparam_t *rm_sysparam_create(const rm_sysparam_cfg_t *cfg)
         free(sp);
         return NULL;
     }
+    sp->pending_id = -1;
+    sp->pending_type = -1;
     sp->param_path = sp_strdup(param_path);
     sp->loader_param_path = sp_strdup(loader_path);
     if (sp->param_path == NULL || sp->loader_param_path == NULL) {
@@ -261,29 +266,76 @@ rm_err_t rm_sysparam_init(rm_sysparam_t *sp)
     return RM_OK;
 }
 
+static void sp_persisted_block(rm_sysparam_t *sp, uint8_t *block,
+                               int robot_id, int robot_type)
+{
+    memcpy(block, sp->block, sizeof(sp->block));
+    if (robot_id >= 0) {
+        block[SP_OFF_ROBOT_ID] = (uint8_t)robot_id;
+    }
+    if (robot_type >= 0) {
+        block[SP_OFF_ROBOT_TYPE] = (uint8_t)robot_type;
+    }
+}
+
+void rm_sysparam_pending_identity(rm_sysparam_t *sp, int *robot_id, int *robot_type)
+{
+    (void)rm_mutex_lock(&sp->lock);
+    *robot_id = sp->pending_id;
+    *robot_type = sp->pending_type;
+    (void)rm_mutex_unlock(&sp->lock);
+}
+
+rm_err_t rm_sysparam_stage_config(rm_sysparam_t *sp, uint32_t config_id,
+                                  const uint8_t *data, size_t len,
+                                  int robot_id, int robot_type)
+{
+    uint8_t block[RM_SYSPARAM_BLOCK_SIZE];
+    rm_err_t rc;
+
+    (void)rm_mutex_lock(&sp->lock);
+    robot_id = robot_id >= 0 ? robot_id : sp->pending_id;
+    robot_type = robot_type >= 0 ? robot_type : sp->pending_type;
+    sp_persisted_block(sp, block, robot_id, robot_type);
+    if (config_id != 0u) {
+        rc = rm_kv_put_pair(sp->kv, config_id, data, len,
+                            RM_CFG_PARAM_ID_SYSPARAM, block, sizeof(block));
+    } else {
+        rc = rm_kv_put_atomic(sp->kv, RM_CFG_PARAM_ID_SYSPARAM, block, sizeof(block));
+    }
+    if (rc == RM_OK) {
+        sp->pending_id = robot_id == sp->block[SP_OFF_ROBOT_ID] ? -1 : robot_id;
+        sp->pending_type = robot_type == sp->block[SP_OFF_ROBOT_TYPE] ? -1 : robot_type;
+    }
+    (void)rm_mutex_unlock(&sp->lock);
+    return rc;
+}
+
 rm_err_t rm_sysparam_save(rm_sysparam_t *sp)
 {
     uint8_t snapshot[RM_SYSPARAM_BLOCK_SIZE];
     rm_err_t result = RM_OK;
     int attempt;
+    uint8_t persisted[RM_SYSPARAM_BLOCK_SIZE];
 
     if (sp == NULL) {
         return RM_ERR_PARAM;
     }
     (void)rm_mutex_lock(&sp->lock);
+    sp_persisted_block(sp, persisted, sp->pending_id, sp->pending_type);
     if (sp->dirty != 0u) {
         memset(snapshot, 0, sizeof(snapshot));
         (void)rm_kv_get(sp->kv, RM_CFG_PARAM_ID_SYSPARAM, snapshot,
                         sizeof(snapshot));
-        if (memcmp(snapshot, sp->block, sizeof(snapshot)) != 0) {
+        if (memcmp(snapshot, persisted, sizeof(snapshot)) != 0) {
             result = RM_ERR;
             for (attempt = 0; attempt < SP_SAVE_RETRIES; attempt++) {
-                (void)rm_kv_put(sp->kv, RM_CFG_PARAM_ID_SYSPARAM, sp->block,
+                (void)rm_kv_put(sp->kv, RM_CFG_PARAM_ID_SYSPARAM, persisted,
                                 sizeof(sp->block));
                 memset(snapshot, 0, sizeof(snapshot));
                 (void)rm_kv_get(sp->kv, RM_CFG_PARAM_ID_SYSPARAM, snapshot,
                                 sizeof(snapshot));
-                if (memcmp(snapshot, sp->block, sizeof(snapshot)) == 0) {
+                if (memcmp(snapshot, persisted, sizeof(snapshot)) == 0) {
                     sp->dirty = 0u;
                     result = RM_OK;
                     break;
@@ -297,13 +349,24 @@ rm_err_t rm_sysparam_save(rm_sysparam_t *sp)
 
 void rm_sysparam_read(rm_sysparam_t *sp)
 {
+    uint8_t active_id;
+    uint8_t active_type;
+
     if (sp == NULL) {
         return;
     }
     (void)rm_mutex_lock(&sp->lock);
+    active_id = sp->block[SP_OFF_ROBOT_ID];
+    active_type = sp->block[SP_OFF_ROBOT_TYPE];
     memset(sp->block, 0, sizeof(sp->block));
     (void)rm_kv_get(sp->kv, RM_CFG_PARAM_ID_SYSPARAM, sp->block,
                     sizeof(sp->block));
+    if (sp->pending_id >= 0) {
+        sp->block[SP_OFF_ROBOT_ID] = active_id;
+    }
+    if (sp->pending_type >= 0) {
+        sp->block[SP_OFF_ROBOT_TYPE] = active_type;
+    }
     (void)rm_mutex_unlock(&sp->lock);
 }
 
@@ -803,30 +866,30 @@ int rm_transform_idx_to_module_type(const uint8_t module_info[2])
     type = module_info[0];
     sub = (uint8_t)(module_info[1] & 0x1fu);
     switch (type) {
-    case 0x0e:
-        return sub == 0u ? 0x10 : -1;
-    case 0x04:
-        return sub == 0u ? 0x0e : -1;
-    case 0x02:
+    case RM_WIRE_MOD_LOCATOR:
+        return sub == 0u ? (int)RM_MODULE_LOCATOR_IDX : -1;
+    case RM_WIRE_MOD_RFID:
+        return sub == 0u ? (int)RM_MODULE_RFID_IDX : -1;
+    case RM_WIRE_MOD_ARMOR:
         return sub < 10u ? (int)sub + 1 : -1;
-    case 0x03:
-        return sub < 3u ? (int)sub + 0x0b : -1;
-    case 0x05:
-        return sub == 0u ? 0 : -1;
-    case 0x06:
-        return sub == 0u ? 0x0f : -1;
-    case 0x20:
-        return sub < 7u ? (int)sub + 0x13 : -1;
-    case 0x21:
-        return sub < 3u ? (int)sub + 0x1a : -1;
-    case 0x22:
-        return sub < 3u ? (int)sub + 0x1d : -1;
-    case 0x0f:
-        return sub == 0u ? 0x11 : -1;
-    case 0x10:
-        return sub == 0u ? 0x12 : -1;
-    case 0x80:
-        return sub == 0u ? 0x20 : -1;
+    case RM_WIRE_MOD_SPEEDMON:
+        return sub < 3u ? (int)sub + (int)RM_MODULE_SPEEDMON_FIRST : -1;
+    case RM_WIRE_MOD_LIGHT_IND:
+        return sub == 0u ? (int)RM_MODULE_LIGHT_IDX : -1;
+    case RM_WIRE_MOD_CAMERA:
+        return sub == 0u ? (int)RM_MODULE_CAMERA_IDX : -1;
+    case RM_WIRE_MOD_EXT_A:
+        return sub < 7u ? (int)sub + (int)RM_MODULE_EXT_A_FIRST : -1;
+    case RM_WIRE_MOD_EXT_B:
+        return sub < 3u ? (int)sub + (int)RM_MODULE_EXT_B_FIRST : -1;
+    case RM_WIRE_MOD_EXT_C:
+        return sub < 3u ? (int)sub + (int)RM_MODULE_EXT_C_FIRST : -1;
+    case RM_WIRE_MOD_POWERMGR:
+        return sub == 0u ? (int)RM_MODULE_POWERMGR_IDX : -1;
+    case RM_WIRE_MOD_CAPMGR:
+        return sub == 0u ? (int)RM_MODULE_CAPMGR_IDX : -1;
+    case RM_WIRE_MOD_SERVER:
+        return sub == 0u ? (int)RM_MODULE_SERVER_IDX : -1;
     default:
         return -1;
     }

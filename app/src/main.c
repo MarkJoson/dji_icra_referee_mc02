@@ -9,6 +9,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+#include "rm/api/api_mode.h"
 
 #include "rm/app/context.h"
 #include "rm/osal/osal.h"
@@ -32,10 +35,13 @@ static void on_lifecycle(void *user, int action)
     }
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     rm_app_t *app;
     rm_app_cfg_t cfg;
+    int restart = 0;
+
+    (void)argc;
 
     (void)signal(SIGINT, on_signal);
     (void)signal(SIGTERM, on_signal);
@@ -43,6 +49,7 @@ int main(void)
 
     memset(&cfg, 0, sizeof(cfg));
     cfg.lifecycle = on_lifecycle;
+    rm_api_mode_load_config();
     app = rm_app_create_with(&cfg);
     if (app == NULL) {
         (void)fprintf(stderr, "wifiapp_v2: application init failed\n");
@@ -53,11 +60,16 @@ int main(void)
         rm_app_destroy(app);
         return 1;
     }
-    while (!g_stop_flag) {
-        rm_sleep_ms(100u);
+    while (!g_stop_flag && !(restart = rm_app_poll_api(app))) {
+        rm_sleep_ms(rm_api_mode_enabled() ? 10u : 100u);
     }
     (void)rm_app_stop(app);
     rm_app_destroy(app);
+    if (restart) {
+        execv("/proc/self/exe", argv);
+        perror("wifiapp_v2: restart");
+        return 1;
+    }
     if (g_reboot_requested) {
         int rc = system("reboot");
 

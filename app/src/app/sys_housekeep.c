@@ -25,6 +25,7 @@
 #include "rm/core/endian.h"
 #include "rm/osal/osal.h"
 #include "rm/osal/proc_exec.h"
+#include "rm/api/api_mode.h"
 
 #define HK_SSID_UNKNOWN "uNkNoWn1297nxiFwp2Lk"
 #define HK_SSID_GAME_AREA "RM-GAME-AREA"
@@ -47,6 +48,7 @@ struct rm_housekeep {
     uint32_t tick_ms;
 
     rm_mutex_t wifi_lock;
+    int wifi_events_started;
     uint8_t setup_type;
     uint8_t cur_type;
     uint8_t rssi;
@@ -467,7 +469,7 @@ void rm_housekeep_connect_type(rm_housekeep_t *hk, uint8_t ssid_type)
     int scan_ssid = 1;
     char hostname[32];
 
-    if (hk == NULL) {
+    if (rm_api_mode_enabled() || hk == NULL) {
         return;
     }
     switch (ssid_type) {
@@ -514,7 +516,7 @@ void rm_housekeep_connect_ssid(rm_housekeep_t *hk, const char *ssid)
 {
     char hostname[32];
 
-    if (hk == NULL || ssid == NULL) {
+    if (rm_api_mode_enabled() || hk == NULL || ssid == NULL) {
         return;
     }
     (void)rm_mutex_lock(&hk->wifi_lock);
@@ -601,7 +603,7 @@ int rm_housekeep_wifi_rssi(const rm_housekeep_t *hk)
 
 int rm_housekeep_wifi_connected(const rm_housekeep_t *hk)
 {
-    return rm_housekeep_wifi_cur_ssid_type(hk) != 0;
+    return !rm_api_mode_enabled() && rm_housekeep_wifi_cur_ssid_type(hk) != 0;
 }
 
 const char *rm_housekeep_wifi_ssid(const rm_housekeep_t *hk)
@@ -659,7 +661,7 @@ int rm_housekeep_wifi_scan_start(rm_housekeep_t *hk)
     char *line;
     rm_err_t rc;
 
-    if (hk == NULL) {
+    if (rm_api_mode_enabled() || hk == NULL) {
         return RM_ERR_PARAM;
     }
     capture = (char *)malloc(HK_WIFI_SCAN_CAP);
@@ -775,7 +777,7 @@ int rm_housekeep_link_allowed(rm_housekeep_t *hk, uint8_t port)
     if (port == 0u || port == 1u || port == 4u) {
         return 1;
     }
-    return rm_housekeep_wifi_cur_ssid_type(hk) != 0;
+    return !rm_api_mode_enabled() && rm_housekeep_wifi_cur_ssid_type(hk) != 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1037,6 +1039,9 @@ static void hk_startup_work_mode(rm_housekeep_t *hk)
                  : 0;
     area = rm_game_state_get_area(hk->cfg.game_state);
     work_mode = (int)rm_game_state_get_work_mode(hk->cfg.game_state);
+    if (rm_api_mode_enabled()) {
+        return;
+    }
     if (fun_en == 0) {
         if (area != 0u || work_mode != 0) {
             return;
@@ -1113,10 +1118,13 @@ rm_err_t rm_housekeep_start(rm_housekeep_t *hk)
     if (hk->running) {
         return RM_OK;
     }
-    if (hk->cfg.hal != NULL) {
-        (void)hk->cfg.hal->ops->wifi_event_start(hk->cfg.hal);
+    if (!rm_api_mode_enabled() && hk->cfg.hal != NULL) {
+        hk->wifi_events_started =
+            hk->cfg.hal->ops->wifi_event_start(hk->cfg.hal) == RM_OK;
     }
-    rm_housekeep_ntp_init(hk);
+    if (!rm_api_mode_enabled()) {
+        rm_housekeep_ntp_init(hk);
+    }
     rm_housekeep_coredump_init(hk);
     hk->running = 1;
     if (rm_thread_start(&hk->thread, hk_thread_main, hk,
@@ -1180,21 +1188,34 @@ size_t rm_housekeep_step(rm_housekeep_t *hk, uint64_t now_ms)
     }
     hk->now_ms = now_ms;
 
-    /* Wi-Fi pre/update counters (golden app_main_loop). */
-    if (hk->wifi_tick == 10u) {
-        hk->wifi_tick = 9u;
-        (void)rm_housekeep_wifi_pre(hk);
-    } else if (hk->wifi_tick == 0u) {
-        (void)rm_housekeep_wifi_update(hk);
-        if (rm_housekeep_wifi_update(hk) == RM_WIFI_CONN_AGAIN) {
-            hk->wifi_tick = 10u;
+    if (!rm_api_mode_enabled()) {
+        /* Wi-Fi pre/update counters (golden app_main_loop). */
+        if (hk->wifi_tick == 10u) {
+            hk->wifi_tick = 9u;
+            (void)rm_housekeep_wifi_pre(hk);
+        } else if (hk->wifi_tick == 0u) {
+            (void)rm_housekeep_wifi_update(hk);
+            if (rm_housekeep_wifi_update(hk) == RM_WIFI_CONN_AGAIN) {
+                hk->wifi_tick = 10u;
+            } else {
+                hk->wifi_tick = 19u;
+            }
         } else {
-            hk->wifi_tick = 19u;
+            hk->wifi_tick--;
         }
+        hk_wifi_events(hk, &consumed);
+
     } else {
-        hk->wifi_tick--;
+        if (hk->wifi_events_started) {
+            (void)hk->cfg.hal->ops->wifi_event_stop(hk->cfg.hal);
+            hk->wifi_events_started = 0;
+        }
+        if (hk->ntp_started) {
+            (void)hk->cfg.hal->ops->ntp_stop(hk->cfg.hal);
+            hk->ntp_started = 0;
+            hk->ntp_active = 0;
+        }
     }
-    hk_wifi_events(hk, &consumed);
 
     if (hk->usb_tick == 0u) {
         hk->usb_tick = 10u;
@@ -1216,7 +1237,9 @@ size_t rm_housekeep_step(rm_housekeep_t *hk, uint64_t now_ms)
             hk_startup_work_mode(hk);
         }
     }
-    hk_ntp_step(hk, now_ms);
+    if (!rm_api_mode_enabled()) {
+        hk_ntp_step(hk, now_ms);
+    }
 
     hk->ir_toggle = !hk->ir_toggle;
     if (hk->ir_toggle) {

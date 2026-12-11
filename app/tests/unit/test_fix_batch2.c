@@ -652,7 +652,7 @@ static void test_cold_boot_and_telemetry(void)
     memset(frame, 0, sizeof(frame));
     frame[0] = 0x5au;
     frame[8] = 0x80u;
-    mon_fx_publish(&fx, RM_CMD_FFFF, frame, 0x12u);
+    mon_fx_publish(&fx, RM_CMD_WILDCARD, frame, 0x12u);
     (void)rm_game_mon_step(fx.mon, 12001u);
     TEST_ASSERT_EQ_U64(rm_game_mon_last_heartbeat(fx.mon), 12001u);
     TEST_ASSERT_EQ_INT(rm_game_state_module_is_online(fx.gs, 0x20u), 0);
@@ -666,7 +666,7 @@ static void test_cold_boot_and_telemetry(void)
     frame[0] = 0x5au;
     frame[8] = 0x80u;
     frame[9] = 0u;
-    mon_fx_publish(&fx, RM_CMD_1500, frame, 0x12u);
+    mon_fx_publish(&fx, RM_CMD_ENV_HEARTBEAT, frame, 0x12u);
     (void)rm_module_mon_step(fx.mm, 12003u);
     TEST_ASSERT_EQ_INT(rm_game_state_module_is_online(fx.gs, 0x20u), 1);
 
@@ -688,7 +688,7 @@ static void test_cold_boot_and_telemetry(void)
     rm_put_le_f32(wire + 4u, 2.0f);
     rm_put_le_f32(wire + 8u, 3.0f);
     memcpy(frame + 0x0fu, wire, 12u);
-    mon_fx_publish(&fx, RM_CMD_1204, frame, 0x1du);
+    mon_fx_publish(&fx, RM_CMD_ROBOT_POSE, frame, 0x1du);
     memset(frame, 0, sizeof(frame));
     frame[0] = 0x5au;
     frame[9] = 1u;
@@ -696,11 +696,11 @@ static void test_cold_boot_and_telemetry(void)
     rm_put_le_f32(wire + 4u, 20.0f);
     rm_put_le_f32(wire + 8u, 30.0f);
     memcpy(frame + 0x0fu, wire, 12u);
-    mon_fx_publish(&fx, RM_CMD_1204, frame, 0x1du);
+    mon_fx_publish(&fx, RM_CMD_ROBOT_POSE, frame, 0x1du);
 
     /* First valid 0x0023 commit. */
     build_cfg_update(fx.rc, frame);
-    mon_fx_publish(&fx, RM_CMD_0023, frame, 0x15au);
+    mon_fx_publish(&fx, RM_CMD_CFG_TAB, frame, 0x15au);
     mon_fx_take_udp(&fx);
     (void)rm_game_mon_step(fx.mon, 13100u);
     TEST_ASSERT(rm_robot_cfg_get_valid(fx.rc));
@@ -737,7 +737,7 @@ static void test_side_effect_hooks(void)
     int found = 0;
 
     TEST_ASSERT_EQ_INT(mon_fixture_init(&fx), 0);
-    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mm, RM_CMD_1600),
+    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mm, RM_CMD_GAME_STATUS),
                        1);
     TEST_ASSERT_EQ_INT(
         rm_module_mon_topic_attached(fx.mm, RM_EVT_IR_COMMAND), 1);
@@ -747,14 +747,14 @@ static void test_side_effect_hooks(void)
     frame[0] = 0x5au;
     rm_put_le16(frame + 0x0fu, 5u);
     rm_put_le16(frame + 0x11u, 50u);
-    mon_fx_publish(&fx, RM_CMD_0002, frame, 0x15u);
+    mon_fx_publish(&fx, RM_CMD_GAME_CONTROL, frame, 0x15u);
     (void)rm_game_mon_step(fx.mon, 1000u);
     TEST_ASSERT_EQ_INT(fx.revive_count, 1);
     TEST_ASSERT_EQ_INT(fx.revive_value, 50);
 
     /* A successful 0x0023 commit calls armor_reset_cfg(). */
     build_cfg_update(fx.rc, frame);
-    mon_fx_publish(&fx, RM_CMD_0023, frame, 0x15au);
+    mon_fx_publish(&fx, RM_CMD_CFG_TAB, frame, 0x15au);
     (void)rm_game_mon_step(fx.mon, 1100u);
     TEST_ASSERT(rm_robot_cfg_get_valid(fx.rc));
     TEST_ASSERT_EQ_INT(fx.armor_reset_count, 1);
@@ -762,7 +762,7 @@ static void test_side_effect_hooks(void)
     /* 0x0085 paints the update screen and still sends the v0 0x008F. */
     memset(frame, 0, sizeof(frame));
     frame[0] = 0x5au;
-    mon_fx_publish(&fx, RM_CMD_0085, frame, 0x11u);
+    mon_fx_publish(&fx, RM_CMD_APP_UPDATE_MODE, frame, 0x11u);
     mon_fx_take_udp(&fx);
     (void)rm_game_mon_step(fx.mon, 1200u);
     TEST_ASSERT_EQ_INT(fx.update_count, 1);
@@ -784,11 +784,11 @@ static void test_side_effect_hooks(void)
     frame[0] = 0x5au;
     rm_put_le16(frame + 0x0fu, 6u);
     rm_put_le16(frame + 0x11u, 1u); /* 1 s timeout */
-    mon_fx_publish(&fx, RM_CMD_0002, frame, 0x15u);
+    mon_fx_publish(&fx, RM_CMD_GAME_CONTROL, frame, 0x15u);
     (void)rm_game_mon_step(fx.mon, 1400u);
     TEST_ASSERT_EQ_INT(rm_game_state_get_area(fx.gs), 8);
     TEST_ASSERT_EQ_INT(rm_module_mon_kick_out_active(fx.mm), 1);
-    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mm, RM_CMD_1600),
+    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mm, RM_CMD_GAME_STATUS),
                        0);
     TEST_ASSERT_EQ_INT(
         rm_module_mon_topic_attached(fx.mm, RM_EVT_IR_COMMAND), 0);
@@ -797,7 +797,7 @@ static void test_side_effect_hooks(void)
     /* Timeout leaves kick-out and restores both subscriptions. */
     (void)rm_game_mon_step(fx.mon, 2401u);
     TEST_ASSERT_EQ_INT(rm_module_mon_kick_out_active(fx.mm), 0);
-    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mm, RM_CMD_1600),
+    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mm, RM_CMD_GAME_STATUS),
                        1);
     TEST_ASSERT_EQ_INT(
         rm_module_mon_topic_attached(fx.mm, RM_EVT_IR_COMMAND), 1);
@@ -1122,7 +1122,7 @@ static void test_supervisor_country_coredump_log(void)
     memset(frame, 0, sizeof(frame));
     frame[0] = 0x5au;
     frame[8] = 5u;
-    appx_publish(&fx, RM_CMD_1407, frame, 0x15u);
+    appx_publish(&fx, RM_CMD_GET_COUNTRY_CODE, frame, 0x15u);
     (void)rm_module_mon_step(rm_app_module_mon(fx.app), 1000u);
     got = appx_read_cmd(&fx, 0x1407u, payload, sizeof(payload), &found);
     TEST_ASSERT_EQ_INT(found, 1);
@@ -1137,7 +1137,7 @@ static void test_supervisor_country_coredump_log(void)
     frame[0] = 0x5au;
     frame[8] = 5u;
     rm_put_le32(frame + 15u, 0x184u);
-    appx_publish(&fx, RM_CMD_1406, frame, 0x15u);
+    appx_publish(&fx, RM_CMD_SET_COUNTRY_CODE, frame, 0x15u);
     (void)rm_module_mon_step(rm_app_module_mon(fx.app), 1100u);
     got = appx_read_cmd(&fx, 0x1406u, payload, sizeof(payload), &found);
     TEST_ASSERT_EQ_INT(found, 1);
@@ -1153,7 +1153,7 @@ static void test_supervisor_country_coredump_log(void)
     frame[0] = 0x5au;
     frame[8] = 5u;
     rm_put_le32(frame + 15u, 0x188u);
-    appx_publish(&fx, RM_CMD_1406, frame, 0x15u);
+    appx_publish(&fx, RM_CMD_SET_COUNTRY_CODE, frame, 0x15u);
     (void)rm_module_mon_step(rm_app_module_mon(fx.app), 1200u);
     got = appx_read_cmd(&fx, 0x1406u, payload, sizeof(payload), &found);
     TEST_ASSERT_EQ_INT(found, 1);
@@ -1394,7 +1394,7 @@ static void test_supervisor_country_coredump_log(void)
         cmd_frame[8] = 5u;
         rm_put_le32(cmd_frame + 15u, 11u); /* sub-command 11 */
         cmd_frame[15u + 4u] = 1u;          /* fill 0xff */
-        appx_publish(&fx, RM_CMD_1414, cmd_frame, 0x3du);
+        appx_publish(&fx, RM_CMD_SERVER_TEST, cmd_frame, 0x3du);
         (void)rm_linktest_step(rm_app_linktest(fx.app), 2000u);
         rm_hal_mock_oled_get_fb(hal, oled_frame);
         for (i = 0u; i < sizeof(oled_frame); i++) {
@@ -1464,7 +1464,7 @@ static void test_supervisor_developer_camera_update_screen(void)
     /* The v0 0x008F reply still goes out through game_mon. */
     memset(frame, 0, sizeof(frame));
     frame[0] = 0x5au;
-    appx_publish(&fx, RM_CMD_0085, frame, 0x11u);
+    appx_publish(&fx, RM_CMD_APP_UPDATE_MODE, frame, 0x11u);
     (void)rm_game_mon_step(rm_app_game_mon(app), 1200u);
     appx_fixture_deinit(&fx);
 }
@@ -1655,7 +1655,7 @@ static void test_student_0202_shared_scratch(void)
     frame[1] = 0x25u;
     frame[8] = 0x80u;
     frame[9] = 0x12u;
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1700, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_GAME_START, frame,
                                      sizeof(frame)) > 0u);
     (void)rm_student_if_step(fx.stu, 20u); /* loop 3 */
     (void)rm_student_if_step(fx.stu, 30u); /* loop 4: event -> scratch */

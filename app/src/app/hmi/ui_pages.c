@@ -26,6 +26,36 @@
 #include "rm/core/endian.h"
 #include "rm/osal/osal.h"
 
+/*
+ * Synthetic page-action codes recorded by pages_note_action() for
+ * diagnostics (rm_ui_pages_last_action()): the high bits name the UI
+ * page, the low bits the selected item or action variant.
+ */
+#define UI_PAGE_ROBOT_ID     0x100
+#define UI_PAGE_ROBOT_TYPE   0x200
+#define UI_PAGE_ARMOR        0x300
+#define UI_PAGE_SHOOTER      0x400
+#define UI_PAGE_CAP          0x500
+#define UI_PAGE_GAME         0x600
+#define UI_PAGE_WIFI         0x700
+#define UI_PAGE_WIFI_SCAN    0x800
+#define UI_PAGE_MODULE_ERROR 0x900
+#define UI_PAGE_DEBUG        0xA00
+#define UI_PAGE_EXT_MODULE   0xB00
+#define UI_PAGE_RFID_WRITE   0xC00
+#define UI_PAGE_RFID_DIGIT   0xD00
+#define UI_PAGE_VTM          0xE00
+#define UI_PAGE_SPECIAL      0xF00
+#define UI_PAGE_COREDUMP     0x1000
+#define UI_PAGE_CUSTOM_0     0x1100
+#define UI_PAGE_CUSTOM_1     0x1200
+#define UI_PAGE_CUSTOM_2     0x1300
+#define UI_PAGE_CUSTOM_3     0x1400
+#define UI_ACT_LONG_VARIANT  0x001   /* wifi scan: long-enter variant */
+#define UI_ACT_GAME_CUSTOM   0x010   /* game page custom action      */
+#define UI_ACT_CUSTOM0_B     0x020   /* custom page 0 item 0x20      */
+
+
 #define PAGES_LIST_MAX 48u
 #define PAGES_CTX_MAX 48u
 #define PAGES_GAME_OPT_MAX 8u
@@ -155,6 +185,7 @@ struct rm_ui_pages {
 
     rm_ui_list_page_t *function_page;
     rm_ui_list_page_t *game_function_page;
+    rm_ui_list_page_t *api_page;
     rm_ui_list_page_t *game_wifi_page;
     rm_ui_list_page_t *game_debug_page;
     rm_ui_list_page_t *real_time_page;
@@ -1009,7 +1040,7 @@ static void pages_apply_robot_id(rm_ui_pages_t *pages, page_kind_t kind,
     default:
         return;
     }
-    pages_note_action(pages, 0x100u + (int)kind);
+    pages_note_action(pages, UI_PAGE_ROBOT_ID + (int)kind);
     pages_tip_id(pages, RM_UI_TEXT_TIPS_REBOOT, 1u, 0);
     rm_sysparam_set_robot_id(pages->cfg.sysparam, robot_id);
     (void)rm_sysparam_save(pages->cfg.sysparam);
@@ -1026,7 +1057,7 @@ static void pages_apply_robot_type(rm_ui_pages_t *pages, unsigned line)
         return;
     }
     robot_type = k_robot_type_map[line - 1u];
-    pages_note_action(pages, 0x200);
+    pages_note_action(pages, UI_PAGE_ROBOT_TYPE);
     pages_tip_id(pages, RM_UI_TEXT_TIPS_REBOOT, 1u, 0);
     if (robot_type != 1u && robot_type != 2u && robot_type != 3u) {
         uint32_t mask = rm_sysparam_get_fun_mask(pages->cfg.sysparam);
@@ -1053,7 +1084,7 @@ static void pages_armor_action(rm_ui_pages_t *pages, unsigned line)
 {
     uint8_t payload;
 
-    pages_note_action(pages, 0x300);
+    pages_note_action(pages, UI_PAGE_ARMOR);
     if (line == 11u) { /* Armor ID Reset */
         if (pages->cfg.armor != NULL) {
             rm_armor_reset_cfg(pages->cfg.armor);
@@ -1081,7 +1112,7 @@ static void pages_shooter_action(rm_ui_pages_t *pages, unsigned line,
     if (action != RM_UI_ACT_SHORT_ENTER) {
         return;
     }
-    pages_note_action(pages, 0x400 + (int)line);
+    pages_note_action(pages, UI_PAGE_SHOOTER + (int)line);
     /*
      * Golden ui_page_shooter_setup_cb(): row 1 starts the IMU calibration
      * (0x1203, one-byte zero payload) and row 2 cancels it (0x1206,
@@ -1115,7 +1146,7 @@ static void pages_cap_action(rm_ui_pages_t *pages, unsigned line)
 {
     uint8_t payload[8];
 
-    pages_note_action(pages, 0x500 + (int)line);
+    pages_note_action(pages, UI_PAGE_CAP + (int)line);
     if (line == 1u) {
         rm_put_be32(payload, 0x78000000u);
         rm_put_be32(payload + 4u, 0xc8000000u);
@@ -1193,7 +1224,7 @@ static void pages_game_apply(rm_ui_pages_t *pages, int opt, unsigned index)
     if (index >= count) {
         return;
     }
-    pages_note_action(pages, 0x600 + opt);
+    pages_note_action(pages, UI_PAGE_GAME + opt);
     /*
      * Golden max-* callbacks apply the selected table entry verbatim,
      * including the trailing -1 "Unlimit" sentinel: max HP only updates
@@ -1277,7 +1308,7 @@ static void pages_game_apply(rm_ui_pages_t *pages, int opt, unsigned index)
 
 static void pages_wifi_action(rm_ui_pages_t *pages, unsigned line)
 {
-    pages_note_action(pages, 0x700 + (int)line);
+    pages_note_action(pages, UI_PAGE_WIFI + (int)line);
     switch (line) {
     case 1u: /* scan */
         if (pages->cfg.wifi_scan_start != NULL) {
@@ -1346,8 +1377,9 @@ static void pages_wifi_scan_action(rm_ui_pages_t *pages, unsigned line,
     if (ssid == NULL || ssid[0] == '\0') {
         return;
     }
-    pages_note_action(pages, action == RM_UI_ACT_LONG_ENTER ? 0x801
-                                                            : 0x800);
+    pages_note_action(pages, action == RM_UI_ACT_LONG_ENTER
+                                ? UI_PAGE_WIFI_SCAN + UI_ACT_LONG_VARIANT
+                                : UI_PAGE_WIFI_SCAN);
     if (action == RM_UI_ACT_LONG_ENTER) {
         if (pages->cfg.sysparam != NULL) {
             rm_sysparam_set_remember_ssid(pages->cfg.sysparam, ssid);
@@ -1380,7 +1412,7 @@ static void pages_module_error_action(rm_ui_pages_t *pages,
         return;
     }
     module = ctx->err_ids[line - 1u];
-    pages_note_action(pages, 0x900 + module);
+    pages_note_action(pages, UI_PAGE_MODULE_ERROR + module);
     status = pages->cfg.errno_db != NULL
                  ? rm_module_status_code_str_get(pages->cfg.errno_db, module)
                  : NULL;
@@ -1392,7 +1424,7 @@ static void pages_debug_action(rm_ui_pages_t *pages, page_ctx_t *ctx,
 {
     uint8_t payload[3];
 
-    pages_note_action(pages, 0xa00 + (int)line);
+    pages_note_action(pages, UI_PAGE_DEBUG + (int)line);
     if (game_variant) {
         switch (line) {
         case 3u: { /* function enable mask */
@@ -1491,7 +1523,7 @@ static void pages_ext_module_action(rm_ui_pages_t *pages, unsigned line)
 {
     uint8_t payload[3];
 
-    pages_note_action(pages, 0xb00 + (int)line);
+    pages_note_action(pages, UI_PAGE_EXT_MODULE + (int)line);
     if (line == 4u) {
         memset(payload, 0, sizeof(payload));
         payload[0] = 1u;
@@ -1634,7 +1666,7 @@ static void pages_rfid_write_action(rm_ui_pages_t *pages, page_ctx_t *ctx,
     if (action != RM_UI_ACT_SHORT_ENTER) {
         return;
     }
-    pages_note_action(pages, 0xc00 + (int)line);
+    pages_note_action(pages, UI_PAGE_RFID_WRITE + (int)line);
     if (ctx->arg == 4) { /* Developer RFID write: 4 editable fields */
         if (line >= 1u && line <= 4u) {
             pages->rfid_digit_target = (uint8_t)(line - 1u);
@@ -1693,7 +1725,7 @@ static void pages_rfid_write_action(rm_ui_pages_t *pages, page_ctx_t *ctx,
 
 static void pages_rfid_digit_action(rm_ui_pages_t *pages, unsigned line)
 {
-    pages_note_action(pages, 0xd00 + (int)line);
+    pages_note_action(pages, UI_PAGE_RFID_DIGIT + (int)line);
     if (pages->rfid_digit_target < PAGES_RFID_FIELDS &&
         line >= 1u && line <= PAGES_RFID_DIGITS) {
         pages->rfid_fields[pages->rfid_digit_target] =
@@ -1707,7 +1739,7 @@ static void pages_vtm_action(rm_ui_pages_t *pages, unsigned line)
 {
     uint8_t code;
 
-    pages_note_action(pages, 0xe00 + (int)line);
+    pages_note_action(pages, UI_PAGE_VTM + (int)line);
     /*
      * Golden ui_page_vtm_country_code_cb(): row 1/2/3 select country
      * codes 0/1/2 and any other row selects 0xff.  Only the one-byte
@@ -1730,7 +1762,7 @@ static void pages_vtm_action(rm_ui_pages_t *pages, unsigned line)
 
 static void pages_special_action(rm_ui_pages_t *pages, unsigned line)
 {
-    pages_note_action(pages, 0xf00 + (int)line);
+    pages_note_action(pages, UI_PAGE_SPECIAL + (int)line);
     if (line < 1u || line > 5u) {
         return;
     }
@@ -1751,7 +1783,7 @@ static void pages_coredump_action(rm_ui_pages_t *pages, page_ctx_t *ctx,
     if (action != RM_UI_ACT_SHORT_ENTER) {
         return;
     }
-    pages_note_action(pages, 0x1000 + (int)line);
+    pages_note_action(pages, UI_PAGE_COREDUMP + (int)line);
     if (line == 1u) {
         int enabled = pages->cfg.coredump_enable_get != NULL
                           ? pages->cfg.coredump_enable_get(pages->cfg.user)
@@ -1847,7 +1879,7 @@ static void pages_execute(page_ctx_t *ctx, unsigned line,
             int max_hp = (int)rm_game_state_get_max_hp(pages->cfg.game_state);
 
             rm_game_state_set_cur_hp(pages->cfg.game_state, max_hp);
-            pages_note_action(pages, 0x610);
+            pages_note_action(pages, UI_PAGE_GAME + UI_ACT_GAME_CUSTOM);
             if (pages->cfg.robot_cfg != NULL) {
                 rm_robot_health_cfg_t health;
 
@@ -1879,7 +1911,7 @@ static void pages_execute(page_ctx_t *ctx, unsigned line,
             }
             rm_ui_i18n_language_update(pages->i18n, line == 1u ? 0 : 1);
             rm_ui_pages_relabel(pages);
-            pages_note_action(pages, 0x1100 + (int)line);
+            pages_note_action(pages, UI_PAGE_CUSTOM_0 + (int)line);
             pages_tip_id(pages, RM_UI_TEXT_TIPS_SETUP_SUCCESS, 2u, 0);
         }
         break;
@@ -1907,7 +1939,7 @@ static void pages_execute(page_ctx_t *ctx, unsigned line,
             pages->ext_count = 0u;
             pages->ext_dirty = 0;
             ctx->query_sent = 0;
-            pages_note_action(pages, 0x1220);
+            pages_note_action(pages, UI_PAGE_CUSTOM_1 + UI_ACT_CUSTOM0_B);
         } else if (line > 1u) {
             /*
              * Golden ui_page_inquire_ext_mon_cb() sets the refresh event
@@ -1915,7 +1947,7 @@ static void pages_execute(page_ctx_t *ctx, unsigned line,
              * the cache and issues a fresh 0x39A0 inquiry instead of
              * showing a static tip.
              */
-            pages_note_action(pages, 0x1200 + (int)line);
+            pages_note_action(pages, UI_PAGE_CUSTOM_1 + (int)line);
             memset(pages->ext, 0, sizeof(pages->ext));
             pages->ext_count = 0u;
             pages->ext_dirty = 0;
@@ -1927,7 +1959,7 @@ static void pages_execute(page_ctx_t *ctx, unsigned line,
         if (line >= 1u) {
             char text[40];
 
-            pages_note_action(pages, 0x1300 + (int)line);
+            pages_note_action(pages, UI_PAGE_CUSTOM_2 + (int)line);
             pages_ext_mon_text(pages, line - 1u, text, sizeof(text));
             pages_tip(pages, text[0] != '\0' ? text : "Ext module",
                       10000u, 1);
@@ -1935,7 +1967,7 @@ static void pages_execute(page_ctx_t *ctx, unsigned line,
         break;
     case PG_READ_VERSION:
         if (line >= 1u && line <= PAGES_READ_VERSION_TYPES) {
-            pages_note_action(pages, 0x1400 + (int)line);
+            pages_note_action(pages, UI_PAGE_CUSTOM_3 + (int)line);
             if (line == 1u) {
                 /* Golden Main Control row shows the local APP block. */
                 if (pages->version_app_page != NULL) {
@@ -2657,7 +2689,8 @@ void rm_ui_pages_relabel(rm_ui_pages_t *pages)
         return;
     }
     pages_relabel_list(pages, pages->function_page, k_function_ids,
-                       RM_ARRAY_SIZE(k_function_ids));
+                       pages->api_page != NULL && !pages->developer_enabled ?
+                           8u : RM_ARRAY_SIZE(k_function_ids));
     pages_relabel_list(pages, pages->robot_id_menu, k_robot_id_ids,
                        RM_ARRAY_SIZE(k_robot_id_ids));
     pages_relabel_list(pages, pages->module_menu, k_module_ids,
@@ -3070,6 +3103,11 @@ static rm_ui_list_page_t *make_rfid_write_page(rm_ui_pages_t *pages,
     return list;
 }
 
+int rm_ui_pages_in_game_area(const rm_ui_pages_t *pages)
+{
+    return pages->game_area;
+}
+
 static void pages_build_game_tree(rm_ui_pages_t *pages)
 {
     rm_ui_list_page_t *function_game;
@@ -3132,6 +3170,11 @@ static void pages_build_game_tree(rm_ui_pages_t *pages)
     (void)attach_item(pages, function_game, 4u, &debug_game->page, 1);
     (void)attach_item(pages, function_game, 5u,
                       &pages->read_version_page->page, 1);
+
+    if (pages->api_page != NULL) {
+        list_add_text(function_game, "API Mode");
+        function_game->page.child_short[6] = &pages->api_page->page;
+    }
 
     /* Game-area Wi-Fi page: only the live connection information. */
     list_add_text(wifi_game, "Connect Information");
@@ -3315,6 +3358,19 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
     pages->function_page->page.line_count = 8u;
     pages->function_page->page.child_count = 8u;
     pages->function_page->page.selected = 1u;
+
+    if (cfg->api_status != NULL) {
+        pages->api_page = list_alloc(pages, "ApiModePage");
+        if (pages->api_page == NULL) {
+            rm_ui_pages_destroy(pages);
+            return NULL;
+        }
+        list_add_text(pages->function_page, "API Mode");
+        if (attach_item(pages, pages->function_page, 8u, &pages->api_page->page, 1) != RM_OK) {
+            rm_ui_pages_destroy(pages);
+            return NULL;
+        }
+    }
 
     /* ---- robot ID / type ---------------------------------------- */
     list_add_text(pages->robot_id_menu,
@@ -3630,6 +3686,21 @@ void rm_ui_pages_developer_option(rm_ui_pages_t *pages, int enabled)
         return;
     }
     pages->developer_enabled = enabled != 0;
+    if (pages->api_page != NULL) {
+        rm_ui_list_page_t *menu = pages->function_page;
+
+        menu->count = 8u;
+        if (enabled) {
+            list_add_text(menu, pages_str(pages, RM_UI_TEXT_DEVELOPER_OPTION));
+            menu->page.child_short[8] = &pages->developer_page->page;
+        }
+        list_add_text(menu, "API Mode");
+        menu->page.child_short[menu->count - 1u] = &pages->api_page->page;
+        menu->page.line_count = menu->count;
+        menu->page.child_count = menu->count;
+        list_keep_selection(menu);
+        return;
+    }
     pages->function_page->count = enabled ? 9u : 8u;
     pages->function_page->page.line_count = pages->function_page->count;
     pages->function_page->page.child_count = pages->function_page->count;

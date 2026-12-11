@@ -126,12 +126,6 @@ static void lt_reply_server(rm_linktest_t *lt, uint16_t cmd,
 /* Lost range table                                                    */
 /* ------------------------------------------------------------------ */
 
-static uint32_t lt_bswap32(uint32_t value)
-{
-    return ((value >> 24) & 0xffu) | ((value >> 8) & 0xff00u) |
-           ((value << 8) & 0xff0000u) | ((value << 24) & 0xff000000u);
-}
-
 static void lt_lost_add(rm_linktest_t *lt, uint32_t first, uint32_t last)
 {
     int64_t span = (int64_t)(int32_t)(last - first) - 1;
@@ -174,7 +168,7 @@ void rm_linktest_config_cb(rm_linktest_t *lt, const uint8_t *frame,
     if (lt->send_len > RM_PROTO_MAX_PAYLOAD) {
         lt->send_len = RM_PROTO_MAX_PAYLOAD;
     }
-    lt->last_seq = 0xffffffffu;
+    lt->last_seq = UINT32_MAX;
 }
 
 void rm_linktest_rx_stats_cb(rm_linktest_t *lt, const uint8_t *frame,
@@ -199,7 +193,7 @@ void rm_linktest_rx_stats_cb(rm_linktest_t *lt, const uint8_t *frame,
     if ((int32_t)seq >= (int32_t)prev) {
         lt->last_seq = seq;
     }
-    lt_reply_server(lt, 0x0093u, p, payload_len);
+    lt_reply_server(lt, RM_CMD_TEST_DELAY_DOWN_ACK, p, payload_len);
 }
 
 void rm_linktest_lost_report_cb(rm_linktest_t *lt, const uint8_t *frame,
@@ -214,14 +208,14 @@ void rm_linktest_lost_report_cb(rm_linktest_t *lt, const uint8_t *frame,
     }
     peer_seq = rm_get_le32(frame + 0x0fu);
     lt_lost_add(lt, lt->last_seq, peer_seq - 1u);
-    lt->last_seq = 0xffffffffu;
+    lt->last_seq = UINT32_MAX;
 
     memset(report, 0, sizeof(report));
     report[9] = lt->lost_cnt;
     for (i = 0u; i < LT_LOST_MAX; i++) {
         rm_put_le16(report + 10u + i * 2u, lt->lost_seq[i]);
     }
-    lt_reply_server(lt, 0x0094u, report, sizeof(report));
+    lt_reply_server(lt, RM_CMD_TEST_DELAY_DOWN_RECORD, report, sizeof(report));
     memset(lt->result, 0, sizeof(lt->result));
     memset(lt->lost_seq, 0, sizeof(lt->lost_seq));
     lt->lost_cnt = 0u;
@@ -252,8 +246,8 @@ static rm_linktest_module_t *lt_module_find(rm_linktest_t *lt,
         m->robot_id = robot_id;
         m->robot_type = module_type;
         m->module_attr = module_attr;
-        m->delay_min = 0xffffffffu;
-        m->interval_min = 0xffffffffu;
+        m->delay_min = UINT32_MAX;
+        m->interval_min = UINT32_MAX;
         m->in_use = 1;
         return m;
     }
@@ -293,8 +287,8 @@ void rm_linktest_stats_record_cb(rm_linktest_t *lt, const uint8_t *frame,
     seq = (uint16_t)(rm_get_be32(p) & 0xffffu);
     ts = rm_get_be32(p + 0x0au);
     delay = (uint16_t)(now - ts);
-    rev_a = lt_bswap32(rm_get_be32(p + 0x0eu));
-    rev_b = lt_bswap32(rm_get_be32(p + 0x12u));
+    rev_a = rm_bswap32(rm_get_be32(p + 0x0eu));
+    rev_b = rm_bswap32(rm_get_be32(p + 0x12u));
     interval = (uint16_t)(rev_b - rev_a);
 
     if (m->recv_count != 0u) {
@@ -359,7 +353,7 @@ void rm_linktest_cmd_0x101_cb(rm_linktest_t *lt, const uint8_t *frame,
     cfg.retry_hook = lt_retry_hook_cb;
     cfg.ack_cb = lt_retry_ack_cb;
     cfg.user = lt;
-    lt_send_cfg(lt, &cfg, 0x0102u, frame + 0x0fu, payload_len, 0);
+    lt_send_cfg(lt, &cfg, RM_CMD_SERVERTEST_CFG_ACK, frame + 0x0fu, payload_len, 0);
 }
 
 void rm_linktest_cmd_0x102_cb(rm_linktest_t *lt, const uint8_t *frame,
@@ -383,14 +377,14 @@ void rm_linktest_cmd_0x102_cb(rm_linktest_t *lt, const uint8_t *frame,
     cfg.retry = 2u;
     cfg.period_ms = 500u;
     cfg.band = 1u;
-    lt_send_cfg(lt, &cfg, 0x0102u, frame + 0x0fu, payload_len, 0);
+    lt_send_cfg(lt, &cfg, RM_CMD_SERVERTEST_CFG_ACK, frame + 0x0fu, payload_len, 0);
 }
 
 static void lt_1414_reply(rm_linktest_t *lt, const uint8_t *frame,
                           uint8_t sub_cmd, uint8_t *reply)
 {
     *reply = sub_cmd;
-    lt_reply_requester(lt, frame, 0x1414u, reply, 0x2cu, 2u, 500u);
+    lt_reply_requester(lt, frame, RM_CMD_SERVER_TEST, reply, 0x2cu, 2u, 500u);
 }
 
 void rm_linktest_cmd_0x1414_cb(rm_linktest_t *lt, const uint8_t *frame,
@@ -649,7 +643,7 @@ static void lt_send_report(rm_linktest_t *lt)
     packet[5] = (uint8_t)((lt->send_len >> 16) & 0xffu);
     now = (uint64_t)(lt->now_ms != 0u ? lt->now_ms : rm_now_ms());
     rm_put_be32(packet + 6u, (uint32_t)(now >> 32));
-    rm_put_be32(packet + 10u, (uint32_t)(now & 0xffffffffu));
+    rm_put_be32(packet + 10u, (uint32_t)(now & UINT32_MAX));
     packet[0x16] = 0xffu;
     packet[0x17] = 0xffu;
     packet[0x18] = 0x1fu;
@@ -663,7 +657,7 @@ static void lt_send_report(rm_linktest_t *lt)
     cfg.period_ms = 0u;
     cfg.band = 0u;
     cfg.crypto = 0u;
-    lt_send_cfg(lt, &cfg, 0x0100u, packet, len, 1);
+    lt_send_cfg(lt, &cfg, RM_CMD_SERVERTEST_REPORT, packet, len, 1);
     lt->report_count++;
 }
 
@@ -692,25 +686,25 @@ static void lt_event_cb(rm_event_inbox_t *inbox, uint32_t topic,
 
     RM_UNUSED(inbox);
     switch (topic) {
-    case 0x0091u:
+    case RM_CMD_TEST_DELAY_DOWN_DATA:
         rm_linktest_rx_stats_cb(lt, (const uint8_t *)payload, len);
         break;
-    case 0x0092u:
+    case RM_CMD_TEST_DELAY_DOWN_COMPLETE:
         rm_linktest_lost_report_cb(lt, (const uint8_t *)payload, len);
         break;
-    case 0x0099u:
+    case RM_CMD_TEST_DELAY_ENV_DATA:
         rm_linktest_config_cb(lt, (const uint8_t *)payload, len);
         break;
-    case 0x0100u:
+    case RM_CMD_SERVERTEST_REPORT:
         rm_linktest_stats_record_cb(lt, (const uint8_t *)payload, len);
         break;
-    case 0x0101u:
+    case RM_CMD_SERVERTEST_CFG:
         rm_linktest_cmd_0x101_cb(lt, (const uint8_t *)payload, len);
         break;
-    case 0x0102u:
+    case RM_CMD_SERVERTEST_CFG_ACK:
         rm_linktest_cmd_0x102_cb(lt, (const uint8_t *)payload, len);
         break;
-    case 0x1414u:
+    case RM_CMD_SERVER_TEST:
         rm_linktest_cmd_0x1414_cb(lt, (const uint8_t *)payload, len);
         break;
     default:
@@ -720,19 +714,19 @@ static void lt_event_cb(rm_event_inbox_t *inbox, uint32_t topic,
 
 static rm_err_t lt_attach(rm_linktest_t *lt)
 {
-    if (rm_event_inbox_attach(lt->inbox, 0x0091u, 0x200u, lt_event_cb,
+    if (rm_event_inbox_attach(lt->inbox, RM_CMD_TEST_DELAY_DOWN_DATA, 0x200u, lt_event_cb,
                               lt) != RM_OK ||
-        rm_event_inbox_attach(lt->inbox, 0x0092u, 0x200u, lt_event_cb,
+        rm_event_inbox_attach(lt->inbox, RM_CMD_TEST_DELAY_DOWN_COMPLETE, 0x200u, lt_event_cb,
                               lt) != RM_OK ||
-        rm_event_inbox_attach(lt->inbox, 0x0099u, 0x200u, lt_event_cb,
+        rm_event_inbox_attach(lt->inbox, RM_CMD_TEST_DELAY_ENV_DATA, 0x200u, lt_event_cb,
                               lt) != RM_OK ||
-        rm_event_inbox_attach(lt->inbox, 0x0100u, 0x200u, lt_event_cb,
+        rm_event_inbox_attach(lt->inbox, RM_CMD_SERVERTEST_REPORT, 0x200u, lt_event_cb,
                               lt) != RM_OK ||
-        rm_event_inbox_attach(lt->inbox, 0x0101u, 0x1fu, lt_event_cb,
+        rm_event_inbox_attach(lt->inbox, RM_CMD_SERVERTEST_CFG, 0x1fu, lt_event_cb,
                               lt) != RM_OK ||
-        rm_event_inbox_attach(lt->inbox, 0x0102u, 0x15u, lt_event_cb,
+        rm_event_inbox_attach(lt->inbox, RM_CMD_SERVERTEST_CFG_ACK, 0x15u, lt_event_cb,
                               lt) != RM_OK ||
-        rm_event_inbox_attach(lt->inbox, 0x1414u, 0x3du, lt_event_cb,
+        rm_event_inbox_attach(lt->inbox, RM_CMD_SERVER_TEST, 0x3du, lt_event_cb,
                               lt) != RM_OK) {
         return RM_ERR_NOMEM;
     }
@@ -753,7 +747,7 @@ rm_linktest_t *rm_linktest_create(const rm_linktest_cfg_t *cfg)
     lt->cfg = *cfg;
     lt->tick_ms = cfg->tick_ms != 0u ? cfg->tick_ms : 1u;
     lt->countdown = -1;
-    lt->last_seq = 0xffffffffu;
+    lt->last_seq = UINT32_MAX;
     if (cfg->sysparam != NULL) {
         lt->robot_id = rm_sysparam_get_robot_id(cfg->sysparam);
         lt->robot_type = rm_sysparam_get_robot_type(cfg->sysparam);

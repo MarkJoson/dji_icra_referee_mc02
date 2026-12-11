@@ -469,7 +469,7 @@ static void test_student_1800_time_sync_and_events(void)
     rm_put_le16(req + 2, 0x0100u);
     rm_put_le16(req + 4, 0x0001u);
     rm_put_le16(req + 6, 0x0001u);
-    publish_cmd(fx.bus, RM_CMD_1800, 0x93u, 0x80u, 0u, req, 12u);
+    publish_cmd(fx.bus, RM_CMD_STUDENT_CMD, 0x93u, 0x80u, 0u, req, 12u);
     (void)rm_student_if_step(fx.stu, 1020u);
     got = wait_cmd(&fx, 1, 0x0029u, &frame, payload, sizeof(payload),
                    3000u);
@@ -480,7 +480,7 @@ static void test_student_1800_time_sync_and_events(void)
     /* 0x0028 time sync: LE16 1 + 11 bytes -> 0x1801 echo. */
     memset(req, 0, sizeof(req));
     rm_put_le16(req, 1u);
-    publish_cmd(fx.bus, RM_CMD_0028, 0x93u, 0x81u, 0u, req, 13u);
+    publish_cmd(fx.bus, RM_CMD_TIME_SYNC, 0x93u, 0x81u, 0u, req, 13u);
     (void)rm_student_if_step(fx.stu, 1030u);
     got = wait_1801_prefix(&fx, 0x01u, 0x00u, &frame, payload,
                            sizeof(payload), 3000u);
@@ -492,7 +492,7 @@ static void test_student_1800_time_sync_and_events(void)
     /* 0x1000 event notify class 1, sender attr 5 -> 0x1801 0206 05. */
     memset(req, 0, sizeof(req));
     req[8] = 1u;
-    publish_cmd(fx.bus, RM_CMD_1000, 0x1au, 0x82u, 0x05u, req, 11u);
+    publish_cmd(fx.bus, RM_CMD_ARMOR_HIT, 0x1au, 0x82u, 0x05u, req, 11u);
     (void)rm_student_if_step(fx.stu, 1040u);
     got = wait_1801_msg(&fx, 0x0206u, &frame, payload, sizeof(payload),
                         3000u);
@@ -536,7 +536,7 @@ static void test_student_shoot_report(void)
     req[0] = 9u;
     rm_put_le_f32(req + 1u, speed);
     rm_put_le_f32(req + 5u, heat);
-    publish_cmd(fx.bus, RM_CMD_1200, 0x26u, 0x83u, 0u, req, 0x17u);
+    publish_cmd(fx.bus, RM_CMD_SHOOTER_DETECT, 0x26u, 0x83u, 0u, req, 0x17u);
     (void)rm_student_if_step(fx.stu, 1050u);
 
     got = wait_1801_msg(&fx, 0x0207u, &frame, payload, sizeof(payload),
@@ -588,7 +588,7 @@ static void test_student_angle_cache(void)
     memcpy(req + 4, "ABCD", 4u);
     memcpy(req + 8, "WXYZ", 4u);
     /* Shooter slot 1 (sender attr low 5 bits). */
-    publish_cmd(fx.bus, RM_CMD_1204, 0x1du, 0x83u, 0x01u, req, 12u);
+    publish_cmd(fx.bus, RM_CMD_ROBOT_POSE, 0x1du, 0x83u, 0x01u, req, 12u);
     (void)rm_student_if_step(fx.stu, 2000u);
 
     /* Module 0x0C offline -> slot 0 (the other slot was not cached). */
@@ -596,7 +596,7 @@ static void test_student_angle_cache(void)
     TEST_ASSERT_MEM_EQ(pkt + 12, "\x00\x00\x00\x00", 4u);
 
     /* Inject slot 0 and make module 0x0C online -> slot 1 is used. */
-    publish_cmd(fx.bus, RM_CMD_1204, 0x1du, 0x83u, 0x00u, req, 12u);
+    publish_cmd(fx.bus, RM_CMD_ROBOT_POSE, 0x1du, 0x83u, 0x00u, req, 12u);
     (void)rm_student_if_step(fx.stu, 2010u);
     rm_game_state_module_online_add(fx.gs, 0x0cu);
     (void)rm_student_build_0203(fx.stu, pkt);
@@ -701,7 +701,7 @@ static void test_autotest_registry_and_queries(void)
 
     /* Module info before entering mode: status 1 (not yet passed). */
     memset(req, 0, sizeof(req));
-    publish_cmd(fx.bus, RM_CMD_00E9, 0x75u, 0x80u, 0u, req, 0u);
+    publish_cmd(fx.bus, RM_CMD_AUTOTEST_REQ_5, 0x75u, 0x80u, 0u, req, 0u);
     (void)rm_autotest_step(fx.at, 1000u);
     got = wait_cmd(&fx, 1, 0x00Eau, &frame, payload, sizeof(payload),
                    3000u);
@@ -711,7 +711,7 @@ static void test_autotest_registry_and_queries(void)
 
     /* Enter mode (0xEB payload[0]=1). */
     req[0] = 1u;
-    publish_cmd(fx.bus, RM_CMD_00EB, 0x75u, 0x80u, 0x05u, req, 1u);
+    publish_cmd(fx.bus, RM_CMD_AUTOTEST_REQ_6, 0x75u, 0x80u, 0x05u, req, 1u);
     (void)rm_autotest_step(fx.at, 1010u);
     got = wait_cmd(&fx, 1, 0x00ECu, &frame, payload, sizeof(payload),
                    3000u);
@@ -722,7 +722,7 @@ static void test_autotest_registry_and_queries(void)
     TEST_ASSERT(rm_autotest_mode_active(fx.at) == 1);
 
     /* Modules num -> 4 ok, 0 failed. */
-    publish_cmd(fx.bus, RM_CMD_00E9, 0x75u, 0x80u, 0u, req, 0u);
+    publish_cmd(fx.bus, RM_CMD_AUTOTEST_REQ_5, 0x75u, 0x80u, 0u, req, 0u);
     (void)rm_autotest_step(fx.at, 1020u);
     got = wait_cmd(&fx, 1, 0x00Eau, &frame, payload, sizeof(payload),
                    3000u);
@@ -732,7 +732,7 @@ static void test_autotest_registry_and_queries(void)
 
     /* Module info slot 0 -> autotest_temp, 5 cases / 4 observables. */
     memset(req, 0, sizeof(req));
-    publish_cmd(fx.bus, RM_CMD_00E7, 0x75u, 0x80u, 0u, req, 2u);
+    publish_cmd(fx.bus, RM_CMD_AUTOTEST_REQ_4, 0x75u, 0x80u, 0u, req, 2u);
     (void)rm_autotest_step(fx.at, 1030u);
     got = wait_cmd(&fx, 1, 0x00E8u, &frame, payload, sizeof(payload),
                    3000u);
@@ -748,7 +748,7 @@ static void test_autotest_registry_and_queries(void)
     memset(req, 0, sizeof(req));
     req[2] = 0u;
     rm_put_be16(req + 3, 0u);
-    publish_cmd(fx.bus, RM_CMD_00E5, 0x75u, 0x80u, 0u, req, 5u);
+    publish_cmd(fx.bus, RM_CMD_AUTOTEST_REQ_3, 0x75u, 0x80u, 0u, req, 5u);
     (void)rm_autotest_step(fx.at, 1040u);
     got = wait_cmd(&fx, 1, 0x00E6u, &frame, payload, sizeof(payload),
                    3000u);
@@ -760,7 +760,7 @@ static void test_autotest_registry_and_queries(void)
 
     /* Case item 0 -> data1, type 0, flag 4, aux return_val. */
     memset(req, 0, sizeof(req));
-    publish_cmd(fx.bus, RM_CMD_00E3, 0x75u, 0x80u, 0u, req, 4u);
+    publish_cmd(fx.bus, RM_CMD_AUTOTEST_REQ_2, 0x75u, 0x80u, 0u, req, 4u);
     (void)rm_autotest_step(fx.at, 1050u);
     got = wait_cmd(&fx, 1, 0x00E4u, &frame, payload, sizeof(payload),
                    3000u);
@@ -776,7 +776,7 @@ static void test_autotest_registry_and_queries(void)
     /* Observable item 3 -> obse_str (string type 10). */
     memset(req, 0, sizeof(req));
     rm_put_be16(req + 2, 3u);
-    publish_cmd(fx.bus, RM_CMD_00E1, 0x75u, 0x80u, 0u, req, 6u);
+    publish_cmd(fx.bus, RM_CMD_AUTOTEST_REQ_1, 0x75u, 0x80u, 0u, req, 6u);
     (void)rm_autotest_step(fx.at, 1060u);
     got = wait_cmd(&fx, 1, 0x00E2u, &frame, payload, sizeof(payload),
                    3000u);
@@ -789,7 +789,7 @@ static void test_autotest_registry_and_queries(void)
     memset(req, 0, sizeof(req));
     req[4] = 0xaau;
     req[5] = 0xbbu;
-    publish_cmd(fx.bus, RM_CMD_00EF, 0x75u, 0x80u, 0u, req, 6u);
+    publish_cmd(fx.bus, RM_CMD_AUTOTEST_REQ_8, 0x75u, 0x80u, 0u, req, 6u);
     (void)rm_autotest_step(fx.at, 1070u);
     got = wait_cmd(&fx, 1, 0x00F0u, &frame, payload, sizeof(payload),
                    3000u);
@@ -815,7 +815,7 @@ static void test_autotest_observables_and_forward(void)
     TEST_ASSERT(fx.at != NULL);
 
     req[0] = 1u;
-    publish_cmd(fx.bus, RM_CMD_00EB, 0x75u, 0x80u, 0x05u, req, 1u);
+    publish_cmd(fx.bus, RM_CMD_AUTOTEST_REQ_6, 0x75u, 0x80u, 0x05u, req, 1u);
     (void)rm_autotest_step(fx.at, 1000u);
     TEST_ASSERT(wait_cmd(&fx, 1, 0x00ECu, &frame, payload, sizeof(payload),
                          3000u) == 0x14);
@@ -823,7 +823,7 @@ static void test_autotest_observables_and_forward(void)
     /* Frequency module 0 = 10 packets/s. */
     memset(req, 0, sizeof(req));
     req[2] = 10u;
-    publish_cmd(fx.bus, RM_CMD_00ED, 0x75u, 0x80u, 0u, req, 3u);
+    publish_cmd(fx.bus, RM_CMD_AUTOTEST_REQ_7, 0x75u, 0x80u, 0u, req, 3u);
     (void)rm_autotest_step(fx.at, 1010u);
     TEST_ASSERT(wait_cmd(&fx, 1, 0x00EEu, &frame, payload, sizeof(payload),
                          3000u) == 1);
@@ -856,7 +856,7 @@ static void test_autotest_observables_and_forward(void)
 
     /* 0x0030 forward mode switch is global. */
     req[0] = 2u;
-    publish_cmd(fx.bus, RM_CMD_0030, 0x12u, 0x80u, 0u, req, 1u);
+    publish_cmd(fx.bus, RM_CMD_COMM_TEST, 0x12u, 0x80u, 0u, req, 1u);
     (void)rm_autotest_step(fx.at, 1200u);
     TEST_ASSERT_EQ_U64(rm_proto_engine_get_forward_mode(fx.engine), 2u);
     TEST_ASSERT_EQ_U64(rm_autotest_forward_switch_count(fx.at), 1u);
@@ -902,12 +902,12 @@ static void test_linktest_reports_and_lost(void)
     rm_put_le32(req, 1u);
     rm_put_le32(req + 4, 2u);
     rm_put_le16(req + 8, 4u);
-    publish_cmd(fx.bus, RM_CMD_0099, 0x200u, 0x80u, 0u, req, 12u);
+    publish_cmd(fx.bus, RM_CMD_TEST_DELAY_ENV_DATA, 0x200u, 0x80u, 0u, req, 12u);
     (void)rm_linktest_step(fx.lt, 1000u);
     TEST_ASSERT_EQ_INT(rm_linktest_countdown(fx.lt), 1);
     TEST_ASSERT_EQ_U64(rm_linktest_report_count(fx.lt), 1u);
 
-    got = wait_cmd(&fx, 0, RM_CMD_0100, &frame, payload, sizeof(payload),
+    got = wait_cmd(&fx, 0, RM_CMD_SERVERTEST_REPORT, &frame, payload, sizeof(payload),
                    3000u);
     TEST_ASSERT(got == 0x1c + 4);
     TEST_ASSERT_EQ_U64(frame.version, RM_PROTO_VERSION_V0);
@@ -919,7 +919,7 @@ static void test_linktest_reports_and_lost(void)
     TEST_ASSERT_EQ_INT(rm_linktest_countdown(fx.lt), 1);
 
     (void)rm_linktest_step(fx.lt, 1010u);
-    got = wait_cmd(&fx, 0, RM_CMD_0100, &frame, payload, sizeof(payload),
+    got = wait_cmd(&fx, 0, RM_CMD_SERVERTEST_REPORT, &frame, payload, sizeof(payload),
                    3000u);
     TEST_ASSERT(got == 0x1c + 4);
     TEST_ASSERT_EQ_INT(rm_linktest_countdown(fx.lt), 0);
@@ -930,7 +930,7 @@ static void test_linktest_reports_and_lost(void)
     rm_put_le32(req, 5u);
     rm_put_le32(req + 4, 1000u);
     rm_put_le32(req + 8, 0xdeadbeefu);
-    publish_cmd(fx.bus, RM_CMD_0091, 0x200u, 0x80u, 0u, req, 12u);
+    publish_cmd(fx.bus, RM_CMD_TEST_DELAY_DOWN_DATA, 0x200u, 0x80u, 0u, req, 12u);
     (void)rm_linktest_step(fx.lt, 1030u);
     got = wait_cmd(&fx, 1, 0x0093u, &frame, payload, sizeof(payload),
                    3000u);
@@ -941,7 +941,7 @@ static void test_linktest_reports_and_lost(void)
     /* 0x92 lost report -> 0x94 with the LE16 lost table at +10. */
     memset(req, 0, sizeof(req));
     rm_put_le32(req, 10u);
-    publish_cmd(fx.bus, RM_CMD_0092, 0x200u, 0x80u, 0u, req, 4u);
+    publish_cmd(fx.bus, RM_CMD_TEST_DELAY_DOWN_COMPLETE, 0x200u, 0x80u, 0u, req, 4u);
     (void)rm_linktest_step(fx.lt, 1040u);
     got = wait_cmd(&fx, 1, 0x0094u, &frame, payload, sizeof(payload),
                    3000u);
@@ -984,9 +984,9 @@ static void test_linktest_commands_and_retry_hook(void)
     /* 0x101 -> 0x102 echo with retry 5 / period 1000 / band 1. */
     memset(req, 0, sizeof(req));
     memcpy(req, "linktest", 8u);
-    publish_cmd(fx.bus, RM_CMD_0101, 0x1fu, 0x80u, 0u, req, 8u);
+    publish_cmd(fx.bus, RM_CMD_SERVERTEST_CFG, 0x1fu, 0x80u, 0u, req, 8u);
     (void)rm_linktest_step(fx.lt, 1100u);
-    got = wait_cmd(&fx, 1, RM_CMD_0102, &frame, payload, sizeof(payload),
+    got = wait_cmd(&fx, 1, RM_CMD_SERVERTEST_CFG_ACK, &frame, payload, sizeof(payload),
                    3000u);
     TEST_ASSERT(got == 8);
     TEST_ASSERT_MEM_EQ(payload, req, 8u);
@@ -996,9 +996,9 @@ static void test_linktest_commands_and_retry_hook(void)
     /* Incoming 0x102 is answered with a 0x102 echo (retry 2 / 500 ms). */
     memset(req, 0, sizeof(req));
     memcpy(req, "abc", 3u);
-    publish_cmd(fx.bus, RM_CMD_0102, 0x15u, 0x80u, 0u, req, 3u);
+    publish_cmd(fx.bus, RM_CMD_SERVERTEST_CFG_ACK, 0x15u, 0x80u, 0u, req, 3u);
     (void)rm_linktest_step(fx.lt, 1105u);
-    got = wait_cmd(&fx, 1, RM_CMD_0102, &frame, payload, sizeof(payload),
+    got = wait_cmd(&fx, 1, RM_CMD_SERVERTEST_CFG_ACK, &frame, payload, sizeof(payload),
                    3000u);
     TEST_ASSERT(got == 3);
     TEST_ASSERT_MEM_EQ(payload, req, 3u);
@@ -1007,9 +1007,9 @@ static void test_linktest_commands_and_retry_hook(void)
     /* 0x1414 sub-command 3 -> identity reply. */
     memset(req, 0, sizeof(req));
     rm_put_le32(req, 3u);
-    publish_cmd(fx.bus, RM_CMD_1414, 0x3du, 0x80u, 0u, req, 6u);
+    publish_cmd(fx.bus, RM_CMD_SERVER_TEST, 0x3du, 0x80u, 0u, req, 6u);
     (void)rm_linktest_step(fx.lt, 1110u);
-    got = wait_cmd(&fx, 1, RM_CMD_1414, &frame, payload, sizeof(payload),
+    got = wait_cmd(&fx, 1, RM_CMD_SERVER_TEST, &frame, payload, sizeof(payload),
                    3000u);
     TEST_ASSERT(got == 0x2c);
     TEST_ASSERT_EQ_U64(payload[0], 3u);
@@ -1025,7 +1025,7 @@ static void test_linktest_commands_and_retry_hook(void)
     params.sender_robot_id = 0u;
     params.receiver_robot_type = 0x0fu;
     params.sender_module_type = 0x80u;
-    params.cmd_id = RM_CMD_0101;
+    params.cmd_id = RM_CMD_SERVERTEST_CFG;
     params.payload = req;
     params.payload_len = 16u;
     TEST_ASSERT_EQ_INT(rm_proto_frame_encode(&params, wire, sizeof(wire),
@@ -1049,7 +1049,7 @@ static void test_linktest_commands_and_retry_hook(void)
     memset(req, 0, sizeof(req));
     rm_put_le32(req, 12u);
     req[4] = 1u;
-    publish_cmd(fx.bus, RM_CMD_1414, 0x3du, 0x80u, 0u, req, 6u);
+    publish_cmd(fx.bus, RM_CMD_SERVER_TEST, 0x3du, 0x80u, 0u, req, 6u);
     (void)rm_linktest_step(fx.lt, 1120u);
     TEST_ASSERT_EQ_U64(rm_proto_engine_server_port(fx.engine), 1u);
 
@@ -1212,7 +1212,7 @@ static void autotest_mode(fixture_t *fx)
 
     memset(req, 0, sizeof(req));
     req[0] = 1u;
-    publish_cmd(fx->bus, RM_CMD_00EB, 0x75u, 0x80u, 0x05u, req, 1u);
+    publish_cmd(fx->bus, RM_CMD_AUTOTEST_REQ_6, 0x75u, 0x80u, 0x05u, req, 1u);
     (void)rm_autotest_step(fx->at, 1000u);
     TEST_ASSERT(rm_autotest_mode_active(fx->at) == 1);
     TEST_ASSERT(wait_cmd(fx, 1, 0x00ECu, NULL, reply, sizeof(reply),
@@ -1231,7 +1231,7 @@ static void publish_case_data(fixture_t *fx, uint8_t module,
     if (len > 0u) {
         memcpy(req + 4u, data, len);
     }
-    publish_cmd(fx->bus, RM_CMD_00EF, 0x75u, 0x80u, 0u, req,
+    publish_cmd(fx->bus, RM_CMD_AUTOTEST_REQ_8, 0x75u, 0x80u, 0u, req,
                 len + 4u);
     (void)rm_autotest_step(fx->at, 1100u);
 }
@@ -1550,7 +1550,7 @@ static void test_autotest_0030_emits_no_reply(void)
     autotest_mode(&fx);
 
     req[0] = 2u;
-    publish_cmd(fx.bus, RM_CMD_0030, 0x12u, 0x80u, 0u, req, 1u);
+    publish_cmd(fx.bus, RM_CMD_COMM_TEST, 0x12u, 0x80u, 0u, req, 1u);
     (void)rm_autotest_step(fx.at, 1200u);
     TEST_ASSERT_EQ_U64(rm_proto_engine_get_forward_mode(fx.engine), 2u);
     TEST_ASSERT_EQ_U64(rm_autotest_forward_switch_count(fx.at), 1u);
@@ -1573,7 +1573,7 @@ static void test_linktest_1414_scan_arg_and_language(void)
     memset(req, 0, sizeof(req));
     rm_put_le32(req, 7u);
     req[4] = 1u;
-    publish_cmd(fx.bus, RM_CMD_1414, 0x3du, 0x80u, 0u, req, 6u);
+    publish_cmd(fx.bus, RM_CMD_SERVER_TEST, 0x3du, 0x80u, 0u, req, 6u);
     (void)rm_linktest_step(fx.lt, 1000u);
     TEST_ASSERT_EQ_U64(rm_linktest_scan_test_mode(fx.lt), 1u);
     TEST_ASSERT_EQ_U64(fx.scan_test_mode, 1u);
@@ -1583,14 +1583,14 @@ static void test_linktest_1414_scan_arg_and_language(void)
     memset(req, 0, sizeof(req));
     rm_put_le32(req, 13u);
     req[4] = 0u;
-    publish_cmd(fx.bus, RM_CMD_1414, 0x3du, 0x80u, 0u, req, 6u);
+    publish_cmd(fx.bus, RM_CMD_SERVER_TEST, 0x3du, 0x80u, 0u, req, 6u);
     (void)rm_linktest_step(fx.lt, 1010u);
     TEST_ASSERT_EQ_INT(rm_sysparam_get_fun_en(fx.sp, 2), 0);
     TEST_ASSERT_EQ_INT(fx.language_updates, 1);
     TEST_ASSERT_EQ_INT(fx.language_index, 0);
 
     /* No change -> no second live relabel. */
-    publish_cmd(fx.bus, RM_CMD_1414, 0x3du, 0x80u, 0u, req, 6u);
+    publish_cmd(fx.bus, RM_CMD_SERVER_TEST, 0x3du, 0x80u, 0u, req, 6u);
     (void)rm_linktest_step(fx.lt, 1020u);
     TEST_ASSERT_EQ_INT(fx.language_updates, 1);
 

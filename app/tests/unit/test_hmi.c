@@ -885,6 +885,83 @@ static void test_hmi_update_screen_enables_oled(void)
     fixture_deinit(&fx);
 }
 
+static rm_api_status_t test_api_status(void *user)
+{
+    rm_api_status_t snapshot = {0};
+
+    RM_UNUSED(user);
+    snapshot.enabled = 1;
+    return snapshot;
+}
+
+static void test_api_request(void *user)
+{
+    unsigned *requests = user;
+
+    ++*requests;
+}
+
+static void test_physical_enter(fixture_t *fx, uint64_t now)
+{
+    unsigned i;
+
+    rm_hal_mock_gpio_set(fx->hal, RM_CFG_GPIO_KEY3_PIN, 0);
+    for (i = 0; i < 4u; i++) {
+        (void)rm_hmi_step(fx->hmi, now + i * 10u);
+    }
+    rm_hal_mock_gpio_set(fx->hal, RM_CFG_GPIO_KEY3_PIN, 1);
+    (void)rm_hmi_step(fx->hmi, now + 40u);
+}
+
+static void test_api_physical_confirm(void)
+{
+    fixture_t fx;
+    rm_hmi_cfg_t cfg = {0};
+    rm_ui_nav_t *nav;
+    rm_ui_pages_t *pages;
+    rm_ui_page_t *page;
+    unsigned requests = 0;
+    unsigned i;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    cfg.bus = fx.bus;
+    cfg.hal = fx.hal;
+    cfg.sysparam = fx.sp;
+    cfg.robot_cfg = fx.rc;
+    cfg.game_state = fx.gs;
+    cfg.threadless = 1;
+    cfg.api_status = test_api_status;
+    cfg.api_request = test_api_request;
+    cfg.user = &requests;
+    fx.hmi = rm_hmi_create(&cfg);
+    TEST_ASSERT(fx.hmi != NULL);
+    TEST_ASSERT_EQ_INT(rm_hmi_start(fx.hmi), RM_OK);
+    for (i = 0u; i < RM_CFG_GPIO_KEY_COUNT; i++) {
+        static const unsigned pins[] = {11u, 12u, 14u, 16u};
+
+        rm_hal_mock_gpio_set(fx.hal, pins[i], 1);
+    }
+
+    nav = rm_hmi_nav(fx.hmi);
+    pages = rm_hmi_pages(fx.hmi);
+    page = rm_ui_pages_find(pages, "ApiModePage");
+    TEST_ASSERT(page != NULL);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_set_current(nav, page), RM_OK);
+    (void)rm_ui_nav_key(nav, RM_UI_KEY_ENTER);
+    TEST_ASSERT_EQ_INT(requests, 0);
+    test_physical_enter(&fx, 100u);
+    TEST_ASSERT_EQ_INT(requests, 0);
+    test_physical_enter(&fx, 200u);
+    TEST_ASSERT_EQ_INT(requests, 1);
+
+    TEST_ASSERT_EQ_INT(rm_ui_pages_enter(pages, 1), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_set_current(nav, page), RM_OK);
+    test_physical_enter(&fx, 300u);
+    test_physical_enter(&fx, 400u);
+    TEST_ASSERT_EQ_INT(requests, 1);
+    fixture_deinit(&fx);
+}
+
 int main(void)
 {
     RUN_TEST(test_canvas_pixels_fonts);
@@ -896,5 +973,6 @@ int main(void)
     RUN_TEST(test_hmi_lifecycle_and_events);
     RUN_TEST(test_hmi_atsha_watchdog_fault);
     RUN_TEST(test_hmi_update_screen_enables_oled);
+    RUN_TEST(test_api_physical_confirm);
     return rm_test_summary("test_hmi");
 }

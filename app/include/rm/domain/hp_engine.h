@@ -33,6 +33,9 @@ typedef struct rm_hp_engine_cfg {
     rm_game_state_t *state;     /* required */
     rm_robot_cfg_t *robot_cfg;  /* required */
     rm_power_shooter_t *power;  /* required */
+    void (*settled)(void *user, uint32_t topic, uint8_t channel,
+                    uint8_t detail, float metric, int32_t before, int32_t after);
+    void *user;
     uint32_t tick_ms;           /* 0 => RM_HP_THREAD_PERIOD_MS */
 } rm_hp_engine_cfg_t;
 

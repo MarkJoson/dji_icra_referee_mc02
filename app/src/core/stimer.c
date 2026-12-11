@@ -116,8 +116,8 @@ static void *stimer_thread(void *arg)
         if (timer->deadline_ms > now) {
             uint64_t remaining = timer->deadline_ms - now;
 
-            if (remaining > 0xffffffffu) {
-                remaining = 0xffffffffu;
+            if (remaining > UINT32_MAX) {
+                remaining = UINT32_MAX;
             }
             (void)rm_cond_timedwait_ms(&mgr->cond, &mgr->mutex,
                                        (uint32_t)remaining);
@@ -384,7 +384,7 @@ uint32_t rm_stimer_remaining_ms(rm_stimer_t *timer)
     if (timer->active && timer->deadline_ms > now) {
         uint64_t diff = timer->deadline_ms - now;
 
-        remaining = diff > 0xffffffffu ? 0xffffffffu : (uint32_t)diff;
+        remaining = diff > UINT32_MAX ? UINT32_MAX : (uint32_t)diff;
     }
     (void)rm_mutex_unlock(&timer->manager->mutex);
     return remaining;

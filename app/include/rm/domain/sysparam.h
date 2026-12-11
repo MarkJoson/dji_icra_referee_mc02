@@ -80,6 +80,10 @@ void rm_sysparam_destroy(rm_sysparam_t *sp);
 rm_err_t rm_sysparam_init(rm_sysparam_t *sp);
 
 /* Golden sysparam_save().  Returns 0 or -1 (RM_ERR). */
+void rm_sysparam_pending_identity(rm_sysparam_t *sp, int *robot_id, int *robot_type);
+rm_err_t rm_sysparam_stage_config(rm_sysparam_t *sp, uint32_t config_id,
+                                  const uint8_t *data, size_t len,
+                                  int robot_id, int robot_type);
 rm_err_t rm_sysparam_save(rm_sysparam_t *sp);
 
 /* Golden sysparam_read(): reload param id 1 without re-checking magic. */
@@ -93,6 +97,14 @@ uint32_t rm_sysparam_get_app_version(rm_sysparam_t *sp);
 
 /* 5-byte identity: {robot_type, robot_id, reserved, pad, pad}. */
 void rm_sysparam_get_identity(rm_sysparam_t *sp, uint8_t out[5]);
+
+/* Robot types (official referee enum, wire value 0x80 = sentry). */
+#define RM_ROBOT_TYPE_HERO 0x01u
+#define RM_ROBOT_TYPE_ENGINEER 0x02u
+#define RM_ROBOT_TYPE_STANDARD_1 0x03u
+#define RM_ROBOT_TYPE_STANDARD_2 0x04u
+#define RM_ROBOT_TYPE_STANDARD_3 0x05u
+#define RM_ROBOT_TYPE_SENTRY 0x80u
 
 uint8_t rm_sysparam_get_robot_type(rm_sysparam_t *sp);
 uint8_t rm_sysparam_get_robot_id(rm_sysparam_t *sp);

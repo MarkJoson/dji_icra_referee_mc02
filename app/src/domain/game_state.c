@@ -2,12 +2,14 @@
  * RM MC02 v2 - thread-safe game/robot state and work-mode transitions.
  */
 #include "rm/domain/game_state.h"
+#include "rm/domain/module_bits.h"
 
 #include <stdlib.h>
 #include <string.h>
 
 #include "rm/core/endian.h"
 #include "rm/osal/osal.h"
+#include "rm/api/api_mode.h"
 
 struct rm_game_state {
     rm_mutex_t lock;
@@ -202,6 +204,48 @@ uint32_t rm_game_state_get_utc_time(rm_game_state_t *gs)
     value = gs->utc_time;
     (void)rm_mutex_unlock(&gs->lock);
     return value;
+}
+
+void rm_game_state_get_hp(rm_game_state_t *gs, int32_t *current, int32_t *max)
+{
+    (void)rm_mutex_lock(&gs->lock);
+    *current = gs->cur_hp;
+    *max = gs->max_hp;
+    (void)rm_mutex_unlock(&gs->lock);
+}
+
+int rm_game_state_update_hp(rm_game_state_t *gs, const int32_t *current,
+                            const int32_t *max)
+{
+    int32_t next_current;
+    int32_t next_max;
+    int valid;
+
+    (void)rm_mutex_lock(&gs->lock);
+    next_current = current != NULL ? *current : gs->cur_hp;
+    next_max = max != NULL ? *max : gs->max_hp;
+    valid = next_max >= 0 && next_current >= 0 && next_current <= next_max;
+    if (valid) {
+        gs->cur_hp = next_current;
+        gs->max_hp = next_max;
+    }
+    (void)rm_mutex_unlock(&gs->lock);
+    return valid;
+}
+
+int32_t rm_game_state_deduct_hp(rm_game_state_t *gs, int32_t damage,
+                                int32_t *before)
+{
+    int32_t after;
+
+    (void)rm_mutex_lock(&gs->lock);
+    *before = gs->cur_hp;
+    if (damage > 0 && gs->cur_hp > 0) {
+        gs->cur_hp = damage >= gs->cur_hp ? 0 : gs->cur_hp - damage;
+    }
+    after = gs->cur_hp;
+    (void)rm_mutex_unlock(&gs->lock);
+    return after;
 }
 
 void rm_game_state_set_cur_hp(rm_game_state_t *gs, int32_t cur_hp)
@@ -553,6 +597,25 @@ void rm_game_state_module_online_add(rm_game_state_t *gs, uint8_t idx)
     (void)rm_mutex_unlock(&gs->lock);
 }
 
+void rm_game_state_module_forget(rm_game_state_t *gs, uint8_t idx)
+{
+    uint64_t bit;
+
+    if (idx >= RM_MODULE_COUNT) {
+        return;
+    }
+    bit = (uint64_t)1u << idx;
+    (void)rm_mutex_lock(&gs->lock);
+    gs->module_offline_cnt[idx] = 0u;
+    if ((gs->module_online_mask & bit) != 0u) {
+        gs->module_online_mask &= ~bit;
+        if (gs->module_online_cnt > 0u) {
+            gs->module_online_cnt--;
+        }
+    }
+    (void)rm_mutex_unlock(&gs->lock);
+}
+
 void rm_game_state_module_online_dec(rm_game_state_t *gs, uint8_t idx)
 {
     if (gs == NULL) {
@@ -628,6 +691,22 @@ void rm_game_state_module_in_use_update(rm_game_state_t *gs,
     if (gs == NULL || cfg_bytes == NULL) {
         return;
     }
+    /*
+     * The 6-byte module-number config packs per-group counts; each group
+     * sets a run of module bits in the 64-bit mask (see module_bits.h):
+     *   b0[3:0] + b0[7:4]  count of Armor0-9        (mask bits 1..10)
+     *   b1[3:0]            count starting at bit 0  (LightInd + armors)
+     *   b1[5:4]            count starting at bit 17 (PowerMgr + CapMgr)
+     *   b1[7:6]            0x40 -> SpeedMon0, 0x80 -> SpeedMon0 + SpeedMon2
+     *   b2[1:0] (+b1[7:6]) count pairing for SpeedMon1 (bit 12)
+     *   b2[3:2]            count starting at bit 15 (Camera + Locator)
+     *   b2[5:4]            count starting at bit 14 (RFID + Camera)
+     *   b2[7:6]            count starting at bit 16 (Locator + PowerMgr)
+     *   b4[1]              CapMgr present           (bit 18)
+     *   b4[5:3]            count of ExtA0-6         (bits 19..25)
+     *   b5[1:0]            count of ExtB0-2         (bits 26..28)
+     *   b5[4:3]            count of ExtC0-2         (bits 29..31)
+     */
     b0 = cfg_bytes[0];
     b1 = cfg_bytes[1];
     b2 = cfg_bytes[2];
@@ -656,58 +735,58 @@ void rm_game_state_module_in_use_update(rm_game_state_t *gs,
                 (cnt_b2_bits6 != 0u ? 1u : 0u) + sum_clamped + pair_b2;
     for (i = 0; i < sum; i++) {
         if (i + 1u < 64u) {
-            mask |= (uint64_t)1u << (i + 1u);
+            mask |= (uint64_t)1u << (i + 1u); /* Armor0-9: bits 1..10 */
         }
     }
     for (i = 0; i < cnt_b1_nibble; i++) {
         if (i < 64u) {
-            mask |= (uint64_t)1u << i;
+            mask |= (uint64_t)1u << i; /* LightInd + armors: bits 0.. */
         }
     }
     for (i = 0; i < cnt_b1_bits4; i++) {
-        if (i + 0x11u < 64u) {
-            mask |= (uint64_t)1u << (i + 0x11u);
+        if (i + RM_MODULE_POWERMGR_IDX < 64u) {
+            mask |= (uint64_t)1u << (i + RM_MODULE_POWERMGR_IDX);
         }
     }
     if (has_b4_bit1 != 0u) {
-        mask |= (uint64_t)1u << 18;
+        mask |= RM_MOD_BIT(RM_MODULE_CAPMGR_IDX);
     }
     for (i = 0; i < cnt_b4_bits3; i++) {
-        if (i + 0x13u < 64u) {
-            mask |= (uint64_t)1u << (i + 0x13u);
+        if (i + RM_MODULE_EXT_A_FIRST < 64u) {
+            mask |= (uint64_t)1u << (i + RM_MODULE_EXT_A_FIRST);
         }
     }
     for (i = 0; i < (uint32_t)(b5 & 3u); i++) {
-        if (i + 0x1au < 64u) {
-            mask |= (uint64_t)1u << (i + 0x1au);
+        if (i + RM_MODULE_EXT_B_FIRST < 64u) {
+            mask |= (uint64_t)1u << (i + RM_MODULE_EXT_B_FIRST);
         }
     }
     for (i = 0; i < cnt_b5_bits3; i++) {
-        if (i + 0x1du < 64u) {
-            mask |= (uint64_t)1u << (i + 0x1du);
+        if (i + RM_MODULE_EXT_C_FIRST < 64u) {
+            mask |= (uint64_t)1u << (i + RM_MODULE_EXT_C_FIRST);
         }
     }
     if ((b1 & 0xc0u) == 0x40u) {
-        mask |= 0x800u;
+        mask |= RM_MOD_MASK_SPEEDMON0;
     } else if ((b1 & 0xc0u) == 0x80u) {
-        mask |= 0x2800u;
+        mask |= RM_MOD_MASK_SPEEDMON0_2;
     }
     if ((b2 & 0x03u) == 1u) {
-        mask |= 0x1000u;
+        mask |= RM_MOD_MASK_SPEEDMON1;
     }
     for (i = 0; i < cnt_b2_bits2; i++) {
-        if (i + 0x0fu < 64u) {
-            mask |= (uint64_t)1u << (i + 0x0fu);
+        if (i + RM_MODULE_CAMERA_IDX < 64u) {
+            mask |= (uint64_t)1u << (i + RM_MODULE_CAMERA_IDX);
         }
     }
     for (i = 0; i < cnt_b2_bits4; i++) {
-        if (i + 0x0eu < 64u) {
-            mask |= (uint64_t)1u << (i + 0x0eu);
+        if (i + RM_MODULE_RFID_IDX < 64u) {
+            mask |= (uint64_t)1u << (i + RM_MODULE_RFID_IDX);
         }
     }
     for (i = 0; i < cnt_b2_bits6; i++) {
-        if (i + 0x10u < 64u) {
-            mask |= (uint64_t)1u << (i + 0x10u);
+        if (i + RM_MODULE_LOCATOR_IDX < 64u) {
+            mask |= (uint64_t)1u << (i + RM_MODULE_LOCATOR_IDX);
         }
     }
     (void)rm_mutex_lock(&gs->lock);
@@ -983,6 +1062,11 @@ int rm_game_get_kick_out_active(rm_game_ctx_t *ctx)
 
 static void gs_call_wifi_type(rm_game_ctx_t *ctx, uint8_t type)
 {
+    /* Skip WiFi operations in API mode */
+    if (rm_api_mode_enabled()) {
+        return;
+    }
+
     if (ctx->wifi_connect_type != NULL) {
         ctx->wifi_connect_type(ctx->user, type);
     }

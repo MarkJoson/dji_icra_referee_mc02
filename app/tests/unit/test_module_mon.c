@@ -502,7 +502,7 @@ static void test_module_online_offline(void)
     frame[8] = 2u; /* module type 2 -> table index 1 */
     frame[9] = 0u;
     frame[15] = 0u;
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1500, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_ENV_HEARTBEAT, frame,
                                      sizeof(frame)) > 0u);
     (void)rm_module_mon_step(fx.mon, 1000u);
     TEST_ASSERT(rm_game_state_module_is_online(fx.gs, 1u) != 0);
@@ -516,7 +516,7 @@ static void test_module_online_offline(void)
 
     /* A 0x91 error sets the per-module fault bit. */
     frame[15] = 0x91u;
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1500, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_ENV_HEARTBEAT, frame,
                                      sizeof(frame)) > 0u);
     (void)rm_module_mon_step(fx.mon, 1100u);
     TEST_ASSERT_EQ_U64(rm_errno_db_get(fx.db, 1u), 0x91u);
@@ -550,7 +550,7 @@ static void test_version_info(void)
         frame[0] = RM_PROTO_SOF;
         frame[8] = 0x80u;
         frame[9] = 0u;
-        TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_0080, frame,
+        TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_QUERY_INFO, frame,
                                          sizeof(frame)) > 0u);
     }
     (void)rm_module_mon_step(fx.mon, 1000u);
@@ -597,7 +597,7 @@ static void test_rootfs_version_newline_and_missing(void)
     frame[0] = RM_PROTO_SOF;
     frame[8] = 0x80u;
     frame[9] = 0u;
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_140E, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_GET_ROOTFS_VERSION, frame,
                                      sizeof(frame)) > 0u);
     (void)rm_module_mon_step(fx.mon, 1000u);
     got = read_transport_cmd(&fx, 1, 0x140eu, &decoded, payload,
@@ -612,7 +612,7 @@ static void test_rootfs_version_newline_and_missing(void)
 
     /* Empty provider output = missing key: still a 16-zero-byte reply. */
     rm_hal_mock_set_rootfs_version(fx.hal, "");
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_140E, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_GET_ROOTFS_VERSION, frame,
                                      sizeof(frame)) > 0u);
     (void)rm_module_mon_step(fx.mon, 1100u);
     got = read_transport_cmd(&fx, 1, 0x140eu, &decoded, payload,
@@ -687,7 +687,7 @@ static void test_shooter_and_power_hurt(void)
     frame[0] = RM_PROTO_SOF;
     frame[9] = 0u;
     rm_put_le_f32(frame + 16u, 20.0f);
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1200, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_SHOOTER_DETECT, frame,
                                      0x26u) > 0u);
     (void)rm_module_mon_step(fx.mon, 1000u);
     TEST_ASSERT(rm_event_bus_dispatch(sub1, NULL, 0u, NULL, 0u) == RM_OK);
@@ -708,7 +708,7 @@ static void test_shooter_and_power_hurt(void)
     memset(frame, 0, sizeof(frame));
     frame[0] = RM_PROTO_SOF;
     rm_put_le_f32(frame + 15u + 8u, 150.0f);
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1805, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_POWER_DATA, frame,
                                      0x41u) > 0u);
     (void)rm_module_mon_step(fx.mon, 1100u);
     TEST_ASSERT(rm_event_bus_dispatch(sub2, NULL, 0u, NULL, 0u) == RM_OK);
@@ -738,7 +738,7 @@ static void test_config_handlers(void)
     frame[0] = RM_PROTO_SOF;
     frame[8] = 5u;
     rm_put_le32(frame + 15u, 0x184u);
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1406, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_SET_COUNTRY_CODE, frame,
                                      0x15u) > 0u);
     (void)rm_module_mon_step(fx.mon, 1000u);
     got = read_cmd(&fx, 0x1406u, &decoded, payload, sizeof(payload));
@@ -751,7 +751,7 @@ static void test_config_handlers(void)
     memset(frame, 0, sizeof(frame));
     frame[0] = RM_PROTO_SOF;
     frame[8] = 5u;
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1407, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_GET_COUNTRY_CODE, frame,
                                      0x15u) > 0u);
     (void)rm_module_mon_step(fx.mon, 1100u);
     got = read_cmd(&fx, 0x1407u, &decoded, payload, sizeof(payload));
@@ -763,7 +763,7 @@ static void test_config_handlers(void)
     memset(frame, 0, sizeof(frame));
     frame[0] = RM_PROTO_SOF;
     frame[8] = 5u;
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1404, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_GET_WIFI_MAC, frame,
                                      0x17u) > 0u);
     (void)rm_module_mon_step(fx.mon, 1200u);
     got = read_cmd(&fx, 0x1404u, &decoded, payload, sizeof(payload));
@@ -774,7 +774,7 @@ static void test_config_handlers(void)
     frame[0] = RM_PROTO_SOF;
     frame[8] = 5u;
     memcpy(frame + 15u, mac, sizeof(mac));
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1401, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_SET_WIFI_MAC, frame,
                                      0x17u) > 0u);
     (void)rm_module_mon_step(fx.mon, 1300u);
     got = read_cmd(&fx, 0x1401u, &decoded, payload, sizeof(payload));
@@ -790,7 +790,7 @@ static void test_config_handlers(void)
     frame[0] = RM_PROTO_SOF;
     frame[8] = 5u;
     memcpy(frame + 15u, ts, sizeof(ts));
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_0031, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_SET_MARK_TIMESTAMP, frame,
                                      0x26u) > 0u);
     (void)rm_module_mon_step(fx.mon, 1400u);
     TEST_ASSERT_MEM_EQ(rm_sysparam_get_mark_timestamp(fx.sp, payload), ts,
@@ -799,7 +799,7 @@ static void test_config_handlers(void)
     memset(frame, 0, sizeof(frame));
     frame[0] = RM_PROTO_SOF;
     frame[8] = 5u;
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_0032, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_GET_MARK_TIMESTAMP, frame,
                                      0x12u) > 0u);
     (void)rm_module_mon_step(fx.mon, 1500u);
     got = read_cmd(&fx, 0x0033u, &decoded, payload, sizeof(payload));
@@ -1033,19 +1033,19 @@ static void test_kick_out_reattach_and_inbox_capacity(void)
     unsigned i;
 
     TEST_ASSERT_EQ_INT(fixture_init(&fx, 0), 0);
-    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mon, RM_CMD_1600),
+    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mon, RM_CMD_GAME_STATUS),
                        1);
     TEST_ASSERT_EQ_INT(
         rm_module_mon_topic_attached(fx.mon, RM_EVT_IR_COMMAND), 1);
 
     /* Enter/leave kick-out mode: both topics are removed then restored. */
     rm_module_mon_set_kick_out(fx.mon, 1);
-    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mon, RM_CMD_1600),
+    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mon, RM_CMD_GAME_STATUS),
                        0);
     TEST_ASSERT_EQ_INT(
         rm_module_mon_topic_attached(fx.mon, RM_EVT_IR_COMMAND), 0);
     rm_module_mon_set_kick_out(fx.mon, 0);
-    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mon, RM_CMD_1600),
+    TEST_ASSERT_EQ_INT(rm_module_mon_topic_attached(fx.mon, RM_CMD_GAME_STATUS),
                        1);
     TEST_ASSERT_EQ_INT(
         rm_module_mon_topic_attached(fx.mon, RM_EVT_IR_COMMAND), 1);
@@ -1055,9 +1055,9 @@ static void test_kick_out_reattach_and_inbox_capacity(void)
      * is still queued (the inbox itself is far from full).
      */
     memset(payload, 0, sizeof(payload));
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1600, payload,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_GAME_STATUS, payload,
                                      0x19u) >= 1u);
-    TEST_ASSERT_EQ_U64(rm_event_bus_publish(fx.bus, RM_CMD_1600, payload,
+    TEST_ASSERT_EQ_U64(rm_event_bus_publish(fx.bus, RM_CMD_GAME_STATUS, payload,
                                             0x19u),
                        0u);
     /* Same golden depth for the IR command topic (4-byte payload). */
@@ -1073,13 +1073,13 @@ static void test_kick_out_reattach_and_inbox_capacity(void)
      * would have rejected this publish.
      */
     for (i = 0u; i < 64u; i++) {
-        TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1500, payload,
+        TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_ENV_HEARTBEAT, payload,
                                          0x12u) >= 1u);
     }
-    TEST_ASSERT_EQ_U64(rm_event_bus_publish(fx.bus, RM_CMD_1500, payload,
+    TEST_ASSERT_EQ_U64(rm_event_bus_publish(fx.bus, RM_CMD_ENV_HEARTBEAT, payload,
                                             0x12u),
                        0u);
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_140E, payload,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_GET_ROOTFS_VERSION, payload,
                                      0x21u) >= 1u);
 
     fixture_deinit(&fx);

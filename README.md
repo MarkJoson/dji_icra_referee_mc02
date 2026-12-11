@@ -32,6 +32,7 @@ bin/sdk-shell                # 带交叉工具链的 shell
 MC02_LOGS` 取得，不再由 `dirname $0/..` 猜根目录。
 
 构建产物为 `build/app/host/wifiapp_v2` 和 `build/app/mips/wifiapp_v2`。
+USB API 模式、OLED 操作和 NUC 接入见 [MC02 USB 裁判 API](README_API.md)。
 
 ## 关键位置
 

@@ -7,10 +7,119 @@
 #include <string.h>
 
 #include "rm/core/endian.h"
+#include "rm/domain/module_bits.h"
 #include "rm/domain/module_mon.h"
 #include "rm/osal/osal.h"
 
-#define LIGHT_TICK_MAX 0xffffffffu
+/* "No deadline" sentinel for the animation timers (golden UINT32_MAX). */
+#define RM_LIGHT_TICK_INFINITE UINT32_MAX
+
+/*
+ * Effect bit names: bit i of the effect mask enables descriptor-table
+ * column i.  Golden light_manager_thread_main() computes one bit per
+ * condition; the table below is the authoritative column semantics.
+ *
+ *   bit  source                                   column meaning
+ *    0  (unused by the golden computation; API-only)
+ *    1  work_mode == 0                            in-game
+ *    2  server light bit 3
+ *    3  server light bit 10
+ *    4  any shooter heat over threshold (L1)
+ *    5  any shooter speed overload glow (L2)
+ *    6  any module offline
+ *    7  all online, some in use, progress != 5
+ *    8  nothing configured, progress == 5
+ *    9  offline during progress == 5
+ *   10  server fx state 1 or 2                    (server bits 0-1)
+ *   11  server fx state odd                       (server bit 0)
+ *   12  server light bit 7
+ *   13  server fx state 3                         (server bits 0-1 == 3)
+ *   14  42 mm armour hit (work mode only)
+ *   15  17 mm armour hit (work mode only)
+ *   16  server light bit 6; self-clears after the timed white flash
+ *   17  revive progress active
+ *   18  hp == 0 (dead)
+ *   19  server light bit 5
+ *   20  server light bit 8
+ *   21  reserved (ch0 column is the "force everything off" alert)
+ *   22  find robot
+ *   23  light manager off (alert: flash dark wins)
+ *   24  IR receive blink; self-clears after two ticks
+ *   25  bullet test
+ *   26  kick out
+ *   27  server light bit 11 (sentry / standard-2 only: set white)
+ *   28  lurk state 1
+ */
+#define RM_LIGHT_EFF_IN_GAME       (1u << 1)
+#define RM_LIGHT_EFF_SRV_BIT3      (1u << 2)
+#define RM_LIGHT_EFF_SRV_BIT10     (1u << 3)
+#define RM_LIGHT_EFF_HEAT_L1       (1u << 4)
+#define RM_LIGHT_EFF_HEAT_L2       (1u << 5)
+#define RM_LIGHT_EFF_OFFLINE       (1u << 6)
+#define RM_LIGHT_EFF_ALL_ONLINE    (1u << 7)
+#define RM_LIGHT_EFF_NO_MODULES    (1u << 8)
+#define RM_LIGHT_EFF_OFFLINE_P5    (1u << 9)
+#define RM_LIGHT_EFF_SRV_STATE12   (1u << 10)
+#define RM_LIGHT_EFF_SRV_STATE_ODD (1u << 11)
+#define RM_LIGHT_EFF_SRV_BIT7      (1u << 12)
+#define RM_LIGHT_EFF_SRV_STATE3    (1u << 13)
+#define RM_LIGHT_EFF_HIT_42MM      (1u << 14)
+#define RM_LIGHT_EFF_HIT_17MM      (1u << 15)
+#define RM_LIGHT_EFF_SRV_BIT6      (1u << 16)
+#define RM_LIGHT_EFF_REVIVE        (1u << 17)
+#define RM_LIGHT_EFF_DEAD          (1u << 18)
+#define RM_LIGHT_EFF_SRV_BIT5      (1u << 19)
+#define RM_LIGHT_EFF_SRV_BIT8      (1u << 20)
+#define RM_LIGHT_EFF_FIND_ROBOT    (1u << 22)
+#define RM_LIGHT_EFF_OFF           (1u << 23)
+#define RM_LIGHT_EFF_IR_RECV       (1u << 24)
+#define RM_LIGHT_EFF_BULLET_TEST   (1u << 25)
+#define RM_LIGHT_EFF_KICK_OUT      (1u << 26)
+#define RM_LIGHT_EFF_SRV_BIT11     (1u << 27)
+#define RM_LIGHT_EFF_LURK          (1u << 28)
+
+/*
+ * shooter_fx_mask bits: bit 2*i is shooter i heat over threshold (level 1,
+ * recomputed every iteration from game state), bit 2*i+1 is the 600 ms
+ * speed-overload glow (level 2, set by the 0x1200 event, cleared by the
+ * per-shooter stimer).
+ */
+#define RM_SHOOTER_FX_L1(i) (1u << (2u * (i)))
+#define RM_SHOOTER_FX_L2(i) (1u << (2u * (i) + 1u))
+#define RM_SHOOTER_FX_L1_ANY 0x15u /* L1 of shooters 0, 1, 2 */
+#define RM_SHOOTER_FX_L2_ANY 0x2au /* L2 of shooters 0, 1, 2 */
+
+/*
+ * Alert priorities from the golden descriptor table.  Compared unsigned,
+ * so these two's-complement negatives win over every normal priority
+ * (0x00..0x17).
+ */
+#define RM_LIGHT_PRIO_OFF         0xffffffffu /* -1: flash dark           */
+#define RM_LIGHT_PRIO_FIND_ROBOT  0xfffffffdu /* -3: blink find robot     */
+#define RM_LIGHT_PRIO_IR_RECV     0xfffffffcu /* -4: blink IR received    */
+#define RM_LIGHT_PRIO_BULLET_TEST 0xfffffffbu /* -5: blink bullet test    */
+#define RM_LIGHT_PRIO_KICK_OUT    0xfffffffau /* -6: blink kick out       */
+#define RM_LIGHT_PRIO_FORCE_NONE  0xfffffffeu /* -2: force all off        */
+
+/* RGB colour words packed 0xRRGGBB00: red/green also in light_mgr.h. */
+#define RM_LIGHT_RGB_GREEN_DIM 0x00006400u /* G = 0x64 */
+#define RM_LIGHT_RGB_RED_DIM   0x64000000u /* R = 0x64 */
+#define RM_LIGHT_RGB_GREEN_TINY 0x00010000u /* G = 0x01, bullet test */
+
+/* Fixed word of the 0x1160 revive payload (golden rodata constant). */
+#define RM_LIGHT_REVIVE_FIXED_WORD 0xdc000000u
+
+/* Above this HP percentage the revive light-effect bit is cleared. */
+#define RM_LIGHT_HP_REVIVE_PCT 0x13u
+
+/*
+ * The light manager rescans modules 1..10 (Armor0-9) in the offline mask
+ * and drops entries whose fault code is fatal.  Codes above this threshold
+ * are "module unusable" faults; RM_ERRNO_OFFLINE (0xff) means no code set.
+ */
+#define RM_ERRNO_FATAL_FIRST 0x52u
+
+#define FX_RM_LIGHT_NONE RM_LIGHT_FX_NONE
 
 typedef struct rm_light_desc {
     uint32_t priority; /* compared as unsigned, exactly like the golden */
@@ -26,8 +135,6 @@ enum {
     LCOL_WHITE = 4,
     LCOL_PURPLE = 5
 };
-
-#define FX_RM_LIGHT_NONE RM_LIGHT_FX_NONE
 
 /*
  * 5 x 29 descriptor table extracted from the golden .data image at
@@ -57,12 +164,12 @@ static const rm_light_desc_t k_light_table[RM_LIGHT_CHANNELS]
       {0x15u, RM_LIGHT_FX_FLASH_DARK, 0},
       {0x17u, RM_LIGHT_FX_FLASH_DARK, 0},
       {0x14u, RM_LIGHT_FX_FLASH_YELLOW, 0},
-      {0xfffffffeu, RM_LIGHT_FX_NONE, 0},
-      {0xfffffffdu, RM_LIGHT_FX_BLINK_FIND_ROBOT, 0},
-      {0xffffffffu, RM_LIGHT_FX_FLASH_DARK, 0},
-      {0xfffffffcu, RM_LIGHT_FX_BLINK_IR_CH0, 0},
+      {RM_LIGHT_PRIO_FORCE_NONE, RM_LIGHT_FX_NONE, 0},
+      {RM_LIGHT_PRIO_FIND_ROBOT, RM_LIGHT_FX_BLINK_FIND_ROBOT, 0},
+      {RM_LIGHT_PRIO_OFF, RM_LIGHT_FX_FLASH_DARK, 0},
+      {RM_LIGHT_PRIO_IR_RECV, RM_LIGHT_FX_BLINK_IR_CH0, 0},
       {0x0u, RM_LIGHT_FX_HP_BAR, 0},
-      {0xfffffffau, RM_LIGHT_FX_BLINK_KICK_OUT, 0},
+      {RM_LIGHT_PRIO_KICK_OUT, RM_LIGHT_FX_BLINK_KICK_OUT, 0},
       {0x12u, RM_LIGHT_FX_SET_WHITE, 0},
       {0x0u, RM_LIGHT_FX_HP_BAR, 0},
     },
@@ -89,8 +196,8 @@ static const rm_light_desc_t k_light_table[RM_LIGHT_CHANNELS]
       {0x17u, RM_LIGHT_FX_FLASH_DARK, 0},
       {0x14u, RM_LIGHT_FX_FLASH_SOLID, LCOL_ACTIVE},
       {0x0u, RM_LIGHT_FX_REVIVE_CH1, 0},
-      {0xfffffffdu, RM_LIGHT_FX_BLINK_FIND_ROBOT, 0},
-      {0xffffffffu, RM_LIGHT_FX_FLASH_DARK, 0},
+      {RM_LIGHT_PRIO_FIND_ROBOT, RM_LIGHT_FX_BLINK_FIND_ROBOT, 0},
+      {RM_LIGHT_PRIO_OFF, RM_LIGHT_FX_FLASH_DARK, 0},
       {0x0u, RM_LIGHT_FX_REVIVE_CH1, 0},
       {0x0u, RM_LIGHT_FX_REVIVE_CH1, 0},
       {0x0u, RM_LIGHT_FX_REVIVE_CH1, 0},
@@ -121,7 +228,7 @@ static const rm_light_desc_t k_light_table[RM_LIGHT_CHANNELS]
       {0x0u, RM_LIGHT_FX_STEADY_CH2, 0},
       {0x0u, RM_LIGHT_FX_STEADY_CH2, 0},
       {0x0u, RM_LIGHT_FX_STEADY_CH2, 0},
-      {0xffffffffu, RM_LIGHT_FX_FLASH_DARK_CH2, 0},
+      {RM_LIGHT_PRIO_OFF, RM_LIGHT_FX_FLASH_DARK_CH2, 0},
       {0x0u, RM_LIGHT_FX_STEADY_CH2, 0},
       {0x0u, RM_LIGHT_FX_STEADY_CH2, 0},
       {0x0u, RM_LIGHT_FX_STEADY_CH2, 0},
@@ -152,7 +259,7 @@ static const rm_light_desc_t k_light_table[RM_LIGHT_CHANNELS]
       {0x0u, RM_LIGHT_FX_LURK_CH3, 0},
       {0x0u, RM_LIGHT_FX_LURK_CH3, 0},
       {0x0u, RM_LIGHT_FX_LURK_CH3, 0},
-      {0xffffffffu, RM_LIGHT_FX_FLASH_DARK, 0},
+      {RM_LIGHT_PRIO_OFF, RM_LIGHT_FX_FLASH_DARK, 0},
       {0x0u, RM_LIGHT_FX_LURK_CH3, 0},
       {0x0u, RM_LIGHT_FX_LURK_CH3, 0},
       {0x0u, RM_LIGHT_FX_LURK_CH3, 0},
@@ -183,9 +290,9 @@ static const rm_light_desc_t k_light_table[RM_LIGHT_CHANNELS]
       {0x0u, RM_LIGHT_FX_STEADY_CH4, 0},
       {0x0u, RM_LIGHT_FX_STEADY_CH4, 0},
       {0x0u, RM_LIGHT_FX_STEADY_CH4, 0},
-      {0xffffffffu, RM_LIGHT_FX_FLASH_DARK, 0},
-      {0xfffffffcu, RM_LIGHT_FX_BLINK_IR_CH4, 0},
-      {0xfffffffbu, RM_LIGHT_FX_BLINK_BULLET_CH4, 0},
+      {RM_LIGHT_PRIO_OFF, RM_LIGHT_FX_FLASH_DARK, 0},
+      {RM_LIGHT_PRIO_IR_RECV, RM_LIGHT_FX_BLINK_IR_CH4, 0},
+      {RM_LIGHT_PRIO_BULLET_TEST, RM_LIGHT_FX_BLINK_BULLET_CH4, 0},
       {0x0u, RM_LIGHT_FX_STEADY_CH4, 0},
       {0x0u, RM_LIGHT_FX_STEADY_CH4, 0},
       {0x0u, RM_LIGHT_FX_STEADY_CH4, 0},
@@ -198,6 +305,10 @@ typedef struct rm_light_chan {
     uint32_t tick;
     uint8_t enabled;
     uint8_t changed;
+    uint8_t manual_set;
+    uint8_t manual_active;
+    uint8_t manual_dispatched;
+    uint32_t manual_color;
 } rm_light_chan_t;
 
 struct rm_light_mgr {
@@ -215,6 +326,7 @@ struct rm_light_mgr {
     rm_light_chan_t chan[RM_LIGHT_CHANNELS];
 
     uint32_t effect_mask;
+    uint32_t api_effect;
     uint32_t shooter_fx_mask;
     uint32_t active_color;
     uint32_t team_color;
@@ -243,7 +355,7 @@ struct rm_light_mgr {
 /* Wire emitters                                                       */
 /* ------------------------------------------------------------------ */
 
-static void lm_send(rm_light_mgr_t *light, uint8_t recv_type, uint8_t recv_mod,
+static rm_err_t lm_send(rm_light_mgr_t *light, uint8_t recv_type, uint8_t recv_mod,
                     uint8_t recv_attr, uint8_t version, int v0,
                     uint16_t cmd, const void *payload, size_t len,
                     uint8_t retry, uint16_t period, uint8_t band,
@@ -252,7 +364,7 @@ static void lm_send(rm_light_mgr_t *light, uint8_t recv_type, uint8_t recv_mod,
     rm_proto_sendcfg_t cfg;
 
     if (light->cfg.engine == NULL) {
-        return;
+        return RM_ERR_STATE;
     }
     rm_proto_sendcfg_init(&cfg);
     cfg.receiver_robot_type = recv_type;
@@ -264,14 +376,13 @@ static void lm_send(rm_light_mgr_t *light, uint8_t recv_type, uint8_t recv_mod,
     cfg.band = band;
     cfg.crypto = crypto;
     if (v0) {
-        (void)rm_proto_send_v0(light->cfg.engine, &cfg, cmd, payload, len);
-    } else {
-        (void)rm_proto_send(light->cfg.engine, &cfg, cmd, payload, len);
+        return rm_proto_send_v0(light->cfg.engine, &cfg, cmd, payload, len);
     }
+    return rm_proto_send(light->cfg.engine, &cfg, cmd, payload, len);
 }
 
 /* 0x002b: {channel, R, G, B} */
-static void lm_color_2b(rm_light_mgr_t *light, uint8_t rt, uint8_t mt,
+static rm_err_t lm_color_2b(rm_light_mgr_t *light, uint8_t rt, uint8_t mt,
                         uint8_t attr, uint32_t color, uint8_t channel)
 {
     uint8_t p[4];
@@ -280,12 +391,12 @@ static void lm_color_2b(rm_light_mgr_t *light, uint8_t rt, uint8_t mt,
     p[1] = (uint8_t)(color >> 24);
     p[2] = (uint8_t)(color >> 16);
     p[3] = (uint8_t)(color >> 8);
-    lm_send(light, rt, mt, attr, RM_PROTO_VERSION_V1, 0, 0x002bu, p,
-            sizeof(p), 1u, 0u, 0u, 0u);
+    return lm_send(light, rt, mt, attr, RM_PROTO_VERSION_V1, 0,
+                   RM_CMD_LIGHT_COLOR_2B, p, sizeof(p), 1u, 0u, 0u, 0u);
 }
 
 /* command 5 / 6: {R, G, B, 0} */
-static void lm_color_56(rm_light_mgr_t *light, uint16_t cmd, uint8_t rt,
+static rm_err_t lm_color_56(rm_light_mgr_t *light, uint16_t cmd, uint8_t rt,
                         uint8_t mt, uint8_t attr, uint32_t color)
 {
     uint8_t p[4];
@@ -294,19 +405,19 @@ static void lm_color_56(rm_light_mgr_t *light, uint16_t cmd, uint8_t rt,
     p[1] = (uint8_t)(color >> 16);
     p[2] = (uint8_t)(color >> 8);
     p[3] = 0u;
-    lm_send(light, rt, mt, attr, RM_PROTO_VERSION_V1, 0, cmd, p, sizeof(p),
+    return lm_send(light, rt, mt, attr, RM_PROTO_VERSION_V1, 0, cmd, p, sizeof(p),
             1u, 0u, 0u, 0u);
 }
 
 /* 0x1162 reset */
 static void lm_reset(rm_light_mgr_t *light, uint8_t channel)
 {
-    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, 0x1162u, &channel,
-            sizeof(channel), 1u, 0u, 0u, 0u);
+    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, RM_CMD_LIGHT_RESET,
+            &channel, sizeof(channel), 1u, 0u, 0u, 0u);
 }
 
 /* 0x1154 solid */
-static void lm_solid(rm_light_mgr_t *light, uint8_t channel, uint32_t color)
+static rm_err_t lm_solid(rm_light_mgr_t *light, uint8_t channel, uint32_t color)
 {
     uint8_t p[7];
 
@@ -317,8 +428,8 @@ static void lm_solid(rm_light_mgr_t *light, uint8_t channel, uint32_t color)
     p[4] = (uint8_t)(color >> 24);
     p[5] = (uint8_t)(color >> 16);
     p[6] = 0u;
-    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, 0x1154u, p,
-            sizeof(p), 1u, 0u, 0u, 0u);
+    return lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0,
+                   RM_CMD_LIGHT_SOLID, p, sizeof(p), 1u, 0u, 0u, 0u);
 }
 
 /* 0x1158 blink */
@@ -343,7 +454,7 @@ static void lm_blink(rm_light_mgr_t *light, uint8_t channel, uint32_t color_a,
     p[15] = (uint8_t)(color_b >> 24);
     p[16] = (uint8_t)(color_b >> 16);
     p[17] = 0u;
-    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, 0x1158u, p,
+    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, RM_CMD_LIGHT_BLINK, p,
             sizeof(p), 1u, 0u, 0u, 0u);
 }
 
@@ -360,7 +471,7 @@ static void lm_bar(rm_light_mgr_t *light, uint32_t color, uint8_t level)
     p[5] = (uint8_t)(color >> 24);
     p[6] = (uint8_t)(color >> 16);
     p[7] = 0u;
-    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, 0x1156u, p,
+    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, RM_CMD_LIGHT_BAR, p,
             sizeof(p), 1u, 0u, 0u, 0u);
 }
 
@@ -385,8 +496,8 @@ static void lm_charge(rm_light_mgr_t *light, uint32_t color,
     p[13] = (uint8_t)(color >> 24);
     p[14] = (uint8_t)(color >> 16);
     p[15] = 0u;
-    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, 0x1157u, p,
-            sizeof(p), 1u, 0u, 0u, 0u);
+    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, RM_CMD_LIGHT_CHARGE,
+            p, sizeof(p), 1u, 0u, 0u, 0u);
 }
 
 /* 0x1160 revive progress (channel 2) */
@@ -402,19 +513,19 @@ static void lm_revive_ch1(rm_light_mgr_t *light, uint8_t level,
     p[3] = 1u;
     p[4] = 0x4bu;
     p[5] = 0u;
-    rm_put_be32(p + 6, 0xdc000000u);
+    rm_put_be32(p + 6, RM_LIGHT_REVIVE_FIXED_WORD);
     p[10] = (uint8_t)(color >> 8);
     p[11] = (uint8_t)(color >> 24);
     p[12] = (uint8_t)(color >> 16);
     p[13] = 0u;
-    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, 0x1160u, p,
-            sizeof(p), 1u, 0u, 0u, 0u);
+    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, RM_CMD_LIGHT_REVIVE,
+            p, sizeof(p), 1u, 0u, 0u, 0u);
 }
 
 /* 0x1502 forward */
 static void lm_forward_1502(rm_light_mgr_t *light, uint8_t value)
 {
-    lm_send(light, 5u, 7u, 0x1fu, RM_PROTO_VERSION_V1, 0, 0x1502u, &value,
+    lm_send(light, 5u, 7u, 0x1fu, RM_PROTO_VERSION_V1, 0, RM_CMD_LIGHT_FORWARD, &value,
             sizeof(value), 1u, 0u, 0u, 0u);
 }
 
@@ -497,7 +608,7 @@ static int lm_ext_speed_mon_en(rm_light_mgr_t *light)
 static void lm_tick_advance(rm_light_mgr_t *light, uint32_t channel)
 {
     light->chan[channel].tick++;
-    if (light->chan[channel].tick == LIGHT_TICK_MAX) {
+    if (light->chan[channel].tick == RM_LIGHT_TICK_INFINITE) {
         light->chan[channel].tick = 1u;
     }
 }
@@ -543,7 +654,7 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
                        (uint8_t)((tick & 0x7fu) << 1));
             }
             ch->tick = tick + 1u;
-            if (ch->tick == LIGHT_TICK_MAX) {
+            if (ch->tick == RM_LIGHT_TICK_INFINITE) {
                 ch->tick = 0x1eu;
             }
         }
@@ -563,9 +674,9 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
         }
         if (done == 0) {
             if (hp <= light->hp_percent_last ||
-                light->hp_flash_deadline != LIGHT_TICK_MAX) {
+                light->hp_flash_deadline != RM_LIGHT_TICK_INFINITE) {
                 if (hp < light->hp_percent_last &&
-                    light->hp_flash_deadline == LIGHT_TICK_MAX) {
+                    light->hp_flash_deadline == RM_LIGHT_TICK_INFINITE) {
                     lm_charge(light, RM_LIGHT_GREEN, hp, 0x1eu);
                     light->hp_percent_last = (uint16_t)hp;
                     span = (float)light->hp_percent_last / 100.0f * 30.0f *
@@ -594,9 +705,9 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
             deadline = light->hp_flash_deadline;
             if (deadline < (uint32_t)now - 100u) {
                 lm_bar(light, light->active_color, (uint8_t)hp);
-                light->hp_flash_deadline = LIGHT_TICK_MAX;
+                light->hp_flash_deadline = RM_LIGHT_TICK_INFINITE;
             } else if (light->hp_percent_last != (uint16_t)hp ||
-                       light->hp_flash_deadline != LIGHT_TICK_MAX) {
+                       light->hp_flash_deadline != RM_LIGHT_TICK_INFINITE) {
                 light->hp_update_debounce = 0u;
             } else {
                 light->hp_update_debounce++;
@@ -649,7 +760,7 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
                 lm_reset(light, 1u);
                 lm_solid(light, 1u, RM_LIGHT_WHITE);
             } else if (tick > 7u) {
-                light->effect_mask &= ~0x10000u;
+                light->effect_mask &= ~RM_LIGHT_EFF_SRV_BIT6;
             }
         } else {
             if (tick == 0u) {
@@ -702,14 +813,14 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
             lm_reset(light, 1u);
             lm_solid(light, 1u, RM_LIGHT_DARK);
         } else if (light->revive_anim_state != 2u) {
-            if (light->shoot_flash_deadline == LIGHT_TICK_MAX) {
+            if (light->shoot_flash_deadline == RM_LIGHT_TICK_INFINITE) {
                 float span = (float)progress / 100.0f * 30.0f;
                 light->shoot_flash_deadline =
                     (uint32_t)((float)now + span);
                 lm_charge(light, RM_LIGHT_GREEN, progress & 0xffu, 1u);
             }
             if (light->shoot_flash_deadline < (uint32_t)now - 100u) {
-                light->shoot_flash_deadline = LIGHT_TICK_MAX;
+                light->shoot_flash_deadline = RM_LIGHT_TICK_INFINITE;
             }
         }
         lm_tick_advance(light, channel);
@@ -773,7 +884,7 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
             }
         } else if (channel == 2u) {
             if (tick < 3u) {
-                lm_color_56(light, 5u, 4u, 0u, 0u, RM_LIGHT_DARK);
+                lm_color_56(light, RM_CMD_ROBOT_COLOR, 4u, 0u, 0u, RM_LIGHT_DARK);
             }
         } else if (channel == 3u) {
             if (tick < 3u) {
@@ -836,7 +947,7 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
             }
         } else {
             if (tick < 3u) {
-                lm_color_56(light, 5u, 4u, 0u, 0u, color);
+                lm_color_56(light, RM_CMD_ROBOT_COLOR, 4u, 0u, 0u, color);
             }
         }
         lm_tick_advance(light, channel);
@@ -880,7 +991,7 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
         }
         lm_solid(light, 1u, color);
         if (tick > 1u) {
-            light->effect_mask &= ~0x1000000u;
+            light->effect_mask &= ~RM_LIGHT_EFF_IR_RECV;
         }
         lm_tick_advance(light, channel);
         break;
@@ -896,16 +1007,16 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
     case RM_LIGHT_FX_STEADY_CH2:
         if (tick % RM_LIGHT_BLINK_INTERVAL == 0u) {
             lm_color_2b(light, 4u, 0u, 0u, light->active_color, 0u);
-            lm_color_56(light, 5u, 4u, 0u, 0u, light->active_color);
+            lm_color_56(light, RM_CMD_ROBOT_COLOR, 4u, 0u, 0u, light->active_color);
         }
         lm_tick_advance(light, channel);
         break;
 
     case RM_LIGHT_FX_BLINK_TEAM_CH2:
         if (tick < 2u) {
-            lm_color_56(light, 5u, 4u, 0u, 0u, RM_LIGHT_DARK);
+            lm_color_56(light, RM_CMD_ROBOT_COLOR, 4u, 0u, 0u, RM_LIGHT_DARK);
         } else if (tick == 2u) {
-            lm_color_56(light, 5u, 4u, 0u, 0u, light->active_color);
+            lm_color_56(light, RM_CMD_ROBOT_COLOR, 4u, 0u, 0u, light->active_color);
             if (tick > 1u) {
                 ch->tick = 0u;
             }
@@ -915,7 +1026,7 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
 
     case RM_LIGHT_FX_FLASH_DARK_CH2:
         if (tick < 3u) {
-            lm_color_56(light, 5u, 4u, 0u, 0u, RM_LIGHT_DARK);
+            lm_color_56(light, RM_CMD_ROBOT_COLOR, 4u, 0u, 0u, RM_LIGHT_DARK);
         }
         lm_tick_advance(light, channel);
         break;
@@ -937,11 +1048,15 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
             lm_color_2b(light, 2u, 7u, 0x1fu, light->active_color, 0u);
             color = 0u;
             if (lurk == 2u) {
-                color = robot_color == 2 ? 0x0000ff00u : 0xff000000u;
+                /* Lurking: show the enemy colour. */
+                color = robot_color == 2 ? RM_LIGHT_RGB_GREEN
+                                         : RM_LIGHT_RGB_RED;
             } else if (lurk == 0u) {
-                color = robot_color == 2 ? 0xff000000u : 0x0000ff00u;
+                /* Not lurking: show the own team colour. */
+                color = robot_color == 2 ? RM_LIGHT_RGB_RED
+                                         : RM_LIGHT_RGB_GREEN;
             }
-            lm_color_56(light, 6u, 2u, 7u, 0x1fu, color);
+            lm_color_56(light, RM_CMD_LIGHT_COLOR, 2u, 7u, 0x1fu, color);
         }
         lm_tick_advance(light, channel);
         break;
@@ -949,16 +1064,16 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
     case RM_LIGHT_FX_PULSE_PURPLE_CH3:
         if (tick == 0u) {
             lm_color_2b(light, 2u, 7u, 0x1fu, light->active_color, 0u);
-            lm_color_56(light, 6u, 2u, 7u, 0x1fu, light->active_color);
+            lm_color_56(light, RM_CMD_LIGHT_COLOR, 2u, 7u, 0x1fu, light->active_color);
         }
         if (tick % RM_LIGHT_BLINK_INTERVAL == 0u) {
-            lm_color_56(light, 6u, 2u, 7u, 0x1fu, RM_LIGHT_PURPLE);
+            lm_color_56(light, RM_CMD_LIGHT_COLOR, 2u, 7u, 0x1fu, RM_LIGHT_PURPLE);
         }
         lm_tick_advance(light, channel);
         break;
 
     case RM_LIGHT_FX_BLINK_PURPLE_CH3:
-        if (robot_type == 0x80) {
+        if (robot_type == RM_ROBOT_TYPE_SENTRY) {
             if (tick < 3u) {
                 lm_color_2b(light, 2u, 7u, 0x1fu, RM_LIGHT_PURPLE, 1u);
             }
@@ -977,12 +1092,12 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
             } else {
                 light->color_blink_toggle = 0u;
                 if (robot_color == 2) {
-                    color = 0x0000ff00u;
+                    color = RM_LIGHT_RGB_GREEN;
                 } else {
-                    color = 0xff000000u;
+                    color = RM_LIGHT_RGB_RED;
                 }
             }
-            lm_color_56(light, 6u, 2u, 7u, 0x1fu, color);
+            lm_color_56(light, RM_CMD_LIGHT_COLOR, 2u, 7u, 0x1fu, color);
         }
         lm_tick_advance(light, channel);
         break;
@@ -1027,13 +1142,13 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
             (uint8_t)((float)(magnitude * 0x80u) / 10.0f);
 
         color = ((uint32_t)brightness << 24) | ((uint32_t)brightness << 8);
-        if ((light->shooter_fx_mask & 1u) != 0u) {
+        if ((light->shooter_fx_mask & RM_SHOOTER_FX_L1(0)) != 0u) {
             lm_color_2b(light, 3u, 0u, 0u, color, 1u);
         }
-        if ((light->shooter_fx_mask & 4u) != 0u) {
+        if ((light->shooter_fx_mask & RM_SHOOTER_FX_L1(1)) != 0u) {
             lm_color_2b(light, 3u, 1u, 1u, color, 1u);
         }
-        if ((light->shooter_fx_mask & 0x10u) != 0u) {
+        if ((light->shooter_fx_mask & RM_SHOOTER_FX_L1(2)) != 0u) {
             lm_color_2b(light, 3u, 0u, 2u, color, 1u);
         }
         lm_tick_advance(light, channel);
@@ -1044,44 +1159,44 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
         uint32_t variant = robot_type == 5 ? 2u : 0u;
 
         if (tick < 2u) {
-            if ((light->shooter_fx_mask & 2u) != 0u) {
+            if ((light->shooter_fx_mask & RM_SHOOTER_FX_L2(0)) != 0u) {
                 lm_color_2b(light, 3u, 0u, 0u, light->team_color, 1u);
             }
-            if ((light->shooter_fx_mask & 8u) != 0u) {
+            if ((light->shooter_fx_mask & RM_SHOOTER_FX_L2(1)) != 0u) {
                 lm_color_2b(light, 3u, 1u, 1u, light->team_color, 1u);
             }
         } else if (tick > 3u) {
             if (tick < 6u) {
-                if ((light->shooter_fx_mask & 2u) != 0u) {
+                if ((light->shooter_fx_mask & RM_SHOOTER_FX_L2(0)) != 0u) {
                     lm_color_2b(light, 3u, 0u, 0u, light->active_color,
                                 (uint8_t)variant);
-                    light->shooter_fx_mask &= ~2u;
+                    light->shooter_fx_mask &= ~RM_SHOOTER_FX_L2(0);
                     lm_stop_timer(light, 0u);
                 }
-                if ((light->shooter_fx_mask & 8u) != 0u) {
+                if ((light->shooter_fx_mask & RM_SHOOTER_FX_L2(1)) != 0u) {
                     lm_color_2b(light, 3u, 1u, 1u, light->active_color,
                                 (uint8_t)variant);
-                    light->shooter_fx_mask &= ~8u;
+                    light->shooter_fx_mask &= ~RM_SHOOTER_FX_L2(1);
                     lm_stop_timer(light, 1u);
                 }
-                if ((light->shooter_fx_mask & 0x20u) != 0u) {
+                if ((light->shooter_fx_mask & RM_SHOOTER_FX_L2(2)) != 0u) {
                     lm_color_2b(light, 3u, 0u, 2u, light->active_color,
                                 (uint8_t)variant);
-                    light->shooter_fx_mask &= ~0x20u;
+                    light->shooter_fx_mask &= ~RM_SHOOTER_FX_L2(2);
                     lm_stop_timer(light, 2u);
                 }
             }
             lm_tick_advance(light, channel);
             break;
         } else {
-            if ((light->shooter_fx_mask & 2u) != 0u) {
+            if ((light->shooter_fx_mask & RM_SHOOTER_FX_L2(0)) != 0u) {
                 lm_color_2b(light, 3u, 0u, 0u, light->active_color, 1u);
             }
-            if ((light->shooter_fx_mask & 8u) != 0u) {
+            if ((light->shooter_fx_mask & RM_SHOOTER_FX_L2(1)) != 0u) {
                 lm_color_2b(light, 3u, 1u, 1u, light->active_color, 1u);
             }
         }
-        if ((light->shooter_fx_mask & 0x20u) != 0u) {
+        if ((light->shooter_fx_mask & RM_SHOOTER_FX_L2(2)) != 0u) {
             lm_color_2b(light, 3u, 0u, 2u, light->team_color, 1u);
         }
         lm_tick_advance(light, channel);
@@ -1116,14 +1231,14 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
             lm_color_2b(light, 3u, 0u, 2u, RM_LIGHT_DARK, 2u);
         }
         if (tick > 1u) {
-            light->effect_mask &= ~0x1000000u;
+            light->effect_mask &= ~RM_LIGHT_EFF_IR_RECV;
         }
         lm_tick_advance(light, channel);
         break;
 
     case RM_LIGHT_FX_BLINK_BULLET_CH4:
         if (tick % RM_LIGHT_BLINK_INTERVAL == 0u) {
-            color = 0x00010000u;
+            color = RM_LIGHT_RGB_GREEN_TINY;
             lm_color_2b(light, 3u, 0u, 0u, color, 1u);
             lm_color_2b(light, 3u, 1u, 1u, color, 1u);
             lm_color_2b(light, 3u, 0u, 2u, color, 1u);
@@ -1145,13 +1260,13 @@ static void lm_update_colors(rm_light_mgr_t *light)
 {
     light->robot_color = (uint8_t)lm_robot_color(light);
     if (light->robot_color == 2u) {
-        light->active_color = 0x00006400u;
-        light->enemy_color = 0x00006400u;
-        light->team_color = 0x64000000u;
+        light->active_color = RM_LIGHT_RGB_GREEN_DIM;
+        light->enemy_color = RM_LIGHT_RGB_GREEN_DIM;
+        light->team_color = RM_LIGHT_RGB_RED_DIM;
     } else {
-        light->active_color = 0x64000000u;
-        light->enemy_color = 0x64000000u;
-        light->team_color = 0x00006400u;
+        light->active_color = RM_LIGHT_RGB_RED_DIM;
+        light->enemy_color = RM_LIGHT_RGB_RED_DIM;
+        light->team_color = RM_LIGHT_RGB_GREEN_DIM;
     }
 }
 
@@ -1241,7 +1356,7 @@ static void lm_update_effect_mask(rm_light_mgr_t *light)
                 ? rm_game_state_get_shoot_heat_threshold(light->cfg.game_state,
                                                          i)
                 : 0.0f;
-        uint32_t bit = 1u << (i * 2u);
+        uint32_t bit = RM_SHOOTER_FX_L1(i);
 
         if (heat > threshold && threshold > 0.0f) {
             light->shooter_fx_mask |= bit;
@@ -1269,18 +1384,23 @@ static void lm_update_effect_mask(rm_light_mgr_t *light)
     fault_hi = rm_get_be32(fault_info + 8u);
     fault_lo = rm_get_be32(fault_info + 12u);
 
-    module_work = 1u;
+    module_work = RM_MODULE_ARMOR_FIRST;
     offline_lo = rm_get_be32(real_offline + 12u);
     mask_work = rm_get_be32(real_offline + 8u);
-    if ((mask_work & 0x7feu) != 0u) {
+    /*
+     * Rescan Armor0-9 in the offline mask: modules whose fault code is
+     * fatal (the module is unusable, not merely offline) are dropped
+     * from the offline count and mask.
+     */
+    if ((mask_work & RM_MOD_MASK_LIGHT_SCAN) != 0u) {
         do {
             uint32_t module_index = module_work;
             uint32_t code = light->cfg.errno_db != NULL
                                 ? (uint32_t)rm_errno_db_get(
                                       light->cfg.errno_db, module_index)
-                                : 0xffu;
+                                : RM_ERRNO_OFFLINE;
 
-            if (code > 0x52u && code != 0xffu) {
+            if (code > RM_ERRNO_FATAL_FIRST && code != RM_ERRNO_OFFLINE) {
                 uint32_t clear_bit =
                     ~(1u << (module_index & 0x1fu));
                 offline_count--;
@@ -1288,13 +1408,14 @@ static void lm_update_effect_mask(rm_light_mgr_t *light)
                 mask_work &= clear_bit;
             }
             module_work = module_index + 1u;
-        } while (module_work != 0x0bu);
+        } while (module_work != RM_MODULE_ARMOR_LAST + 1u);
     }
     offline_lo |= fault_lo;
     mask_work |= fault_hi;
     vital = light->cfg.robot_cfg != NULL
                 ? rm_robot_cfg_get_vital_module_mask(light->cfg.robot_cfg)
                 : 0u;
+    /* Keep only the offline/fault entries of vital (configured) modules. */
     mask_work &= (uint32_t)(vital >> 32);
     offline_lo &= (uint32_t)vital;
 
@@ -1302,139 +1423,176 @@ static void lm_update_effect_mask(rm_light_mgr_t *light)
         uint32_t module_lo = offline_lo;
         uint32_t hi = mask_work;
 
-        effect = work_mode == 0 ? light->effect_mask | 2u
-                                : light->effect_mask & ~2u;
-        effect = (server_bits & 8u) != 0u ? effect | 4u : effect & ~4u;
-        effect = (server_bits & 0x400u) != 0u ? effect | 8u
-                                              : effect & ~8u;
-        effect = (light->shooter_fx_mask & 0x15u) != 0u ? effect | 0x10u
-                                                        : effect & ~0x10u;
-        effect = (light->shooter_fx_mask & 0x2au) != 0u ? effect | 0x20u
-                                                        : effect & ~0x20u;
+        effect = work_mode == 0 ? light->effect_mask | RM_LIGHT_EFF_IN_GAME
+                                : light->effect_mask & ~RM_LIGHT_EFF_IN_GAME;
+        effect = (server_bits & RM_SERVER_LIGHT_BIT_3) != 0u
+                     ? effect | RM_LIGHT_EFF_SRV_BIT3
+                     : effect & ~RM_LIGHT_EFF_SRV_BIT3;
+        effect = (server_bits & RM_SERVER_LIGHT_BIT_10) != 0u
+                     ? effect | RM_LIGHT_EFF_SRV_BIT10
+                     : effect & ~RM_LIGHT_EFF_SRV_BIT10;
+        effect = (light->shooter_fx_mask & RM_SHOOTER_FX_L1_ANY) != 0u
+                     ? effect | RM_LIGHT_EFF_HEAT_L1
+                     : effect & ~RM_LIGHT_EFF_HEAT_L1;
+        effect = (light->shooter_fx_mask & RM_SHOOTER_FX_L2_ANY) != 0u
+                     ? effect | RM_LIGHT_EFF_HEAT_L2
+                     : effect & ~RM_LIGHT_EFF_HEAT_L2;
         {
             int offline_any = (module_lo != 0u || hi != 0u);
             int count_none = (offline_count == 0u && real_count == 0u);
 
-            if (!offline_any || progress == 5) {
-                effect &= ~0x40u;
-                if (!offline_any && !count_none && progress != 5) {
-                    effect |= 0x80u;
+            if (!offline_any || progress == RM_GAME_PROGRESS_CALCULATING) {
+                effect &= ~RM_LIGHT_EFF_OFFLINE;
+                if (!offline_any && !count_none &&
+                    progress != RM_GAME_PROGRESS_CALCULATING) {
+                    effect |= RM_LIGHT_EFF_ALL_ONLINE;
                 } else {
                     goto lbl_46c;
                 }
             } else {
-                effect |= 0x40u;
+                effect |= RM_LIGHT_EFF_OFFLINE;
                 goto lbl_46c;
             }
         lbl_480:
-            if (count_none || progress != 5) {
+            if (count_none || progress != RM_GAME_PROGRESS_CALCULATING) {
                 goto lbl_4bc;
             }
-            effect |= 0x100u;
+            effect |= RM_LIGHT_EFF_NO_MODULES;
             goto lbl_4f0;
         lbl_46c:
-            effect &= ~0x80u;
+            effect &= ~RM_LIGHT_EFF_ALL_ONLINE;
             if (!offline_any) {
                 goto lbl_480;
             }
         lbl_4bc:
-            effect &= ~0x100u;
-            if (!offline_any || progress != 5) {
+            effect &= ~RM_LIGHT_EFF_NO_MODULES;
+            if (!offline_any || progress != RM_GAME_PROGRESS_CALCULATING) {
                 goto lbl_4f0;
             }
-            mask_work = effect | 0x200u;
+            mask_work = effect | RM_LIGHT_EFF_OFFLINE_P5;
             goto lbl_after;
         lbl_4f0:
-            mask_work = effect & ~0x200u;
+            mask_work = effect & ~RM_LIGHT_EFF_OFFLINE_P5;
         lbl_after:
             ;
         }
     }
 
-    if ((server_bits & 6u) == 0u) {
-        mask_work &= ~0x400u;
+    /* Server fx state bit 1: set when the state is 1 or 2 (bit 1 == 1). */
+    if ((server_bits & RM_SERVER_LIGHT_BIT_1) == 0u) {
+        mask_work &= ~RM_LIGHT_EFF_SRV_STATE12;
     } else {
-        mask_work |= 0x400u;
+        mask_work |= RM_LIGHT_EFF_SRV_STATE12;
     }
+    /* Server fx state bit 0: set when the state is odd. */
     if ((server_bits & 1u) == 0u) {
-        mask_work &= ~0x800u;
+        mask_work &= ~RM_LIGHT_EFF_SRV_STATE_ODD;
     } else {
-        mask_work |= 0x800u;
+        mask_work |= RM_LIGHT_EFF_SRV_STATE_ODD;
     }
-    if ((server_bits & 0x80u) == 0u) {
-        mask_work &= ~0x1000u;
+    if ((server_bits & RM_SERVER_LIGHT_BIT_7) == 0u) {
+        mask_work &= ~RM_LIGHT_EFF_SRV_BIT7;
     } else {
-        mask_work |= 0x1000u;
+        mask_work |= RM_LIGHT_EFF_SRV_BIT7;
     }
-    if ((server_bits & 3u) == 3u) {
-        effect = mask_work | 0x2000u;
+    if ((server_bits & RM_SERVER_LIGHT_STATE_MASK) ==
+        RM_SERVER_LIGHT_STATE_MASK) {
+        effect = mask_work | RM_LIGHT_EFF_SRV_STATE3;
     } else {
-        effect = mask_work & ~0x2000u;
+        effect = mask_work & ~RM_LIGHT_EFF_SRV_STATE3;
     }
     if (work_mode != 0) {
-        if ((light_bits & 0x200000u) == 0u) {
-            effect &= ~0x4000u;
+        if ((light_bits & RM_LIGHT_BIT_ARMOR_42MM) == 0u) {
+            effect &= ~RM_LIGHT_EFF_HIT_42MM;
         } else {
-            effect |= 0x4000u;
+            effect |= RM_LIGHT_EFF_HIT_42MM;
         }
-        if ((light_bits & 0x100000u) == 0u) {
-            effect &= ~0x8000u;
+        if ((light_bits & RM_LIGHT_BIT_ARMOR_17MM) == 0u) {
+            effect &= ~RM_LIGHT_EFF_HIT_17MM;
         } else {
-            effect |= 0x8000u;
+            effect |= RM_LIGHT_EFF_HIT_17MM;
         }
     }
-    if ((server_bits & 0x40u) != 0u) {
-        effect |= 0x10000u;
+    if ((server_bits & RM_SERVER_LIGHT_BIT_6) != 0u) {
+        effect |= RM_LIGHT_EFF_SRV_BIT6;
     }
-    if (progress == 6 || light->revive_progress > 99u ||
-        lm_hp_percent(light) > 0x13u) {
+    if (progress == RM_GAME_PROGRESS_FINISHED || light->revive_progress > 99u ||
+        lm_hp_percent(light) > RM_LIGHT_HP_REVIVE_PCT) {
         if (light->cfg.game_state != NULL) {
             rm_game_state_clear_light_effect_bits(light->cfg.game_state,
-                                                  0x1000000u);
+                                                  RM_LIGHT_BIT_REVIVE);
         }
     }
-    if ((light_bits & 0x1000000u) == 0u) {
-        effect &= ~0x20000u;
+    if ((light_bits & RM_LIGHT_BIT_REVIVE) == 0u) {
+        effect &= ~RM_LIGHT_EFF_REVIVE;
     } else {
-        effect |= 0x20000u;
+        effect |= RM_LIGHT_EFF_REVIVE;
     }
     if (light->cfg.game_state != NULL &&
         rm_game_state_get_cur_hp(light->cfg.game_state) == 0) {
-        mask_work = effect | 0x40000u;
+        mask_work = effect | RM_LIGHT_EFF_DEAD;
     } else {
-        mask_work = effect & ~0x40000u;
+        mask_work = effect & ~RM_LIGHT_EFF_DEAD;
     }
-    if ((server_bits & 0x20u) == 0u) {
-        mask_work &= ~0x80000u;
+    if ((server_bits & RM_SERVER_LIGHT_BIT_5) == 0u) {
+        mask_work &= ~RM_LIGHT_EFF_SRV_BIT5;
     } else {
-        mask_work |= 0x80000u;
+        mask_work |= RM_LIGHT_EFF_SRV_BIT5;
     }
-    if ((server_bits & 0x100u) == 0u) {
-        mask_work &= ~0x100000u;
+    if ((server_bits & RM_SERVER_LIGHT_BIT_8) == 0u) {
+        mask_work &= ~RM_LIGHT_EFF_SRV_BIT8;
     } else {
-        mask_work |= 0x100000u;
+        mask_work |= RM_LIGHT_EFF_SRV_BIT8;
     }
-    if ((light_bits & 0x400000u) == 0u) {
-        mask_work &= ~0x400000u;
+    if ((light_bits & RM_LIGHT_BIT_FIND_ROBOT) == 0u) {
+        mask_work &= ~RM_LIGHT_EFF_FIND_ROBOT;
     } else {
-        mask_work |= 0x400000u;
+        mask_work |= RM_LIGHT_EFF_FIND_ROBOT;
     }
-    if ((light_bits & 0x2000000u) == 0u) {
-        effect = mask_work & ~0x4000000u;
+    if ((light_bits & RM_LIGHT_BIT_KICK_OUT) == 0u) {
+        effect = mask_work & ~RM_LIGHT_EFF_KICK_OUT;
     } else {
-        effect = mask_work | 0x4000000u;
+        effect = mask_work | RM_LIGHT_EFF_KICK_OUT;
     }
-    if ((server_bits & 0x800u) == 0u ||
-        (lm_robot_type(light) != 0x80 && lm_robot_type(light) != 4)) {
-        light_bits = effect & ~0x8000000u;
+    /* Sentry / standard-2 only: server light bit 11 sets the white alert. */
+    if ((server_bits & RM_SERVER_LIGHT_BIT_11) == 0u ||
+        (lm_robot_type(light) != RM_ROBOT_TYPE_SENTRY &&
+         lm_robot_type(light) != RM_ROBOT_TYPE_STANDARD_2)) {
+        light_bits = effect & ~RM_LIGHT_EFF_SRV_BIT11;
     } else {
-        light_bits = effect | 0x8000000u;
+        light_bits = effect | RM_LIGHT_EFF_SRV_BIT11;
     }
     if (light->cfg.game_state != NULL &&
         rm_game_state_get_lurk_state(light->cfg.game_state) == 1u) {
-        light->effect_mask = light_bits | 0x10000000u;
+        light->effect_mask = light_bits | RM_LIGHT_EFF_LURK;
     } else {
-        light->effect_mask = light_bits & ~0x10000000u;
+        light->effect_mask = light_bits & ~RM_LIGHT_EFF_LURK;
+    }
+}
+
+static int lm_manual_color(rm_light_mgr_t *light, unsigned channel, uint32_t color)
+{
+    rm_err_t first;
+    rm_err_t second;
+    rm_err_t third;
+
+    switch (channel) {
+    case 0u:
+    case 1u:
+        return lm_solid(light, (uint8_t)(channel + 1u), color) == RM_OK;
+    case 2u:
+        first = lm_color_2b(light, 4u, 0u, 0u, color, 0u);
+        second = lm_color_56(light, RM_CMD_ROBOT_COLOR, 4u, 0u, 0u, color);
+        return first == RM_OK && second == RM_OK;
+    case 3u:
+        return lm_color_56(light, RM_CMD_LIGHT_COLOR, 2u, 7u, 0x1fu, color) == RM_OK;
+    case 4u:
+        first = lm_color_2b(light, 3u, 0u, 0u, color, light->module_color_variant);
+        second = lm_color_2b(light, 3u, 1u, 1u, color, light->module_color_variant);
+        third = lm_color_2b(light, 3u, 0u, 2u, color, light->module_color_variant);
+        return first == RM_OK && second == RM_OK && third == RM_OK;
+    default:
+        return 0;
     }
 }
 
@@ -1451,10 +1609,12 @@ static void lm_select_and_run(rm_light_mgr_t *light)
         uint32_t bit;
 
         if (ch->enabled == 0u) {
+            ch->manual_active = 0u;
+            ch->manual_dispatched = 0u;
             continue;
         }
         for (bit = 0u; bit < RM_LIGHT_EFFECT_BITS; bit++) {
-            if ((light->effect_mask & (1u << bit)) == 0u) {
+            if (((light->effect_mask | light->api_effect) & (1u << bit)) == 0u) {
                 continue;
             }
             if (row[bit].priority > best_prio) {
@@ -1477,7 +1637,25 @@ static void lm_select_and_run(rm_light_mgr_t *light)
             ch->effect = best_fx;
             ch->priority = best_prio;
         }
-        lm_run_effect(light, channel, ch->effect, best_color);
+        /* Normal background effects yield to a manual color. Alerts and
+         * forced off keep their existing priority. */
+        if (ch->manual_set && (best_prio == 0u || best_fx == RM_LIGHT_FX_IDLE_LEVEL ||
+                              best_fx == RM_LIGHT_FX_SHOW_STEADY_CH1)) {
+            if (!ch->manual_active || ch->tick == 0u) {
+                ch->manual_dispatched = (uint8_t)lm_manual_color(
+                    light, channel, ch->manual_color);
+                ch->tick = ch->manual_dispatched ? 1u : 0u;
+            }
+            ch->manual_active = 1u;
+        } else {
+            if (ch->manual_active) {
+                ch->changed = 0u;
+                ch->tick = 0u;
+            }
+            ch->manual_active = 0u;
+            ch->manual_dispatched = 0u;
+            lm_run_effect(light, channel, ch->effect, best_color);
+        }
     }
 }
 
@@ -1498,7 +1676,7 @@ static void lm_event_cb(rm_event_inbox_t *inbox, uint32_t topic,
         return;
     }
     (void)rm_mutex_lock(&light->lock);
-    if (topic == RM_CMD_1200) {
+    if (topic == RM_CMD_SHOOTER_DETECT) {
         float speed;
         float threshold;
 
@@ -1520,15 +1698,9 @@ static void lm_event_cb(rm_event_inbox_t *inbox, uint32_t topic,
             }
             light->shooter_glow_until[idx] =
                 light->now_ms + RM_LIGHT_SHOOTER_TIMER_MS;
-            if (idx == 1u) {
-                light->shooter_fx_mask |= 8u;
-            } else if (idx == 2u) {
-                light->shooter_fx_mask |= 0x20u;
-            } else {
-                light->shooter_fx_mask |= 2u;
-            }
+            light->shooter_fx_mask |= RM_SHOOTER_FX_L2(idx);
         }
-    } else if (topic == RM_CMD_1502) {
+    } else if (topic == RM_CMD_LIGHT_FORWARD) {
         light->last_1502 = frame[RM_PROTO_V1_HEADER_LEN];
         lm_forward_1502(light, light->last_1502);
     }
@@ -1547,7 +1719,7 @@ static void lm_shooter_timer_cb(rm_stimer_t *timer, void *user)
     (void)rm_mutex_lock(&light->lock);
     for (i = 0u; i < 3u; i++) {
         if (light->shooter_timer[i] == timer) {
-            light->shooter_fx_mask &= ~(1u << (i * 2u + 1u));
+            light->shooter_fx_mask &= ~RM_SHOOTER_FX_L2(i);
             light->shooter_glow_until[i] = 0u;
         }
     }
@@ -1575,15 +1747,17 @@ rm_light_mgr_t *rm_light_mgr_create(const rm_light_mgr_cfg_t *cfg)
         free(light);
         return NULL;
     }
+    /* Golden event_subscriber_create size 0x55. */
     light->inbox = rm_event_inbox_create(cfg->bus, 16u, 0x55u);
     if (light->inbox == NULL) {
         (void)rm_mutex_destroy(&light->lock);
         free(light);
         return NULL;
     }
-    if (rm_event_inbox_attach(light->inbox, RM_CMD_1200, 0x26u, lm_event_cb,
+    /* Golden msg sizes: 0x1200 -> 0x26, 0x1502 -> 0x12 (see cmd_ids.h). */
+    if (rm_event_inbox_attach(light->inbox, RM_CMD_SHOOTER_DETECT, 0x26u, lm_event_cb,
                               light) != RM_OK ||
-        rm_event_inbox_attach(light->inbox, RM_CMD_1502, 0x12u, lm_event_cb,
+        rm_event_inbox_attach(light->inbox, RM_CMD_LIGHT_FORWARD, 0x12u, lm_event_cb,
                               light) != RM_OK) {
         rm_event_inbox_destroy(light->inbox);
         (void)rm_mutex_destroy(&light->lock);
@@ -1596,8 +1770,8 @@ rm_light_mgr_t *rm_light_mgr_create(const rm_light_mgr_cfg_t *cfg)
         light->chan[i].tick = 0u;
         light->chan[i].enabled = 0u;
     }
-    light->hp_flash_deadline = LIGHT_TICK_MAX;
-    light->shoot_flash_deadline = LIGHT_TICK_MAX;
+    light->hp_flash_deadline = RM_LIGHT_TICK_INFINITE;
+    light->shoot_flash_deadline = RM_LIGHT_TICK_INFINITE;
     light->module_color_variant = 0;
     lm_update_colors(light);
     /* Golden thread startup marks modules 0..12 and 14 offline. */
@@ -1660,7 +1834,7 @@ void rm_light_mgr_step(rm_light_mgr_t *light, uint64_t now_ms)
     for (i = 0u; i < 3u; i++) {
         if (light->shooter_glow_until[i] != 0u &&
             now_ms >= light->shooter_glow_until[i]) {
-            light->shooter_fx_mask &= ~(1u << (i * 2u + 1u));
+            light->shooter_fx_mask &= ~RM_SHOOTER_FX_L2(i);
             light->shooter_glow_until[i] = 0u;
         }
     }
@@ -1728,7 +1902,7 @@ void rm_light_manager_off(rm_light_mgr_t *light)
         return;
     }
     (void)rm_mutex_lock(&light->lock);
-    light->effect_mask |= 0x800000u;
+    light->effect_mask |= RM_LIGHT_EFF_OFF;
     (void)rm_mutex_unlock(&light->lock);
 }
 
@@ -1738,7 +1912,7 @@ void rm_light_manager_on(rm_light_mgr_t *light)
         return;
     }
     (void)rm_mutex_lock(&light->lock);
-    light->effect_mask &= ~0x800000u;
+    light->effect_mask &= ~RM_LIGHT_EFF_OFF;
     (void)rm_mutex_unlock(&light->lock);
 }
 
@@ -1750,7 +1924,7 @@ uint32_t rm_light_manager_is_off(rm_light_mgr_t *light)
         return 0u;
     }
     (void)rm_mutex_lock(&light->lock);
-    value = light->effect_mask & 0x800000u;
+    value = light->effect_mask & RM_LIGHT_EFF_OFF;
     (void)rm_mutex_unlock(&light->lock);
     return value;
 }
@@ -1761,7 +1935,7 @@ void rm_light_manager_bullet_test_on(rm_light_mgr_t *light)
         return;
     }
     (void)rm_mutex_lock(&light->lock);
-    light->effect_mask |= 0x2000000u;
+    light->effect_mask |= RM_LIGHT_EFF_BULLET_TEST;
     (void)rm_mutex_unlock(&light->lock);
 }
 
@@ -1771,7 +1945,7 @@ void rm_light_manager_bullet_test_off(rm_light_mgr_t *light)
         return;
     }
     (void)rm_mutex_lock(&light->lock);
-    light->effect_mask &= ~0x2000000u;
+    light->effect_mask &= ~RM_LIGHT_EFF_BULLET_TEST;
     (void)rm_mutex_unlock(&light->lock);
 }
 
@@ -1783,8 +1957,7 @@ uint32_t rm_light_manager_bullet_test_is_off(rm_light_mgr_t *light)
         return 1u;
     }
     (void)rm_mutex_lock(&light->lock);
-    value = (light->effect_mask >> 25) ^ 1u;
-    value &= 1u;
+    value = ((light->effect_mask & RM_LIGHT_EFF_BULLET_TEST) == 0u) ? 1u : 0u;
     (void)rm_mutex_unlock(&light->lock);
     return value;
 }
@@ -1856,7 +2029,7 @@ void rm_light_manager_ir_recv_handler(rm_light_mgr_t *light)
         return;
     }
     (void)rm_mutex_lock(&light->lock);
-    light->effect_mask |= 0x1000000u;
+    light->effect_mask |= RM_LIGHT_EFF_IR_RECV;
     (void)rm_mutex_unlock(&light->lock);
 }
 
@@ -2006,5 +2179,61 @@ void rm_light_mgr_clear_effect_bits(rm_light_mgr_t *light, uint32_t bits)
     }
     (void)rm_mutex_lock(&light->lock);
     light->effect_mask &= ~bits;
+    (void)rm_mutex_unlock(&light->lock);
+}
+
+uint32_t rm_light_api_effect(rm_light_mgr_t *light, uint32_t mask, int set)
+{
+    uint32_t result;
+
+    (void)rm_mutex_lock(&light->lock);
+    if (set) {
+        light->api_effect |= mask & RM_LIGHT_API_MASK;
+    } else {
+        light->api_effect &= ~mask;
+    }
+    result = light->api_effect;
+    (void)rm_mutex_unlock(&light->lock);
+    return result;
+}
+
+void rm_light_api_color(rm_light_mgr_t *light, unsigned channel,
+                        uint32_t color, int set)
+{
+    (void)rm_mutex_lock(&light->lock);
+    light->chan[channel].manual_color = color;
+    light->chan[channel].manual_set = set != 0;
+    light->chan[channel].tick = 0u;
+    light->chan[channel].manual_dispatched = 0u;
+    (void)rm_mutex_unlock(&light->lock);
+}
+
+void rm_light_api_status(rm_light_mgr_t *light, rm_light_channel_status_t *out,
+                         uint32_t *effect_mask)
+{
+    unsigned i;
+
+    (void)rm_mutex_lock(&light->lock);
+    *effect_mask = light->effect_mask | light->api_effect;
+    for (i = 0u; i < RM_LIGHT_CHANNELS; i++) {
+        const rm_light_chan_t *ch = &light->chan[i];
+
+        out[i] = (rm_light_channel_status_t){ch->enabled, ch->manual_set,
+                                            ch->manual_active, ch->manual_dispatched,
+                                            ch->manual_color,
+                                            ch->effect, ch->priority};
+    }
+    (void)rm_mutex_unlock(&light->lock);
+}
+
+void rm_light_api_reset(rm_light_mgr_t *light)
+{
+    unsigned i;
+
+    (void)rm_mutex_lock(&light->lock);
+    light->api_effect = 0u;
+    for (i = 0u; i < RM_LIGHT_CHANNELS; i++) {
+        light->chan[i].manual_set = 0u;
+    }
     (void)rm_mutex_unlock(&light->lock);
 }

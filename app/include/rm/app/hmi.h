@@ -28,6 +28,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "rm/api/api_mode.h"
 #include "rm/core/event_bus.h"
 #include "rm/core/kvstore.h"
 #include "rm/domain/armor_ir.h"
@@ -431,6 +432,7 @@ void rm_ui_nav_key_timeout_reset(rm_ui_nav_t *nav);
 
 /* Draw the current page and flush the canvas. */
 void rm_ui_nav_refresh(rm_ui_nav_t *nav);
+void rm_ui_nav_set_status(rm_ui_nav_t *nav, const char *text);
 
 /* Remote GUI handlers.  `frame` is the canonical event payload (15-byte
  * header + data); the handlers build the golden replies.  They return 1
@@ -516,6 +518,7 @@ typedef struct rm_ui_pages_cfg {
     rm_hal_t *hal;
     int game_area;
     /* Wi-Fi state accessors; NULL => unavailable / zero. */
+    rm_api_status_t (*api_status)(void *user);
     int (*wifi_connected)(void *user);
     int (*wifi_setup_ssid_type)(void *user);
     int (*wifi_cur_ssid_type)(void *user);
@@ -590,6 +593,7 @@ int rm_ui_pages_handle_hmi_data_meta(rm_ui_pages_t *pages, uint32_t topic,
 /* Deterministic clock used by cap freshness / delayed RFID completion. */
 void rm_ui_pages_set_now(rm_ui_pages_t *pages, uint64_t now_ms);
 /* Per-step timer: delayed 0x1606 RFID completion. */
+int rm_ui_pages_in_game_area(const rm_ui_pages_t *pages);
 void rm_ui_pages_tick(rm_ui_pages_t *pages, uint64_t now_ms);
 /*
  * Modal UiTips completion: fires actions golden placed after a blocking
@@ -645,6 +649,8 @@ typedef struct rm_hmi_cfg {
      */
     rm_kv_t *kv;
 
+    rm_api_status_t (*api_status)(void *user);
+    void (*api_request)(void *user);
     int (*wifi_connected)(void *user);
     int (*wifi_setup_ssid_type)(void *user);
     int (*wifi_cur_ssid_type)(void *user);

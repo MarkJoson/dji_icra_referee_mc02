@@ -690,7 +690,7 @@ static void test_shooter_heat_glow_and_decay(void)
     frame[0] = RM_PROTO_SOF;
     frame[9] = 0u; /* shooter 0 */
     rm_put_le_f32(frame + 15u + 1u, 20.0f);
-    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_1200, frame,
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_SHOOTER_DETECT, frame,
                                      sizeof(frame)) > 0u);
     step(&fx);
     mask = rm_light_mgr_shooter_fx_mask(fx.light);

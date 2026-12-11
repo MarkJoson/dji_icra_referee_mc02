@@ -134,6 +134,9 @@ bool rm_robot_cfg_get_valid(rm_robot_cfg_t *rc);
 void rm_robot_cfg_set_valid(rm_robot_cfg_t *rc, uint8_t valid);
 
 /* Snapshot of the full 0x145 image. */
+rm_err_t rm_robot_cfg_commit_raw(rm_robot_cfg_t *rc,
+                                  const uint8_t *expected, uint8_t *next,
+                                  int robot_id, int robot_type);
 void rm_robot_cfg_get_raw(rm_robot_cfg_t *rc,
                           uint8_t out[RM_ROBOT_CFG_WORK_SIZE]);
 

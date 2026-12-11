@@ -128,6 +128,21 @@ static inline void rm_put_le64(void *dst, uint64_t value)
 }
 
 /* ------------------------------------------------------------------ */
+/* Byte swap                                                           */
+/* ------------------------------------------------------------------ */
+
+static inline uint32_t rm_bswap32(uint32_t value)
+{
+    return ((value & 0xff000000u) >> 24) | ((value & 0x00ff0000u) >> 8) |
+           ((value & 0x0000ff00u) << 8) | ((value & 0x000000ffu) << 24);
+}
+
+static inline uint16_t rm_bswap16(uint16_t value)
+{
+    return (uint16_t)((value >> 8) | (value << 8));
+}
+
+/* ------------------------------------------------------------------ */
 /* IEEE-754 binary32, transported as a 32-bit bit pattern              */
 /* ------------------------------------------------------------------ */
 

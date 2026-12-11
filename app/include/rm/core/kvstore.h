@@ -50,6 +50,10 @@ rm_err_t rm_kv_repair(rm_kv_t *kv);
 ssize_t rm_kv_get(rm_kv_t *kv, uint32_t id, void *buf, size_t cap);
 
 /* Insert, update or (when len == 0) delete a record.  id must be non-zero. */
+rm_err_t rm_kv_put_pair(rm_kv_t *kv, uint32_t first_id, const void *first,
+                         size_t first_len, uint32_t second_id,
+                         const void *second, size_t second_len);
+rm_err_t rm_kv_put_atomic(rm_kv_t *kv, uint32_t id, const void *data, size_t len);
 rm_err_t rm_kv_put(rm_kv_t *kv, uint32_t id, const void *data, size_t len);
 
 /* Equivalent to rm_kv_put(kv, id, NULL, 0). */

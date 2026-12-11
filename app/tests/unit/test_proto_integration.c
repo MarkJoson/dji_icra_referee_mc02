@@ -116,7 +116,7 @@ static void reply_handler(void *user, const rm_proto_cmd_req_t *req)
     cfg.receiver_module_type = (uint8_t)(req->sender_module_attr >> 5);
     cfg.receiver_module_attr = (uint8_t)(req->sender_module_attr & 0x1fu);
     cfg.retry = 1u;
-    (void)rm_proto_send_v0(ctx->engine, &cfg, RM_CMD_1408, payload,
+    (void)rm_proto_send_v0(ctx->engine, &cfg, RM_CMD_ATSHA_GET_CONFIG, payload,
                            sizeof(payload));
 }
 
@@ -127,7 +127,7 @@ static void echo_rfid_record(void *user, const rm_proto_cmd_req_t *req)
 
     rm_proto_sendcfg_init(&cfg);
     cfg.receiver_robot_type = req->sender_module_type;
-    (void)rm_proto_send_v0(engine, &cfg, RM_CMD_1600, req->payload, 8u);
+    (void)rm_proto_send_v0(engine, &cfg, RM_CMD_GAME_STATUS, req->payload, 8u);
 }
 
 static void test_engine_rfid_mode1(void)
@@ -138,7 +138,7 @@ static void test_engine_rfid_mode1(void)
     rm_proto_frame_params_t params = {
         .version = RM_PROTO_VERSION_V1, .sender_robot_type = 0xffu,
         .sender_robot_id = 0xffu, .receiver_robot_type = 1u,
-        .sender_module_type = 4u, .cmd_id = RM_CMD_1600,
+        .sender_module_type = 4u, .cmd_id = RM_CMD_GAME_STATUS,
         .flags = RM_PROTO_CRYPTO_AES, .payload = record,
         .payload_len = sizeof(record)
     };
@@ -149,7 +149,7 @@ static void test_engine_rfid_mode1(void)
     for (sample = 0u; sample < 3u; ++sample) {
         uint8_t wire[64];
         uint8_t expected[2u + sizeof(record)] = {0x00u, 0x16u};
-        uint16_t dispatch_cmd = RM_CMD_1600;
+        uint16_t dispatch_cmd = RM_CMD_GAME_STATUS;
         size_t consumed = 0u;
         rm_proto_frame_t echoed;
         size_t len;
@@ -174,7 +174,7 @@ static void test_engine_rfid_mode1(void)
                                RM_PROTO_ENC_OK);
             dispatch_cmd = (uint16_t)((uint16_t)expected[0] |
                                       ((uint16_t)expected[1] << 8));
-            TEST_ASSERT(dispatch_cmd != RM_CMD_1600);
+            TEST_ASSERT(dispatch_cmd != RM_CMD_GAME_STATUS);
             TEST_ASSERT_EQ_INT(rm_proto_reg_cmd(fx.engine, dispatch_cmd, 0x19u),
                                RM_OK);
         }
@@ -187,7 +187,7 @@ static void test_engine_rfid_mode1(void)
         len = wait_serial(fx.hal, RM_SERIAL_UART1, wire, sizeof(wire), 1000u);
         TEST_ASSERT_EQ_INT(rm_proto_frame_decode(wire, len, &echoed, &consumed),
                            RM_OK);
-        TEST_ASSERT_EQ_U64(echoed.cmd_id, RM_CMD_1600);
+        TEST_ASSERT_EQ_U64(echoed.cmd_id, RM_CMD_GAME_STATUS);
         TEST_ASSERT_EQ_U64(echoed.payload_len, sizeof(record));
         TEST_ASSERT_MEM_EQ(echoed.payload, expected + 2u, sizeof(record));
         fixture_deinit(&fx);
@@ -261,7 +261,7 @@ static void test_engine_rx_handler_reply(void)
     TEST_ASSERT_EQ_INT(rm_proto_engine_start(fx.engine), RM_OK);
     memset(&ctx, 0, sizeof(ctx));
     ctx.engine = fx.engine;
-    TEST_ASSERT_EQ_INT(rm_proto_reg_handler(fx.engine, RM_CMD_1408,
+    TEST_ASSERT_EQ_INT(rm_proto_reg_handler(fx.engine, RM_CMD_ATSHA_GET_CONFIG,
                                             reply_handler, &ctx),
                        RM_OK);
 
@@ -276,7 +276,7 @@ static void test_engine_rx_handler_reply(void)
     params.receiver_module_attr = 0u;
     params.sender_module_type = 0x81u;
     params.sender_module_attr = 0u;
-    params.cmd_id = RM_CMD_1408;
+    params.cmd_id = RM_CMD_ATSHA_GET_CONFIG;
     frame_len = encode_frame(&params, frame, sizeof(frame));
     TEST_ASSERT(frame_len > 0u);
     TEST_ASSERT_EQ_INT(rm_hal_mock_serial_inject(fx.hal, RM_SERIAL_UART1,
@@ -290,7 +290,7 @@ static void test_engine_rx_handler_reply(void)
                                              &consumed),
                        RM_OK);
     TEST_ASSERT_EQ_U64(decoded.version, RM_PROTO_VERSION_V0);
-    TEST_ASSERT_EQ_U64(decoded.cmd_id, RM_CMD_1408);
+    TEST_ASSERT_EQ_U64(decoded.cmd_id, RM_CMD_ATSHA_GET_CONFIG);
     TEST_ASSERT_EQ_U64(decoded.payload_len, 4u);
     TEST_ASSERT_MEM_EQ(decoded.payload, "\x01\x02\x03\x04", 4u);
     TEST_ASSERT_EQ_U64(decoded.sender_module_type, 0x01u);
@@ -734,9 +734,9 @@ static void test_engine_broadcast_local_delivery(void)
         uint8_t module_type;
         uint8_t module_attr;
     } broadcasts[] = {
-        {RM_CMD_0080, 0u, 0x1fu},          /* receiver module byte 0x1f */
-        {RM_CMD_140F, 0u, 0x1fu},          /* ATSHA check, module 0x1f */
-        {RM_CMD_140F, 7u, 0x1fu}           /* receiver module byte 0xff */
+        {RM_CMD_QUERY_INFO, 0u, 0x1fu},          /* receiver module byte 0x1f */
+        {RM_CMD_ATSHA_CHECK, 0u, 0x1fu},          /* ATSHA check, module 0x1f */
+        {RM_CMD_ATSHA_CHECK, 7u, 0x1fu}           /* receiver module byte 0xff */
     };
     engine_fixture_t fx;
     reply_ctx_t ctx;
@@ -751,10 +751,10 @@ static void test_engine_broadcast_local_delivery(void)
     TEST_ASSERT_EQ_INT(rm_proto_engine_start(fx.engine), RM_OK);
     memset(&ctx, 0, sizeof(ctx));
     ctx.engine = fx.engine;
-    TEST_ASSERT_EQ_INT(rm_proto_reg_handler(fx.engine, RM_CMD_0080,
+    TEST_ASSERT_EQ_INT(rm_proto_reg_handler(fx.engine, RM_CMD_QUERY_INFO,
                                             reply_handler, &ctx),
                        RM_OK);
-    TEST_ASSERT_EQ_INT(rm_proto_reg_handler(fx.engine, RM_CMD_140F,
+    TEST_ASSERT_EQ_INT(rm_proto_reg_handler(fx.engine, RM_CMD_ATSHA_CHECK,
                                             reply_handler, &ctx),
                        RM_OK);
 
@@ -788,7 +788,7 @@ static void test_engine_broadcast_local_delivery(void)
         TEST_ASSERT_EQ_INT(rm_proto_frame_decode(reply, taken, &decoded,
                                                  &consumed),
                            RM_OK);
-        TEST_ASSERT_EQ_U64(decoded.cmd_id, RM_CMD_1408);
+        TEST_ASSERT_EQ_U64(decoded.cmd_id, RM_CMD_ATSHA_GET_CONFIG);
     }
 
     /*
@@ -804,7 +804,7 @@ static void test_engine_broadcast_local_delivery(void)
     params.receiver_module_type = 0u;
     params.receiver_module_attr = 0x1eu;
     params.sender_module_type = 0x81u;
-    params.cmd_id = RM_CMD_140F;
+    params.cmd_id = RM_CMD_ATSHA_CHECK;
     params.payload = "\x01\x02";
     params.payload_len = 2u;
     {

@@ -15,10 +15,12 @@
  *   mode 2: server UDP -> UART1 raw, UART1 -> tiny protocol -> server UDP
  * A 16-byte magic sequence (rodata 0x004499d8) leaves forward mode.
  */
+#include "rm/api/api_mode.h"
 #include <poll.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "rm/domain/module_bits.h"
 #include "proto_internal.h"
 
 /* Golden rodata at 0x004499d8 (k_protocol_forward_frame_magic). */
@@ -87,6 +89,9 @@ static void port_write(rm_proto_engine_t *engine, uint8_t port,
         usb_write_locked(engine, data, len);
         break;
     case RM_PROTO_PORT_SERVER:
+        if (rm_api_mode_enabled()) {
+            break;
+        }
         /*
          * server_if_tmp(): the physical server interface is temporarily
          * redirected to the USB gadget (com_server_write's fd swap).
@@ -131,6 +136,10 @@ rm_err_t rm_proto_transmit_raw(rm_proto_engine_t *engine, uint8_t port,
 {
     if (engine == NULL || data == NULL) {
         return RM_ERR_PARAM;
+    }
+
+    if (receiver_module_type == 0x80u && rm_api_mode_enabled()) {
+        return RM_OK;
     }
 
     /* protocol_port_transmit(): independent checks, exactly as golden. */
@@ -226,6 +235,14 @@ static void rx_handle_frame(rm_proto_engine_t *engine, uint8_t source_port,
     engine->stats.rx_frames++;
     (void)rm_mutex_unlock(&engine->mutex);
 
+    /* Central traffic can also arrive over a local forwarding link. */
+    if (rm_api_mode_enabled() &&
+        (source_port == RM_PROTO_PORT_SERVER || source_port == RM_PROTO_PORT_RMTOOL ||
+         frame.sender_module_type == RM_WIRE_MOD_SERVER ||
+         frame.cmd_id == RM_CMD_GAME_STATE_SYNC || frame.cmd_id == RM_CMD_CFG_TAB)) {
+        return;
+    }
+
     /* protocol_extract(): robot identity must match (0xff wildcard). */
     if (!(frame.sender_robot_type == engine->robot_type ||
           frame.sender_robot_type == 0xffu) ||
@@ -237,7 +254,9 @@ static void rx_handle_frame(rm_proto_engine_t *engine, uint8_t source_port,
         return;
     }
 
-    /* Learn the source port for this module type / attribute. */
+    /* Learn the source port for this module type / attribute.
+     * value = [module_type 8b][module_attr 8b][seq 8b]; the mask keeps the
+     * module bytes and lets the update overwrite only the seq byte. */
     (void)rm_proto_router_update_dynamic(
         engine->router,
         ((uint32_t)frame.sender_module_type << 24) |
@@ -405,8 +424,10 @@ rm_err_t rm_proto_transport_open(rm_proto_engine_t *engine)
                                 RM_CFG_SERIAL_DATA_BITS, RM_CFG_SERIAL_PARITY,
                                 RM_CFG_SERIAL_STOP_BITS, &engine->usb);
     (void)rm_mutex_unlock(&engine->usb_io_mutex);
-    (void)hal->ops->udp_open(hal, RM_UDP_ROLE_SERVER, &engine->server_udp);
-    (void)hal->ops->udp_open(hal, RM_UDP_ROLE_RMTOOL, &engine->rmtool_udp);
+    if (!rm_api_mode_enabled()) {
+        (void)hal->ops->udp_open(hal, RM_UDP_ROLE_SERVER, &engine->server_udp);
+        (void)hal->ops->udp_open(hal, RM_UDP_ROLE_RMTOOL, &engine->rmtool_udp);
+    }
     (void)hal->ops->ipc_open(hal, &engine->ipc);
     return RM_OK;
 }
@@ -459,10 +480,10 @@ static int port_fd(rm_proto_engine_t *engine, unsigned port)
         return fd;
     }
     case RM_PROTO_PORT_SERVER:
-        return engine->server_udp != NULL ? ops->udp_fd(engine->server_udp)
+        return !rm_api_mode_enabled() && engine->server_udp != NULL ? ops->udp_fd(engine->server_udp)
                                           : -1;
     case RM_PROTO_PORT_RMTOOL:
-        return engine->rmtool_udp != NULL ? ops->udp_fd(engine->rmtool_udp)
+        return !rm_api_mode_enabled() && engine->rmtool_udp != NULL ? ops->udp_fd(engine->rmtool_udp)
                                           : -1;
     case RM_PROTO_PORT_IPC:
         return engine->ipc != NULL ? ops->ipc_fd(engine->ipc) : -1;

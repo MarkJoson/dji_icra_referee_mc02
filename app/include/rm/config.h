@@ -82,6 +82,13 @@
 #define RM_CFG_IPC_SUN_PATH_COPY_LEN 0x6bu /* 107: golden strncpy length */
 #define RM_CFG_IPC_SOCKADDR_LEN      0x6eu /* 110: sizeof(struct sockaddr_un) */
 
+/* HTTP API server (distributed control mode) */
+#define RM_CFG_HTTP_API_PORT         8080u
+#define RM_CFG_HTTP_API_MODE_PATH    RM_CFG_DIR_CONFIG "/api_mode"
+#define RM_CFG_WS_API_PORT           8081u
+#define RM_CFG_API_USB_IFACE         "usb0"
+#define RM_CFG_API_USB_ADDR          "192.168.77.1"
+
 /* ------------------------------------------------------------------ */
 /* UART / USB serial                                                   */
 /* ------------------------------------------------------------------ */

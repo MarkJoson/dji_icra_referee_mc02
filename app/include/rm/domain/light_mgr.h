@@ -73,6 +73,10 @@ extern "C" {
 #define RM_LIGHT_WHITE 0x80808000u
 #define RM_LIGHT_DARK 0x00000000u
 
+/* Full-brightness RGB words packed 0xRRGGBB00 (module_mon uses these too). */
+#define RM_LIGHT_RGB_RED 0xff000000u
+#define RM_LIGHT_RGB_GREEN 0x0000ff00u
+
 /* Effect ids: one per golden light_manager_* mode function. */
 typedef enum rm_light_effect {
     RM_LIGHT_FX_NONE = 0,
@@ -152,6 +156,24 @@ void rm_light_manager_offline(rm_light_mgr_t *light, uint8_t module_type);
 void rm_light_manager_set_revive_progress(rm_light_mgr_t *light,
                                           uint16_t progress);
 void rm_light_manager_ir_recv_handler(rm_light_mgr_t *light);
+
+typedef struct rm_light_channel_status {
+    int enabled;
+    int manual_set;
+    int manual_active;
+    int manual_dispatched;
+    uint32_t manual_color;
+    rm_light_effect_t effect;
+    uint32_t priority;
+} rm_light_channel_status_t;
+
+#define RM_LIGHT_API_MASK ((1u << RM_LIGHT_EFFECT_BITS) - 1u)
+uint32_t rm_light_api_effect(rm_light_mgr_t *light, uint32_t mask, int set);
+void rm_light_api_color(rm_light_mgr_t *light, unsigned channel,
+                        uint32_t color, int set);
+void rm_light_api_status(rm_light_mgr_t *light, rm_light_channel_status_t *out,
+                         uint32_t *effect_mask);
+void rm_light_api_reset(rm_light_mgr_t *light);
 
 /* Diagnostics for tests. */
 uint32_t rm_light_mgr_effect_mask(rm_light_mgr_t *light);

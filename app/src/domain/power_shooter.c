@@ -173,7 +173,7 @@ void rm_power_mgr_switch_current_update(rm_power_shooter_t *ps)
     if (ps == NULL) {
         return;
     }
-    ps_send(ps, 0x1802u, 2u, 500u, 1u, 0u, zeros, sizeof(zeros));
+    ps_send(ps, RM_CMD_POWER_SWITCH, 2u, 500u, 1u, 0u, zeros, sizeof(zeros));
 }
 
 void rm_power_mgr_config(rm_power_shooter_t *ps, int channel_id,
@@ -216,7 +216,7 @@ void rm_power_mgr_loop(rm_power_shooter_t *ps)
         return;
     }
     cmd[channel] = target[channel];
-    ps_send(ps, 0x1802u, 2u, 500u, 1u, 0u, cmd, sizeof(cmd));
+    ps_send(ps, RM_CMD_POWER_SWITCH, 2u, 500u, 1u, 0u, cmd, sizeof(cmd));
 }
 
 void rm_power_mgr_get_switch_state_current(rm_power_shooter_t *ps,
@@ -387,7 +387,7 @@ void rm_power_mgr_calc_init(rm_power_shooter_t *ps,
     memset(packet, 0, sizeof(packet));
     rm_put_le_f32(packet, threshold_f);
     rm_put_le_f32(packet + 4u, limit_f);
-    ps_send(ps, 0x1804u, 2u, 500u, 1u, 0u, packet, sizeof(packet));
+    ps_send(ps, RM_CMD_POWER_THRESHOLD, 2u, 500u, 1u, 0u, packet, sizeof(packet));
 }
 
 int rm_power_mgr_calc_update(rm_power_shooter_t *ps)
@@ -476,7 +476,7 @@ void rm_power_set_threshold(rm_power_shooter_t *ps, int16_t threshold)
     rm_put_le_f32(packet, (float)threshold);
     rm_put_le_f32(packet + 4u, limit_f);
     if (threshold >= 0) {
-        ps_send(ps, 0x1804u, 2u, 500u, 1u, 2u, packet, sizeof(packet));
+        ps_send(ps, RM_CMD_POWER_THRESHOLD, 2u, 500u, 1u, 2u, packet, sizeof(packet));
     }
 }
 
@@ -556,7 +556,7 @@ void rm_power_reset_power_buffer(rm_power_shooter_t *ps)
     (void)rm_mutex_lock(&ps->lock);
     ps->calc_buffer = ps->calc_limit;
     (void)rm_mutex_unlock(&ps->lock);
-    ps_send(ps, 0x1806u, 2u, 500u, 1u, 0u, &payload, 1u);
+    ps_send(ps, RM_CMD_POWER_BUFFER, 2u, 500u, 1u, 0u, &payload, 1u);
 }
 
 void rm_power_set_l2_power_buffer(rm_power_shooter_t *ps, float power_value)
@@ -568,7 +568,7 @@ void rm_power_set_l2_power_buffer(rm_power_shooter_t *ps, float power_value)
     }
     payload[0] = 0u;
     rm_put_le_f32(payload + 1u, power_value);
-    ps_send(ps, 0x1808u, 2u, 500u, 1u, 0u, payload, sizeof(payload));
+    ps_send(ps, RM_CMD_POWER_THRESHOLD_RPT, 2u, 500u, 1u, 0u, payload, sizeof(payload));
 }
 
 /* ------------------------------------------------------------------ */

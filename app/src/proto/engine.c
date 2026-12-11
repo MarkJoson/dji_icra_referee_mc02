@@ -8,6 +8,9 @@
 
 #include "proto_internal.h"
 
+/* Payload cap of the registered link commands (cmd table 0x200). */
+#define RM_LINK_CMD_PAYLOAD_MAX 0x200u
+
 void rm_proto_sendcfg_init(rm_proto_sendcfg_t *cfg)
 {
     if (cfg == NULL) {
@@ -93,12 +96,13 @@ rm_proto_engine_t *rm_proto_engine_create(const rm_proto_engine_cfg_t *cfg)
      * live in the dynamic command table.
      */
     {
-        static const uint16_t k_link_cmds[4] = {0x0103u, 0x0104u, 0x0105u,
-                                                0x0106u};
+        static const uint16_t k_link_cmds[4] = {RM_CMD_LINKTEST_PROBE, RM_CMD_LINKTEST_ECHO,
+                                                RM_CMD_LINKTEST_PROBE_BIG, RM_CMD_LINKTEST_ECHO_BIG};
         unsigned i;
 
         for (i = 0u; i < 4u; i++) {
-            if (rm_proto_reg_cmd(engine, k_link_cmds[i], 0x200u) != RM_OK) {
+            if (rm_proto_reg_cmd(engine, k_link_cmds[i],
+                            RM_LINK_CMD_PAYLOAD_MAX) != RM_OK) {
                 rm_proto_rx_streams_deinit(engine);
                 if (engine->owns_bus) {
                     rm_event_bus_destroy(engine->bus);

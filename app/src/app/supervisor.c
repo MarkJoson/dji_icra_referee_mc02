@@ -15,6 +15,18 @@
 #include <sys/stat.h>
 
 #include "rm/core/log.h"
+#include "rm/api/api_mode.h"
+#ifdef RM_ENABLE_HTTP_API
+#include <arpa/inet.h>
+#include <net/if.h>
+#include <sys/ioctl.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include "rm/api/api_server.h"
+#include "rm/proto/cmd_ids.h"
+#include "cJSON.h"
+#endif
 #include "rm/osal/osal.h"
 
 struct rm_app {
@@ -46,6 +58,13 @@ struct rm_app {
     rm_housekeep_t *housekeep;
     rm_hmi_t *hmi;
 
+#ifdef RM_ENABLE_HTTP_API
+    rm_api_server_t *api;
+    int api_request;
+    uint64_t api_probe_ms;
+    uint64_t api_retry_ms;
+    uint64_t api_restart_ms;
+#endif
     int started;
     int lifecycle_last;
     unsigned lifecycle_count;
@@ -61,6 +80,171 @@ struct rm_app {
     uint8_t log_robot_id;
     uint32_t log_app_version_be;
 };
+
+#ifdef RM_ENABLE_HTTP_API
+static rm_api_status_t app_api_status(void *user)
+{
+    rm_app_t *app = user;
+
+    return rm_api_server_status(app->api);
+}
+
+static void app_api_request(void *user)
+{
+    rm_app_t *app = user;
+
+    __atomic_store_n(&app->api_request, 1, __ATOMIC_RELEASE);
+}
+
+static rm_api_usb_t app_api_probe_usb(void)
+{
+    struct ifreq req;
+    int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+    rm_api_usb_t status = RM_API_USB_DOWN;
+
+    if (fd < 0) {
+        return status;
+    }
+    memset(&req, 0, sizeof(req));
+    (void)snprintf(req.ifr_name, sizeof(req.ifr_name), "%s", RM_CFG_API_USB_IFACE);
+    if (ioctl(fd, SIOCGIFFLAGS, &req) == 0 &&
+        (req.ifr_flags & (IFF_UP | IFF_RUNNING)) == (IFF_UP | IFF_RUNNING)) {
+        status = RM_API_USB_NO_IP;
+        if (ioctl(fd, SIOCGIFADDR, &req) == 0) {
+            struct sockaddr_in ip;
+
+            memcpy(&ip, &req.ifr_addr, sizeof(ip));
+            if (ip.sin_addr.s_addr == inet_addr(RM_CFG_API_USB_ADDR)) {
+                status = RM_API_USB_UP;
+            }
+        }
+    }
+    (void)close(fd);
+    return status;
+}
+static void app_api_settled(void *user, uint32_t topic, uint8_t channel,
+                            uint8_t detail, float metric, int32_t before, int32_t after)
+{
+    rm_app_t *app = user;
+    cJSON *event = cJSON_CreateObject();
+    const char *type;
+
+    if (topic == RM_CMD_ARMOR_HIT) {
+        type = "armor_hit";
+        cJSON_AddNumberToObject(event, "slot", channel);
+        cJSON_AddNumberToObject(event, "armor_id", channel + 1u);
+        cJSON_AddNumberToObject(event, "armor_type", detail);
+        cJSON_AddNumberToObject(event, "damage", before - after);
+        cJSON_AddNumberToObject(event, "hit_value", metric);
+    } else if (topic == RM_EVT_SHOOTER_HURT) {
+        type = "shooter_violation";
+        cJSON_AddNumberToObject(event, "channel", channel);
+        cJSON_AddNumberToObject(event, "flags", detail);
+        cJSON_AddStringToObject(event, "violation_type",
+                               detail == 1u ? "speed_exceeded" :
+                               detail == 2u ? "heat_exceeded" :
+                               detail == 4u ? "frequency_exceeded" : "multiple");
+        cJSON_AddNumberToObject(event, "heat", rm_shooter_get_heat(app->power, channel));
+        cJSON_AddNumberToObject(event, "heat_limit",
+                               rm_shooter_get_heat_threshold(app->power, channel));
+        cJSON_AddNumberToObject(event, "penalty", before - after);
+    } else {
+        type = "power_violation";
+        cJSON_AddNumberToObject(event, "hurt_percent", metric);
+        cJSON_AddNumberToObject(event, "penalty", before - after);
+    }
+    cJSON_AddNumberToObject(event, "hp_before", before);
+    cJSON_AddNumberToObject(event, "hp_after", after);
+    rm_api_server_event(app->api, type, event, rm_api_timestamp_ms());
+}
+
+static void app_api_module_offline(void *user, uint8_t module)
+{
+    rm_app_t *app = user;
+    cJSON *event = cJSON_CreateObject();
+
+    cJSON_AddNumberToObject(event, "id", module);
+    cJSON_AddStringToObject(event, "name", rm_module_name_str(module));
+    rm_api_server_event(app->api, "module_offline", event, rm_api_timestamp_ms());
+}
+#endif
+
+int rm_app_poll_api(rm_app_t *app)
+{
+#ifdef RM_ENABLE_HTTP_API
+    rm_api_status_t status = rm_api_server_status(app->api);
+    uint64_t now = rm_now_ms();
+    int requested = __atomic_exchange_n(&app->api_request, 0, __ATOMIC_ACQ_REL);
+    int enabling = requested && !rm_api_mode_enabled();
+
+    if (enabling || now >= app->api_probe_ms) {
+        status.usb = app_api_probe_usb();
+        app->api_probe_ms = now + (enabling || status.enabled ? 250u : 1000u);
+    }
+    if (requested && rm_api_mode_enabled() && app->api_restart_ms == 0u) {
+        if (rm_api_mode_save_config(0) == RM_OK) {
+            app->api_restart_ms = now + 5000u;
+            status.error[0] = '\0';
+        } else {
+            (void)snprintf(status.error, sizeof(status.error), "Save mode failed");
+        }
+    }
+    if (app->api_restart_ms != 0u) {
+        if (now >= app->api_restart_ms) {
+            return 1;
+        }
+        status.restart_seconds = (unsigned)((app->api_restart_ms - now + 999u) / 1000u);
+    }
+
+    if (enabling || rm_api_mode_enabled()) {
+        int ready = status.usb == RM_API_USB_UP;
+        int start_failed = 0;
+
+        if (!ready) {
+            rm_api_server_stop(app->api);
+            status.service = RM_API_SERVICE_WAIT;
+        } else if (!rm_api_server_is_running(app->api) &&
+                   (enabling || now >= app->api_retry_ms)) {
+            status.service = RM_API_SERVICE_START;
+            rm_api_server_set_status(app->api, &status);
+            if (rm_api_server_start(app->api) != RM_OK) {
+                start_failed = 1;
+                status.service = RM_API_SERVICE_ERR;
+                app->api_retry_ms = now + 1000u;
+                (void)snprintf(status.error, sizeof(status.error), "%s",
+                               rm_api_server_error_msg(app->api));
+                rm_log_warn("API: %s", status.error);
+            } else {
+                status.service = RM_API_SERVICE_ON;
+                status.error[0] = '\0';
+            }
+        }
+        if (enabling && !start_failed) {
+            if (rm_api_mode_save_config(1) == RM_OK) {
+                rm_game_mon_enable_api(app->game_mon);
+                if (rm_game_state_get_work_mode(app->game_state) == 0u) {
+                    rm_game_enter_offline_mode(&app->game_ctx);
+                }
+                status.error[0] = '\0';
+            } else {
+                rm_api_server_stop(app->api);
+                status.service = RM_API_SERVICE_ERR;
+                (void)snprintf(status.error, sizeof(status.error), "Save mode failed");
+            }
+        }
+    }
+    status.enabled = rm_api_mode_enabled();
+    rm_api_server_set_status(app->api, &status);
+    if (status.enabled) {
+        rm_api_server_poll(app->api);
+        status.clients = (unsigned)rm_api_server_ws_client_count(app->api);
+        rm_api_server_set_status(app->api, &status);
+    }
+#else
+    RM_UNUSED(app);
+#endif
+    return 0;
+}
 
 static void app_lifecycle_request(rm_app_t *app, int action)
 {
@@ -648,6 +832,26 @@ static rm_err_t app_log_remote(void *user, int binary,
         (len > 0u && data == NULL)) {
         return RM_ERR_PARAM;
     }
+    if (rm_api_mode_enabled()) {
+#ifdef RM_ENABLE_HTTP_API
+        if (!binary && app->api != NULL && meta != NULL && meta->severity >= RM_LOG_WARN) {
+            cJSON *event = cJSON_CreateObject();
+            char message[257];
+
+            if (len > sizeof(message) - 1u) {
+                len = sizeof(message) - 1u;
+            }
+            (void)snprintf(message, sizeof(message), "%.*s", (int)len,
+                           data != NULL ? (const char *)data : "");
+            cJSON_AddStringToObject(event, "level", meta->severity == RM_LOG_WARN ?
+                                   "warn" : meta->severity == RM_LOG_ERROR ? "error" : "fatal");
+            cJSON_AddStringToObject(event, "module", "wifiapp");
+            cJSON_AddStringToObject(event, "message", message);
+            rm_api_server_event(app->api, "log", event, rm_api_timestamp_ms());
+        }
+#endif
+        return RM_OK;
+    }
     if (!binary) {
         uint32_t severity = RM_LOG_ERROR;
         const char *module_name;
@@ -946,6 +1150,10 @@ static rm_err_t app_create_services(rm_app_t *app)
     hcfg.state = app->game_state;
     hcfg.robot_cfg = app->robot_cfg;
     hcfg.power = app->power;
+#ifdef RM_ENABLE_HTTP_API
+    hcfg.settled = app_api_settled;
+    hcfg.user = app;
+#endif
     app->hp = rm_hp_engine_create(&hcfg);
     if (app->hp == NULL) {
         return RM_ERR_NOMEM;
@@ -989,6 +1197,9 @@ static rm_err_t app_create_services(rm_app_t *app)
     mcfg.developer_option_cmd = app_developer_option_cmd;
     mcfg.server_sock_fd = app_server_sock_fd;
     mcfg.usb_fd = app_usb_fd;
+#ifdef RM_ENABLE_HTTP_API
+    mcfg.module_offline = app_api_module_offline;
+#endif
     mcfg.user = app;
     app->module_mon = rm_module_mon_create(&mcfg);
     return app->module_mon != NULL ? RM_OK : RM_ERR_NOMEM;
@@ -1086,6 +1297,29 @@ static rm_err_t app_create_l4(rm_app_t *app)
         return RM_ERR_NOMEM;
     }
 
+#ifdef RM_ENABLE_HTTP_API
+    {
+        rm_api_server_cfg_t api = {0};
+
+        api.port = RM_CFG_HTTP_API_PORT;
+        api.ws_port = RM_CFG_WS_API_PORT;
+        api.address = RM_CFG_API_USB_ADDR;
+        api.interface = RM_CFG_API_USB_IFACE;
+        api.config_volatile = app->cfg.param_path == NULL &&
+                              access(RM_CFG_DIR_CONFIG, F_OK) != 0;
+        api.sysparam = app->sysparam;
+        api.errno_db = app->errno_db;
+        api.game_state = app->game_state;
+        api.game_ctx = &app->game_ctx;
+        api.light_mgr = app->light;
+        api.robot_cfg = app->robot_cfg;
+        api.power_shooter = app->power;
+        app->api = rm_api_server_create(&api);
+        if (app->api == NULL) {
+            return RM_ERR_NOMEM;
+        }
+    }
+#endif
     if (app->cfg.skip_hmi) {
         return RM_OK;
     }
@@ -1121,6 +1355,10 @@ static rm_err_t app_create_l4(rm_app_t *app)
     ucfg.wifi_connect_type = app_wifi_connect_type;
     ucfg.wifi_get_ip = app_wifi_get_ip;
     ucfg.wifi_get_mac = app_wifi_get_mac;
+#ifdef RM_ENABLE_HTTP_API
+    ucfg.api_status = app_api_status;
+    ucfg.api_request = app_api_request;
+#endif
     ucfg.restart = app_lifecycle_restart;
     ucfg.sync_identity = app_sync_identity_hook;
     ucfg.camera_update = app_camera_update;
@@ -1311,6 +1549,9 @@ rm_err_t rm_app_start(rm_app_t *app)
         return RM_OK;
     }
     app_sync_identity(app);
+    if (rm_api_mode_enabled()) {
+        rm_game_enter_offline_mode(&app->game_ctx);
+    }
     rc = rm_proto_engine_start(app->engine);
     if (rc != RM_OK) {
         return rc;
@@ -1352,6 +1593,10 @@ rm_err_t rm_app_stop(rm_app_t *app)
     if (!app->started) {
         return RM_OK;
     }
+#ifdef RM_ENABLE_HTTP_API
+    rm_api_server_stop(app->api);
+    rm_light_api_reset(app->light);
+#endif
     if (app->hmi != NULL) {
         rm_hmi_stop(app->hmi);
     }
@@ -1397,6 +1642,9 @@ void rm_app_destroy(rm_app_t *app)
     }
     (void)rm_app_stop(app);
     rm_log_set_remote(NULL, NULL);
+#ifdef RM_ENABLE_HTTP_API
+    rm_api_server_destroy(app->api);
+#endif
     if (app->hal != NULL && app->hal->coredump_persist_user == app) {
         app->hal->coredump_persist = NULL;
         app->hal->coredump_persist_user = NULL;

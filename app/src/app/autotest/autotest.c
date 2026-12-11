@@ -942,7 +942,7 @@ static void at_send_observable(rm_autotest_t *at, at_module_t *m,
     cfg.receiver_module_type = (uint8_t)((at->receiver_attr >> 5) & 0x07u);
     cfg.receiver_module_attr = (uint8_t)(at->receiver_attr & 0x1fu);
     cfg.retry = 1u;
-    (void)rm_proto_send_v0(at->cfg.engine, &cfg, 0x00e0u, payload, used);
+    (void)rm_proto_send_v0(at->cfg.engine, &cfg, RM_CMD_AUTOTEST_OBS, payload, used);
 }
 
 size_t rm_autotest_send_observables(rm_autotest_t *at, uint8_t *out,
@@ -998,48 +998,48 @@ static void at_request_cb(rm_event_inbox_t *inbox, uint32_t topic,
     p = frame + 0x0fu;
     at->query_count++;
     switch (topic) {
-    case 0x00e1u: /* observable item info -> 0xE2 */
+    case RM_CMD_AUTOTEST_REQ_1: /* observable item info -> 0xE2 */
         module = (uint8_t)at_req_u16(p);
         index = at_req_u16(p + 2u);
         out = at_obse_item(at, module, index, at_req_u16(p + 4u),
                            reply, sizeof(reply));
-        at_reply(at, frame, 0x00e2u, reply, out);
+        at_reply(at, frame, RM_CMD_AUTOTEST_REPLY_1, reply, out);
         break;
-    case 0x00e3u: /* case item info -> 0xE4 */
+    case RM_CMD_AUTOTEST_REQ_2: /* case item info -> 0xE4 */
         module = (uint8_t)at_req_u16(p);
         index = at_req_u16(p + 2u);
         out = at_case_item(at, module, index, at_req_u16(p + 4u),
                            reply, sizeof(reply));
-        at_reply(at, frame, 0x00e4u, reply, out);
+        at_reply(at, frame, RM_CMD_AUTOTEST_REPLY_2, reply, out);
         break;
-    case 0x00e5u: /* group info -> 0xE6 */
+    case RM_CMD_AUTOTEST_REQ_3: /* group info -> 0xE6 */
         module = (uint8_t)at_req_u16(p);
         index = at_req_u16(p + 3u);
         out = at_group_info(at, module, p[2], index, reply, sizeof(reply));
-        at_reply(at, frame, 0x00e6u, reply, out);
+        at_reply(at, frame, RM_CMD_AUTOTEST_REPLY_3, reply, out);
         break;
-    case 0x00e7u: /* module info -> 0xE8 */
+    case RM_CMD_AUTOTEST_REQ_4: /* module info -> 0xE8 */
         module = (uint8_t)at_req_u16(p);
         out = at_module_info(at, module, reply, sizeof(reply));
-        at_reply(at, frame, 0x00e8u, reply, out);
+        at_reply(at, frame, RM_CMD_AUTOTEST_REPLY_4, reply, out);
         break;
-    case 0x00e9u: /* modules num -> 0xEA */
+    case RM_CMD_AUTOTEST_REQ_5: /* modules num -> 0xEA */
         out = at_modules_num(at, reply, sizeof(reply));
-        at_reply(at, frame, 0x00eau, reply, out);
+        at_reply(at, frame, RM_CMD_AUTOTEST_REPLY_5, reply, out);
         break;
-    case 0x00ebu: /* enter/exit mode -> 0xEC */
+    case RM_CMD_AUTOTEST_REQ_6: /* enter/exit mode -> 0xEC */
         at->receiver_robot_type = frame[8];
         at->receiver_attr = frame[9];
         out = at_enter_exit(at, p[0] != 0u, reply, sizeof(reply));
         if (out == 0u) {
-            at_reply(at, frame, 0x00ecu, reply, 0x14u);
+            at_reply(at, frame, RM_CMD_AUTOTEST_REPLY_6, reply, 0x14u);
         }
         break;
-    case 0x00edu: /* observable frequency -> 0xEE */
+    case RM_CMD_AUTOTEST_REQ_7: /* observable frequency -> 0xEE */
         reply[0] = at_set_freq(at, (uint8_t)at_req_u16(p), p[2]);
-        at_reply(at, frame, 0x00eeu, reply, 1u);
+        at_reply(at, frame, RM_CMD_AUTOTEST_REPLY_7, reply, 1u);
         break;
-    case 0x00efu: /* case data -> 0xF0 */
+    case RM_CMD_AUTOTEST_REQ_8: /* case data -> 0xF0 */
         module = (uint8_t)at_req_u16(p);
         index = at_req_u16(p + 2u);
         {
@@ -1060,10 +1060,10 @@ static void at_request_cb(rm_event_inbox_t *inbox, uint32_t topic,
             } else {
                 reply_len = 1u;
             }
-            at_reply(at, frame, 0x00f0u, reply, reply_len);
+            at_reply(at, frame, RM_CMD_AUTOTEST_REPLY_8, reply, reply_len);
         }
         break;
-    case 0x0030u:
+    case RM_CMD_COMM_TEST:
         /*
          * Golden rm_autotest_set_forword_cb(): set the forward mode only.
          * No 0x0031 status frame is emitted (cluster_22_misc_2.c:563).
@@ -1085,8 +1085,8 @@ static void at_request_cb(rm_event_inbox_t *inbox, uint32_t topic,
 static rm_err_t at_attach(rm_autotest_t *at)
 {
     static const uint32_t k_topics[] = {
-        0x00e1u, 0x00e3u, 0x00e5u, 0x00e7u,
-        0x00e9u, 0x00ebu, 0x00edu, 0x00efu
+        RM_CMD_AUTOTEST_REQ_1, RM_CMD_AUTOTEST_REQ_2, RM_CMD_AUTOTEST_REQ_3, RM_CMD_AUTOTEST_REQ_4,
+        RM_CMD_AUTOTEST_REQ_5, RM_CMD_AUTOTEST_REQ_6, RM_CMD_AUTOTEST_REQ_7, RM_CMD_AUTOTEST_REQ_8
     };
     unsigned i;
 
@@ -1096,7 +1096,7 @@ static rm_err_t at_attach(rm_autotest_t *at)
             return RM_ERR_NOMEM;
         }
     }
-    if (rm_event_inbox_attach(at->inbox, 0x0030u, 0x12u, at_request_cb,
+    if (rm_event_inbox_attach(at->inbox, RM_CMD_COMM_TEST, 0x12u, at_request_cb,
                               at) != RM_OK) {
         return RM_ERR_NOMEM;
     }
