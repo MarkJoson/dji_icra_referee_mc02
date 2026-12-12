@@ -233,8 +233,6 @@ static int font_height(rm_ui_font_t font)
     switch (font) {
     case RM_UI_FONT_8X16:
         return 16;
-    case RM_UI_FONT_6X8:
-        return 8;
     case RM_UI_FONT_6X12:
     default:
         return 12;
@@ -261,7 +259,7 @@ static const uint8_t *ascii_glyph(uint8_t ch, rm_ui_font_t font,
         return rm_font_8x16[index];
     }
     *columns = 6u;
-    *bytes_per_col = font == RM_UI_FONT_6X8 ? 1u : 2u;
+    *bytes_per_col = 2u;
     return rm_font_6x12[index];
 }
 
@@ -281,8 +279,10 @@ static void draw_glyph(rm_canvas_t *canvas, int x, int y, uint8_t ch,
     }
     glyph = ascii_glyph(ch, font, &columns, &bytes_per_col);
     for (col = 0u; col < columns; col++) {
+        const uint8_t *column = glyph + col * bytes_per_col;
+
         for (page = 0u; page < bytes_per_col; page++) {
-            uint8_t bits = glyph[col * bytes_per_col + page];
+            uint8_t bits = column[page];
             unsigned bit;
 
             for (bit = 0u; bit < 8u; bit++) {
@@ -297,9 +297,8 @@ static void draw_glyph(rm_canvas_t *canvas, int x, int y, uint8_t ch,
                     py > clip_y1) {
                     continue;
                 }
-                on = (bits & 0x80u) ? !invert : invert;
+                on = (bits & (0x80u >> bit)) ? !invert : invert;
                 rm_canvas_pixel(canvas, px, py, on);
-                bits = (uint8_t)(bits << 1);
             }
         }
     }
@@ -443,9 +442,8 @@ static void draw_gb_glyph(rm_canvas_t *canvas, int x, int y, uint8_t lead,
                     py > clip_y1) {
                     continue;
                 }
-                on = (bits & 0x80u) ? !invert : invert;
+                on = (bits & (0x80u >> bit)) ? !invert : invert;
                 rm_canvas_pixel(canvas, px, py, on);
-                bits = (uint8_t)(bits << 1);
             }
         }
     }
@@ -479,9 +477,9 @@ int rm_canvas_gb_text(rm_canvas_t *canvas, int x, int y, const char *text,
                                  RM_UI_WIDTH - 1, RM_UI_HEIGHT - 1);
 }
 
-int rm_canvas_gb_text_box(rm_canvas_t *canvas, int x, int y,
-                          const char *text, int invert, int clip_x0,
-                          int clip_y0, int clip_x1, int clip_y1)
+static int draw_gb_text(rm_canvas_t *canvas, int x, int y, const char *text,
+                        int invert, int clip_x0, int clip_y0, int clip_x1,
+                        int clip_y1, int whole_glyphs)
 {
     int cursor = x;
 
@@ -490,7 +488,11 @@ int rm_canvas_gb_text_box(rm_canvas_t *canvas, int x, int y,
     }
     while (*text != '\0') {
         uint8_t ch = (uint8_t)*text;
+        int width = ch < 0x80u ? 6 : 12;
 
+        if (whole_glyphs && cursor > clip_x1 + 1 - width) {
+            break;
+        }
         if (ch < 0x80u) {
             if (ch < 0x20u || ch > 0x7eu) {
                 break;
@@ -498,7 +500,6 @@ int rm_canvas_gb_text_box(rm_canvas_t *canvas, int x, int y,
             (void)rm_canvas_char_box(canvas, cursor, y, ch, RM_UI_FONT_6X12,
                                      invert, clip_x0, clip_y0, clip_x1,
                                      clip_y1);
-            cursor += 6;
             text++;
         } else {
             uint8_t trail = (uint8_t)text[1];
@@ -508,11 +509,31 @@ int rm_canvas_gb_text_box(rm_canvas_t *canvas, int x, int y,
             }
             (void)rm_canvas_gb_char_box(canvas, cursor, y, ch, trail, invert,
                                         clip_x0, clip_y0, clip_x1, clip_y1);
-            cursor += 12;
             text += 2;
         }
+        cursor += width;
     }
     return cursor;
+}
+
+int rm_canvas_gb_text_box(rm_canvas_t *canvas, int x, int y,
+                          const char *text, int invert, int clip_x0,
+                          int clip_y0, int clip_x1, int clip_y1)
+{
+    return draw_gb_text(canvas, x, y, text, invert, clip_x0, clip_y0,
+                        clip_x1, clip_y1, 0);
+}
+
+int rm_canvas_gb_line(rm_canvas_t *canvas, int x, int y, const char *text,
+                      int invert, int max_x)
+{
+    if (max_x >= RM_UI_WIDTH) {
+        max_x = RM_UI_WIDTH - 1;
+    }
+    if (x < 0 || x > max_x || y < 0 || y > RM_UI_HEIGHT - 12) {
+        return x;
+    }
+    return draw_gb_text(canvas, x, y, text, invert, x, y, max_x, y + 11, 1);
 }
 
 /* ------------------------------------------------------------------ */

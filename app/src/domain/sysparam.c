@@ -33,6 +33,7 @@
 #define SP_OFF_NTP_IP 0x4cu
 #define SP_OFF_COREDUMP 0x50u
 
+#define SP_FACTORY_VENDOR_COMMITTED 0x07e50200u
 #define SP_SAVE_RETRIES 4
 
 struct rm_sysparam {
@@ -121,26 +122,6 @@ static void sp_read_loader_param(rm_sysparam_t *sp)
     (void)close(fd);
 }
 
-static rm_err_t sp_read_factory(rm_sysparam_t *sp, uint8_t rec[4])
-{
-    ssize_t len;
-
-    memset(rec, 0, RM_SYSPARAM_FACTORY_RECORD_SIZE);
-    len = rm_kv_get(sp->kv, RM_CFG_PARAM_ID_FACTORY, rec,
-                    RM_SYSPARAM_FACTORY_RECORD_SIZE);
-    if (len < 0) {
-        return RM_ERR_NOENT;
-    }
-    return RM_OK;
-}
-
-/*
- * Golden param_read()/param_write() move the factory record payload as a
- * whole 32-bit word: sysparam_init() compares factory_param with 0x7e5 and
- * robot_cfg_tab_commit() writes that same word.  A record carrying the
- * vendor encoding 07 e5 02 00 therefore reads back as 0x07e50200 and is
- * treated as factory-pending on every boot.
- */
 static rm_err_t sp_write_factory(rm_sysparam_t *sp, uint32_t word)
 {
     uint8_t rec[RM_SYSPARAM_FACTORY_RECORD_SIZE];
@@ -224,6 +205,7 @@ rm_err_t rm_sysparam_init(rm_sysparam_t *sp)
 {
     ssize_t len;
     uint8_t rec[RM_SYSPARAM_FACTORY_RECORD_SIZE];
+    uint32_t factory;
 
     if (sp == NULL) {
         return RM_ERR_PARAM;
@@ -248,15 +230,10 @@ rm_err_t rm_sysparam_init(rm_sysparam_t *sp)
         (void)rm_kv_put(sp->kv, RM_CFG_PARAM_ID_SYSPARAM, sp->block,
                         sizeof(sp->block));
     }
-    /*
-     * Golden sysparam_init(): param_read() fills a 32-bit factory_param
-     * (zero when the read fails) and the whole word is compared with
-     * k_factory_param_magic.  Anything else means the configuration table
-     * has not been received from the server yet.
-     */
-    memset(rec, 0, sizeof(rec));
-    if (sp_read_factory(sp, rec) == RM_OK &&
-        rm_get_be32(rec) == RM_SYSPARAM_FACTORY_MAGIC) {
+    /* Device backups also store the committed state as 07 e5 02 00. */
+    len = rm_kv_get(sp->kv, RM_CFG_PARAM_ID_FACTORY, rec, sizeof(rec));
+    factory = len == (ssize_t)sizeof(rec) ? rm_get_be32(rec) : 0u;
+    if (factory == RM_SYSPARAM_FACTORY_MAGIC || factory == SP_FACTORY_VENDOR_COMMITTED) {
         sp->factory_pending = 0u;
     } else {
         sp->factory_pending = 1u;

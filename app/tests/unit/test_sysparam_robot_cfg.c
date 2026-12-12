@@ -192,6 +192,7 @@ static void test_sysparam_real_fixture(void)
     rm_sysparam_cfg_t cfg;
     rm_sysparam_t *sp;
     uint8_t out[21];
+    uint8_t factory[RM_SYSPARAM_FACTORY_RECORD_SIZE];
 
     setup_paths();
     copy_fixture("param_real.dat");
@@ -216,6 +217,10 @@ static void test_sysparam_real_fixture(void)
                        21u);
     TEST_ASSERT_EQ_U64(rm_sysparam_get_ntp_ip(sp), 0xc0a8017bu);
     TEST_ASSERT_EQ_INT(rm_sysparam_is_dirty(sp), 0);
+    TEST_ASSERT_EQ_INT(rm_sysparam_factory_pending(sp), 0);
+    TEST_ASSERT_EQ_INT(rm_kv_get(rm_sysparam_kv(sp), RM_CFG_PARAM_ID_FACTORY,
+                                 factory, sizeof(factory)), sizeof(factory));
+    TEST_ASSERT_MEM_EQ(factory, "\x07\xe5\x02\x00", sizeof(factory));
     rm_sysparam_destroy(sp);
     cleanup_paths();
 }

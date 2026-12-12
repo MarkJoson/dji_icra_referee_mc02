@@ -91,9 +91,9 @@ static const char *const k_text_en[RM_UI_TEXT_COUNT] = {
     "Please connect to theserver to update the configuration table",
     "Logging in",
     "WiFi connecting",
-    "Module fault",
-    "%d module(s) abnormal",
-    "%d module(s) abnormal",
+    "Fault",
+    "%u module",
+    "%u modules",
     "%s offline",
     "%s fault %d %s",
     "Module abnormal",
@@ -138,7 +138,27 @@ static const char *const k_text_en[RM_UI_TEXT_COUNT] = {
     "Yes",
     "No",
     "On",
-    "Off"
+    "Off",
+    [RM_UI_TEXT_API_MODE] = "API Mode",
+    [RM_UI_TEXT_API_CURRENT_MODE] = "Current mode: %s",
+    [RM_UI_TEXT_API_USB_DOWN] = "DOWN",
+    [RM_UI_TEXT_API_USB_NO_IP] = "NO IP",
+    [RM_UI_TEXT_API_USB_UP] = "UP",
+    [RM_UI_TEXT_API_WAIT] = "WAIT",
+    [RM_UI_TEXT_API_START] = "START",
+    [RM_UI_TEXT_API_ON] = "ON",
+    [RM_UI_TEXT_API_ERR] = "ERR",
+    [RM_UI_TEXT_API_OFF] = "OFF",
+    [RM_UI_TEXT_API_RESTART] = "Restarting in %us",
+    [RM_UI_TEXT_API_ENABLE_WIFI] = "Enable WiFi?",
+    [RM_UI_TEXT_API_ENABLE] = "Enable API?",
+    [RM_UI_TEXT_API_WIFI_RESTART] = "App will restart",
+    [RM_UI_TEXT_API_DISABLE_WIFI] = "Stops WiFi control",
+    [RM_UI_TEXT_API_CONFIRM] = "OK confirm / Back",
+    [RM_UI_TEXT_API_READ_ONLY] = "Read only",
+    [RM_UI_TEXT_API_CHANGE_MODE] = "OK change mode",
+    [RM_UI_TEXT_API_LISTEN_FAILED] = "Listen %u failed",
+    [RM_UI_TEXT_API_SAVE_FAILED] = "Save mode failed",
 };
 
 static const char *const k_text_zh[RM_UI_TEXT_COUNT] = {
@@ -192,9 +212,9 @@ static const char *const k_text_zh[RM_UI_TEXT_COUNT] = {
     "\xb8\xfc\xd0\xc2\xc5\xe4\xd6\xc3\xb1\xed",
     "\xd5\xfd\xd4\xda\xb5\xc7\xc2\xbc",
     "\xce\xde\xcf\xdf\xc1\xac\xbd\xd3\xd6\xd0",
-    "\xc4\xa3\xbf\xe9\xb9\xca\xd5\xcf",
-    "\x25\x64\xb8\xf6\xc4\xa3\xbf\xe9\xd2\xec\xb3\xa3",
-    "\x25\x64\xb8\xf6\xc4\xa3\xbf\xe9\xd2\xec\xb3\xa3",
+    "\xd2\xec\xb3\xa3", /* 异常 */
+    "%u \xb8\xf6\xc4\xa3\xbf\xe9", /* %u 个模块 */
+    "%u \xb8\xf6\xc4\xa3\xbf\xe9", /* %u 个模块 */
     "\x25\x73\x20\xc0\xeb\xcf\xdf",
     "\x25\x73\x20\xb9\xca\xd5\xcf\x20\x25\x64\x20\x25\x73",
     "\xc4\xa3\xbf\xe9\xd2\xec\xb3\xa3",
@@ -239,7 +259,27 @@ static const char *const k_text_zh[RM_UI_TEXT_COUNT] = {
     "\xca\xc7",
     "\xb7\xf1",
     "\xbf\xaa",
-    "\xb9\xd8"
+    "\xb9\xd8",
+    [RM_UI_TEXT_API_MODE] = "API\xc4\xa3\xca\xbd", /* API模式 */
+    [RM_UI_TEXT_API_CURRENT_MODE] = "\xb5\xb1\xc7\xb0\xc4\xa3\xca\xbd %s", /* 当前模式 %s */
+    [RM_UI_TEXT_API_USB_DOWN] = "\xce\xb4\xc1\xac\xbd\xd3", /* 未连接 */
+    [RM_UI_TEXT_API_USB_NO_IP] = "\xce\xde\xb5\xd8\xd6\xb7", /* 无地址 */
+    [RM_UI_TEXT_API_USB_UP] = "\xd2\xd1\xc1\xac\xbd\xd3", /* 已连接 */
+    [RM_UI_TEXT_API_WAIT] = "\xb5\xc8\xb4\xfd", /* 等待 */
+    [RM_UI_TEXT_API_START] = "\xc6\xf4\xb6\xaf", /* 启动 */
+    [RM_UI_TEXT_API_ON] = "\xd4\xcb\xd0\xd0", /* 运行 */
+    [RM_UI_TEXT_API_ERR] = "\xd2\xec\xb3\xa3", /* 异常 */
+    [RM_UI_TEXT_API_OFF] = "\xb9\xd8\xb1\xd5", /* 关闭 */
+    [RM_UI_TEXT_API_RESTART] = "%u\xc3\xeb\xba\xf3\xd6\xd8\xc6\xf4", /* %u秒后重启 */
+    [RM_UI_TEXT_API_ENABLE_WIFI] = "\xc7\xd0\xbb\xbb\xb5\xbd\xce\xde\xcf\xdf?", /* 切换到无线? */
+    [RM_UI_TEXT_API_ENABLE] = "\xc7\xd0\xbb\xbb\xb5\xbd" "API?", /* 切换到API? */
+    [RM_UI_TEXT_API_WIFI_RESTART] = "\xd3\xa6\xd3\xc3\xbd\xab\xd6\xd8\xc6\xf4", /* 应用将重启 */
+    [RM_UI_TEXT_API_DISABLE_WIFI] = "\xbd\xab\xcd\xa3\xd3\xc3\xce\xde\xcf\xdf\xbf\xd8\xd6\xc6", /* 将停用无线控制 */
+    [RM_UI_TEXT_API_CONFIRM] = "\xc8\xb7\xc8\xcf\xbc\xfc\xbc\xcc\xd0\xf8/\xb7\xb5\xbb\xd8", /* 确认键继续/返回 */
+    [RM_UI_TEXT_API_READ_ONLY] = "\xb1\xc8\xc8\xfc\xc7\xf8\xd6\xbb\xb6\xc1", /* 比赛区只读 */
+    [RM_UI_TEXT_API_CHANGE_MODE] = "\xb0\xb4\xc8\xb7\xc8\xcf\xbc\xfc\xc7\xd0\xbb\xbb\xc4\xa3\xca\xbd", /* 按确认键切换模式 */
+    [RM_UI_TEXT_API_LISTEN_FAILED] = "\xb6\xcb\xbf\xda %u \xbc\xe0\xcc\xfd\xca\xa7\xb0\xdc", /* 端口 %u 监听失败 */
+    [RM_UI_TEXT_API_SAVE_FAILED] = "\xb1\xa3\xb4\xe6\xc4\xa3\xca\xbd\xca\xa7\xb0\xdc", /* 保存模式失败 */
 };
 
 static const char *i18n_dynamic_slot(const rm_ui_i18n_t *i18n,

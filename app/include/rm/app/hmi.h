@@ -56,10 +56,8 @@ extern "C" {
 #define RM_UI_HEIGHT 64
 #define RM_UI_FB_SIZE RM_CFG_OLED_FRAME_SIZE /* 1024 */
 
-/* Golden glyph_size arguments: 0x0c (6x12), 0x10 (8x16).  The compact
- * 6x8 font is derived from the top eight rows of 6x12. */
+/* Golden glyph_size arguments: 0x0c (6x12), 0x10 (8x16). */
 typedef enum rm_ui_font {
-    RM_UI_FONT_6X8 = 8,
     RM_UI_FONT_6X12 = 12,
     RM_UI_FONT_8X16 = 16
 } rm_ui_font_t;
@@ -133,6 +131,9 @@ int rm_canvas_gb_text(rm_canvas_t *canvas, int x, int y, const char *text,
 int rm_canvas_gb_text_box(rm_canvas_t *canvas, int x, int y,
                           const char *text, int invert, int clip_x0,
                           int clip_y0, int clip_x1, int clip_y1);
+/* Draw one line of whole glyphs through max_x (inclusive). */
+int rm_canvas_gb_line(rm_canvas_t *canvas, int x, int y, const char *text,
+                      int invert, int max_x);
 
 int rm_canvas_bitmap(rm_canvas_t *canvas, int x, int y,
                      const rm_ui_bitmap_t *bitmap, int invert);
@@ -285,6 +286,26 @@ typedef enum rm_ui_text_id {
     RM_UI_TEXT_NO,
     RM_UI_TEXT_ON,
     RM_UI_TEXT_OFF,
+    RM_UI_TEXT_API_MODE,
+    RM_UI_TEXT_API_CURRENT_MODE,
+    RM_UI_TEXT_API_USB_DOWN,
+    RM_UI_TEXT_API_USB_NO_IP,
+    RM_UI_TEXT_API_USB_UP,
+    RM_UI_TEXT_API_WAIT,
+    RM_UI_TEXT_API_START,
+    RM_UI_TEXT_API_ON,
+    RM_UI_TEXT_API_ERR,
+    RM_UI_TEXT_API_OFF,
+    RM_UI_TEXT_API_RESTART,
+    RM_UI_TEXT_API_ENABLE_WIFI,
+    RM_UI_TEXT_API_ENABLE,
+    RM_UI_TEXT_API_WIFI_RESTART,
+    RM_UI_TEXT_API_DISABLE_WIFI,
+    RM_UI_TEXT_API_CONFIRM,
+    RM_UI_TEXT_API_READ_ONLY,
+    RM_UI_TEXT_API_CHANGE_MODE,
+    RM_UI_TEXT_API_LISTEN_FAILED,
+    RM_UI_TEXT_API_SAVE_FAILED,
     RM_UI_TEXT_COUNT
 } rm_ui_text_id_t;
 
@@ -389,7 +410,7 @@ struct rm_ui_page {
     rm_ui_page_t *child_long_pages[RM_UI_PAGE_MAX_CHILDREN];
 };
 
-rm_ui_nav_t *rm_ui_nav_create(rm_canvas_t *canvas, rm_ui_i18n_t *i18n);
+rm_ui_nav_t *rm_ui_nav_create(rm_canvas_t *canvas);
 void rm_ui_nav_destroy(rm_ui_nav_t *nav);
 
 /* Page registration mirrors UiPageRegister(page,parent,line,long_press).
@@ -432,7 +453,6 @@ void rm_ui_nav_key_timeout_reset(rm_ui_nav_t *nav);
 
 /* Draw the current page and flush the canvas. */
 void rm_ui_nav_refresh(rm_ui_nav_t *nav);
-void rm_ui_nav_set_status(rm_ui_nav_t *nav, const char *text);
 
 /* Remote GUI handlers.  `frame` is the canonical event payload (15-byte
  * header + data); the handlers build the golden replies.  They return 1
@@ -483,6 +503,8 @@ rm_err_t rm_ui_list_add(rm_ui_list_page_t *list, const char *label,
                         int32_t max, int32_t step);
 /* Draw callback; exposed for tests. */
 void rm_ui_list_draw(rm_ui_page_t *page, rm_canvas_t *canvas, void *user);
+/* Draw the scrollable rows below any content already drawn by the page. */
+void rm_ui_list_draw_rows(rm_ui_list_page_t *list, rm_canvas_t *canvas, int first_y);
 void rm_ui_list_action(rm_ui_page_t *page, rm_ui_action_t action, void *user);
 
 /* A simple informational page whose body lines are static strings. */

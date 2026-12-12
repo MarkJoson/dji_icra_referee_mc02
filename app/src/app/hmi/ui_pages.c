@@ -215,7 +215,6 @@ struct rm_ui_pages {
     char fault_text[128];
     uint8_t fault_index;
     int fault_dir;
-    int fault_active;
     /*
      * Golden beginning_flag (.data initial value 1): while the factory
      * record is still pending the main page shows the "connect to the
@@ -720,11 +719,11 @@ static void pages_main_scroll(rm_ui_pages_t *pages, int delta)
     int index;
 
     index = (int)pages->fault_index + delta;
-    if (index > 0x20) {
+    if (index >= (int)RM_MODULE_COUNT) {
         index = 0;
     }
     if (index < 0) {
-        index = 0x20;
+        index = (int)RM_MODULE_COUNT - 1;
     }
     pages->fault_index = (uint8_t)index;
     pages->fault_dir = delta < 0 ? 0xff : 0;
@@ -836,166 +835,146 @@ static void pages_show_wrapped_text(rm_canvas_t *canvas, int x_start,
     }
 }
 
+static void pages_draw_home_status(rm_ui_pages_t *pages, rm_canvas_t *canvas)
+{
+    static const rm_ui_text_id_t usb[] = {
+        RM_UI_TEXT_API_USB_DOWN, RM_UI_TEXT_API_USB_NO_IP, RM_UI_TEXT_API_USB_UP
+    };
+    static const rm_ui_text_id_t api[] = {
+        RM_UI_TEXT_API_WAIT, RM_UI_TEXT_API_START, RM_UI_TEXT_API_ON, RM_UI_TEXT_API_ERR
+    };
+    rm_api_status_t status;
+    char line[24];
+
+    if (pages->cfg.api_status == NULL) {
+        return;
+    }
+    status = pages->cfg.api_status(pages->cfg.user);
+    (void)snprintf(line, sizeof(line), "USB:%s API:%s",
+                   pages_str(pages, usb[status.usb]),
+                   pages_str(pages, status.enabled || status.error[0] != '\0'
+                             ? api[status.service] : RM_UI_TEXT_API_OFF));
+    (void)rm_canvas_gb_line(canvas, 2, 0, line, 0, RM_UI_WIDTH - 1);
+}
+
+static void pages_draw_logo(rm_canvas_t *canvas, int center_x, int center_y, int scale)
+{
+    static const char wordmark[][24] = {
+        "#...# .#### .###. .###.",
+        "##.## #.... #...# #...#",
+        "#.#.# #.... #...# #...#",
+        "#...# #.... #..## ....#",
+        "#...# #.... ##..# ..#..",
+        "#...# #.... #...# .#...",
+        "#...# .#### .###. #####",
+    };
+    const int left = (2 * center_x - ((int)sizeof(wordmark[0]) - 1) * scale) / 2;
+    const int top = (2 * center_y - (int)RM_ARRAY_SIZE(wordmark) * scale) / 2;
+    unsigned row;
+
+    for (row = 0u; row < RM_ARRAY_SIZE(wordmark); row++) {
+        unsigned col;
+        int y = top + (int)row * scale;
+
+        for (col = 0u; col < sizeof(wordmark[row]) - 1u; col++) {
+            if (wordmark[row][col] == '#') {
+                int x = left + (int)col * scale;
+
+                rm_canvas_fill_rect(canvas, x, y, x + scale - 1, y + scale - 1, 1);
+            }
+        }
+    }
+}
+
+static void pages_draw_faults(rm_ui_pages_t *pages, rm_canvas_t *canvas,
+                              unsigned count, uint64_t offline_mask, uint64_t fault_mask)
+{
+    const uint64_t affected = offline_mask | fault_mask;
+    const unsigned step = pages->fault_dir == 0 ? 1u : RM_MODULE_COUNT - 1u;
+    unsigned idx = pages->fault_index;
+    unsigned scanned;
+    const char *module_name;
+    uint8_t code;
+    char line[24];
+
+    pages_draw_logo(canvas, 31, 29, 2);
+    (void)snprintf(line, sizeof(line), pages_str(pages, count == 1u
+                   ? RM_UI_TEXT_MAIN_SINGLE_MODULE : RM_UI_TEXT_MAIN_MULTI_MODULE), count);
+    (void)rm_canvas_gb_line(canvas, 56, 16, line, 0, RM_UI_WIDTH - 1);
+    (void)rm_canvas_gb_line(canvas, 56, 30, pages_str(pages, RM_UI_TEXT_MAIN_MODULE_FAULT),
+                            0, RM_UI_WIDTH - 1);
+
+    /* Keep the selected module on redraw so its detail has time to scroll. */
+    for (scanned = 0u; scanned < RM_MODULE_COUNT; scanned++) {
+        if (((affected >> idx) & 1u) != 0u) {
+            break;
+        }
+        idx = (idx + step) % RM_MODULE_COUNT;
+    }
+    if (scanned == RM_MODULE_COUNT) {
+        return;
+    }
+    pages->fault_index = (uint8_t)idx;
+    module_name = rm_module_name_str(idx);
+    code = rm_errno_db_get(pages->cfg.errno_db, idx);
+    if (code == RM_ERRNO_OFFLINE || ((offline_mask >> idx) & 1u) != 0u) {
+        (void)snprintf(pages->fault_text, sizeof(pages->fault_text),
+                       pages_str(pages, RM_UI_TEXT_MAIN_MODULE_OFFLINE), module_name);
+    } else {
+        const char *status = rm_errno_db_get_str(pages->cfg.errno_db, code);
+
+        (void)snprintf(pages->fault_text, sizeof(pages->fault_text),
+                       pages_str(pages, RM_UI_TEXT_MAIN_MODULE_FAULT_FMT),
+                       module_name, (int)code, status);
+    }
+    if (pages->fault_scroll.active &&
+        strcmp(pages->fault_scroll.text, pages->fault_text) == 0) {
+        (void)rm_scroll_text_refresh(&pages->fault_scroll, canvas, pages->last_ms);
+    } else {
+        rm_scroll_text_set(&pages->fault_scroll, canvas, 0, 52, RM_UI_WIDTH,
+                           2, 100, "%s", pages->fault_text);
+    }
+}
+
 void rm_ui_pages_draw_main(rm_ui_page_t *page, rm_canvas_t *canvas,
                            void *user)
 {
     rm_ui_pages_t *pages = (rm_ui_pages_t *)user;
-    rm_ui_pages_cfg_t *cfg;
-    char line[80];
-    int y = 0;
-    int connected;
     uint8_t offline_count = 0u;
     uint64_t offline_mask = 0u;
     uint8_t fault_info[16];
-    uint32_t fault_count;
-    uint8_t combined_count;
-    uint64_t combined_mask;
-    unsigned idx;
+    unsigned count;
 
     if (pages == NULL || canvas == NULL) {
         return;
     }
-    cfg = &pages->cfg;
     rm_canvas_clear(canvas, 0);
 
     /*
-     * FUN_00417828(): with a factory-pending record and beginning_flag
-     * still set, the golden refresh renders only MAIN_FACTORY_TIP and
-     * jumps straight to oled_refresh().  The panel refresh (flush) is
-     * performed by the navigator after this draw callback returns.
+     * FUN_00417828() renders only MAIN_FACTORY_TIP while the controller
+     * needs its configuration table and beginning_flag is still set.
      */
     if (pages_main_factory_pending(pages)) {
         pages_show_wrapped_text(canvas, 0, RM_UI_WIDTH, RM_UI_HEIGHT, 2,
-                                pages_str(pages,
-                                          RM_UI_TEXT_MAIN_FACTORY_TIP));
+                                pages_str(pages, RM_UI_TEXT_MAIN_FACTORY_TIP));
         return;
     }
 
-    if (cfg->sysparam != NULL) {
-        (void)snprintf(line, sizeof(line), "ID:%u %s",
-                       (unsigned)rm_sysparam_get_robot_id(cfg->sysparam),
-                       rm_robot_type_str(
-                           rm_sysparam_get_robot_type(cfg->sysparam)));
-        (void)rm_canvas_text(canvas, 0, y, line, RM_UI_FONT_6X12, 0);
-    }
-    y += 12;
-    if (cfg->game_state != NULL) {
-        (void)snprintf(line, sizeof(line), "HP:%d/%d",
-                       (int)rm_game_state_get_cur_hp(cfg->game_state),
-                       (int)rm_game_state_get_max_hp(cfg->game_state));
-        (void)rm_canvas_text(canvas, 0, y, line, RM_UI_FONT_6X12, 0);
-        y += 12;
-        (void)snprintf(line, sizeof(line), "Heat:%d/%d",
-                       (int)rm_game_state_get_shoot_heat(cfg->game_state, 0),
-                       (int)rm_game_state_get_shoot_heat_threshold(
-                           cfg->game_state, 0));
-        (void)rm_canvas_text(canvas, 64, y - 12, line, RM_UI_FONT_6X12, 0);
-    }
-    connected = cfg->wifi_connected != NULL &&
-                cfg->wifi_connected(cfg->user);
-    if (connected) {
-        (void)snprintf(line, sizeof(line), "WiFi:%d",
-                       cfg->wifi_rssi != NULL ? cfg->wifi_rssi(cfg->user)
-                                              : 0);
-    } else if (cfg->wifi_setup_ssid_type != NULL &&
-               cfg->wifi_cur_ssid_type != NULL &&
-               cfg->wifi_setup_ssid_type(cfg->user) != 0 &&
-               cfg->wifi_setup_ssid_type(cfg->user) ==
-                   cfg->wifi_cur_ssid_type(cfg->user)) {
-        (void)snprintf(line, sizeof(line), "%s",
-                       pages_str(pages, RM_UI_TEXT_MAIN_LOGGING_IN));
-    } else {
-        (void)snprintf(line, sizeof(line), "%s",
-                       pages_str(pages, RM_UI_TEXT_MAIN_WIFI_CONNECTING));
-    }
-    (void)rm_canvas_gb_text(canvas, 0, y, line, 0);
-
-    rm_ui_page_clean_event(page, 3u);
-
-    if (cfg->game_state != NULL) {
-        rm_game_state_module_get_real_offline(cfg->game_state,
-                                              &offline_count,
-                                              &offline_mask);
-    }
-    memset(fault_info, 0, sizeof(fault_info));
-    if (cfg->errno_db != NULL) {
-        rm_errno_db_fault_inuse_get(cfg->errno_db, fault_info);
-    }
-    fault_count = fault_info[0];
-    combined_count = (uint8_t)(fault_count + offline_count);
-    combined_mask = offline_mask;
-    combined_mask |= ((uint64_t)rm_get_be32(fault_info + 8u) << 32) |
-                     rm_get_be32(fault_info + 12u);
-    y += 12;
-    if (combined_count == 0u) {
-        pages->fault_active = 0;
+    rm_game_state_module_get_real_offline(pages->cfg.game_state,
+                                          &offline_count, &offline_mask);
+    rm_errno_db_fault_inuse_get(pages->cfg.errno_db, fault_info);
+    count = (unsigned)fault_info[0] + offline_count;
+    pages_draw_home_status(pages, canvas);
+    if (count == 0u) {
         rm_scroll_text_clear(&pages->fault_scroll);
-        (void)rm_canvas_gb_text(canvas, 0, y,
-                                pages_str(pages,
-                                          RM_UI_TEXT_COMM_RUNNING_WELL),
-                                0);
+        pages_draw_logo(canvas, RM_UI_WIDTH / 2, (RM_UI_HEIGHT + 12) / 2, 3);
     } else {
-        const char *fmt = combined_count == 1u
-                              ? pages_str(pages,
-                                          RM_UI_TEXT_MAIN_SINGLE_MODULE)
-                              : pages_str(pages,
-                                          RM_UI_TEXT_MAIN_MULTI_MODULE);
-        (void)rm_canvas_printf(canvas, 0, y, 0, fmt, (int)combined_count);
-        y += 12;
-        if (combined_mask == 0u) {
-            combined_mask = 1u;
-        }
-        idx = pages->fault_index;
-        for (;;) {
-            if (((combined_mask >> idx) & 1u) != 0u) {
-                break;
-            }
-            idx = (idx + 1u) % 64u;
-            if (idx == pages->fault_index) {
-                break;
-            }
-        }
-        if (pages->fault_dir == 0) {
-            if (idx + 1u < 0x21u) {
-                pages->fault_index = (uint8_t)(idx + 1u);
-            } else {
-                pages->fault_index = 0u;
-            }
-        } else {
-            pages->fault_index = idx == 0u ? 0x20u : (uint8_t)(idx - 1u);
-        }
-        if (idx < RM_MODULE_COUNT && cfg->errno_db != NULL) {
-            const char *module_name = rm_module_name_str(idx);
-            uint8_t code = rm_errno_db_get(cfg->errno_db, idx);
-            const char *status = rm_errno_db_get_str(cfg->errno_db, code);
+        uint64_t fault_mask = ((uint64_t)rm_get_be32(fault_info + 8u) << 32) |
+                              rm_get_be32(fault_info + 12u);
 
-            if (code == RM_ERRNO_OFFLINE ||
-                ((offline_mask >> idx) & 1u) != 0u) {
-                (void)snprintf(pages->fault_text,
-                               sizeof(pages->fault_text),
-                               pages_str(pages,
-                                         RM_UI_TEXT_MAIN_MODULE_OFFLINE),
-                               module_name);
-            } else {
-                (void)snprintf(pages->fault_text,
-                               sizeof(pages->fault_text),
-                               pages_str(pages,
-                                         RM_UI_TEXT_MAIN_MODULE_FAULT_FMT),
-                               module_name, (int)code,
-                               status != NULL ? status : "");
-            }
-            if (pages->fault_scroll.active &&
-                strcmp(pages->fault_scroll.text, pages->fault_text) == 0) {
-                (void)rm_scroll_text_refresh(&pages->fault_scroll, canvas,
-                                             pages->last_ms);
-            } else {
-                rm_scroll_text_set(&pages->fault_scroll, canvas, 0, y, 128,
-                                   0, 100, "%s", pages->fault_text);
-            }
-            pages->fault_active = 1;
-        }
+        pages_draw_faults(pages, canvas, count, offline_mask, fault_mask);
     }
-    page->flags = (uint8_t)(page->flags & (uint8_t)~3u);
+    rm_ui_page_clean_event(page, 3u);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1842,7 +1821,22 @@ static void pages_custom_draw(rm_ui_page_t *page, rm_canvas_t *canvas,
         return;
     }
     pages_refresh_custom(ctx);
-    rm_ui_list_draw(page, canvas, list);
+    if (ctx->kind == PG_REALTIME && ctx->pages->cfg.api_status != NULL) {
+        rm_ui_pages_cfg_t *cfg = &ctx->pages->cfg;
+        rm_api_status_t status = cfg->api_status(cfg->user);
+        char line[24];
+
+        rm_canvas_clear(canvas, 0);
+        (void)snprintf(line, sizeof(line), "IP %s", status.usb == RM_API_USB_UP
+                       ? RM_CFG_API_USB_ADDR : "--");
+        (void)rm_canvas_gb_line(canvas, 2, 0, line, 0, RM_UI_WIDTH - 1);
+        (void)snprintf(line, sizeof(line), "HTTP %u / WS %u",
+                       RM_CFG_HTTP_API_PORT, RM_CFG_WS_API_PORT);
+        (void)rm_canvas_gb_line(canvas, 2, 12, line, 0, RM_UI_WIDTH - 1);
+        rm_ui_list_draw_rows(list, canvas, 24);
+    } else {
+        rm_ui_list_draw(page, canvas, list);
+    }
 }
 
 static void pages_execute(page_ctx_t *ctx, unsigned line,
@@ -2707,9 +2701,12 @@ void rm_ui_pages_relabel(rm_ui_pages_t *pages)
         list_set_label(pages->robot_type_menu, 11u,
                        pages_str(pages, RM_UI_TEXT_ROBOT_TYPE_12));
     }
-    if (pages->function_page != NULL) {
-        list_set_label(pages->function_page, 8u,
-                       pages_str(pages, RM_UI_TEXT_DEVELOPER_OPTION));
+    if (pages->api_page != NULL) {
+        const char *api_label = pages_str(pages, RM_UI_TEXT_API_MODE);
+
+        list_set_label(pages->function_page, pages->developer_enabled ? 9u : 8u,
+                       api_label);
+        list_set_label(pages->game_function_page, 6u, api_label);
     }
     if (pages->game_function_page != NULL) {
         static const rm_ui_text_id_t k_game_function_ids[] = {
@@ -3172,7 +3169,7 @@ static void pages_build_game_tree(rm_ui_pages_t *pages)
                       &pages->read_version_page->page, 1);
 
     if (pages->api_page != NULL) {
-        list_add_text(function_game, "API Mode");
+        list_add_text(function_game, pages_str(pages, RM_UI_TEXT_API_MODE));
         function_game->page.child_short[6] = &pages->api_page->page;
     }
 
@@ -3365,7 +3362,7 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
             rm_ui_pages_destroy(pages);
             return NULL;
         }
-        list_add_text(pages->function_page, "API Mode");
+        list_add_text(pages->function_page, pages_str(pages, RM_UI_TEXT_API_MODE));
         if (attach_item(pages, pages->function_page, 8u, &pages->api_page->page, 1) != RM_OK) {
             rm_ui_pages_destroy(pages);
             return NULL;
@@ -3694,7 +3691,7 @@ void rm_ui_pages_developer_option(rm_ui_pages_t *pages, int enabled)
             list_add_text(menu, pages_str(pages, RM_UI_TEXT_DEVELOPER_OPTION));
             menu->page.child_short[8] = &pages->developer_page->page;
         }
-        list_add_text(menu, "API Mode");
+        list_add_text(menu, pages_str(pages, RM_UI_TEXT_API_MODE));
         menu->page.child_short[menu->count - 1u] = &pages->api_page->page;
         menu->page.line_count = menu->count;
         menu->page.child_count = menu->count;

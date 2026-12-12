@@ -28,11 +28,11 @@
 #define NAV_PAGE_NAME_STRIDE 0x14u
 #define NAV_QUERY_SELECTED_OFF 0x1a4u
 #define NAV_QUERY_COUNT_OFF 0x1a5u
+#define NAV_LIST_ROW_HEIGHT 12
+#define NAV_LIST_ROW_PITCH (NAV_LIST_ROW_HEIGHT + 1)
 
 struct rm_ui_nav {
-    char status[24];
     rm_canvas_t *canvas;
-    rm_ui_i18n_t *i18n;
     rm_ui_page_t *root;
     rm_ui_page_t *current;
     rm_ui_page_t *stack[NAV_STACK_MAX];
@@ -102,7 +102,7 @@ static void nav_set_current_internal(rm_ui_nav_t *nav, rm_ui_page_t *page)
 /* Lifecycle                                                           */
 /* ------------------------------------------------------------------ */
 
-rm_ui_nav_t *rm_ui_nav_create(rm_canvas_t *canvas, rm_ui_i18n_t *i18n)
+rm_ui_nav_t *rm_ui_nav_create(rm_canvas_t *canvas)
 {
     rm_ui_nav_t *nav = (rm_ui_nav_t *)calloc(1u, sizeof(*nav));
 
@@ -110,7 +110,6 @@ rm_ui_nav_t *rm_ui_nav_create(rm_canvas_t *canvas, rm_ui_i18n_t *i18n)
         return NULL;
     }
     nav->canvas = canvas;
-    nav->i18n = i18n;
     return nav;
 }
 
@@ -600,11 +599,6 @@ void rm_ui_nav_key_timeout_reset(rm_ui_nav_t *nav)
 /* Refresh                                                             */
 /* ------------------------------------------------------------------ */
 
-void rm_ui_nav_set_status(rm_ui_nav_t *nav, const char *text)
-{
-    (void)snprintf(nav->status, sizeof(nav->status), "%s", text);
-}
-
 void rm_ui_nav_refresh(rm_ui_nav_t *nav)
 {
     rm_ui_page_t *page;
@@ -723,27 +717,23 @@ static const char *list_value_text(const rm_ui_list_item_t *item,
 
 void rm_ui_list_draw(rm_ui_page_t *page, rm_canvas_t *canvas, void *user)
 {
-    rm_ui_list_page_t *list = (rm_ui_list_page_t *)user;
-    unsigned visible;
-    unsigned top;
-    unsigned row;
-    int heading = 0;
-    char value[16];
-
-    if (page == NULL || canvas == NULL || list == NULL) {
+    if (page == NULL || canvas == NULL || user == NULL) {
         return;
     }
     rm_canvas_clear(canvas, 0);
-    if (page->nav != NULL && page->nav->status[0] != '\0') {
-        (void)rm_canvas_text(canvas, 0, 0, page->nav->status, RM_UI_FONT_6X8, 0);
-        heading = 8;
-    }
-    (void)rm_canvas_text(canvas, 0, heading, page->name, RM_UI_FONT_6X12, 0);
-    rm_canvas_hline(canvas, 0, RM_UI_WIDTH - 1, 12 + heading, 1);
-    visible = list->visible != 0u ? list->visible : 5u;
-    if (visible > (heading ? 4u : 5u)) {
-        visible = heading ? 4u : 5u;
-    }
+    rm_ui_list_draw_rows(user, canvas, 0);
+}
+
+void rm_ui_list_draw_rows(rm_ui_list_page_t *list, rm_canvas_t *canvas, int first_y)
+{
+    rm_ui_page_t *page = &list->page;
+    unsigned capacity = (unsigned)(RM_UI_HEIGHT - first_y + 1) / NAV_LIST_ROW_PITCH;
+    unsigned visible;
+    unsigned top;
+    unsigned row;
+    char value[16];
+
+    visible = list->visible != 0u && list->visible < capacity ? list->visible : capacity;
     if (list->count <= visible) {
         top = 0u;
     } else if (page->selected > 0u &&
@@ -758,22 +748,22 @@ void rm_ui_list_draw(rm_ui_page_t *page, rm_canvas_t *canvas, void *user)
     list->top = (uint8_t)top;
     for (row = 0u; row < visible && top + row < list->count; row++) {
         unsigned index = top + row;
-        int y = heading + 14 + (int)row * 10;
+        int y = first_y + (int)row * NAV_LIST_ROW_PITCH;
         int inverted = page->selected > 0u &&
                        (unsigned)(page->selected - 1u) == index;
+        int label_end = RM_UI_WIDTH - 3;
 
         if (inverted) {
-            rm_canvas_fill_rect(canvas, 0, y - 1, RM_UI_WIDTH - 1, y + 8, 1);
+            rm_canvas_fill_rect(canvas, 0, y, RM_UI_WIDTH - 1, y + NAV_LIST_ROW_HEIGHT - 1, 1);
         }
-        (void)rm_canvas_text_box(canvas, 2, y, list->items[index].label,
-                                 RM_UI_FONT_6X8, inverted, 0, y - 1,
-                                 RM_UI_WIDTH - 1, y + 8);
         (void)list_value_text(&list->items[index], value, sizeof(value));
         if (value[0] != '\0') {
-            (void)rm_canvas_text_box(canvas, 100, y, value,
-                                     RM_UI_FONT_6X8, inverted, 0, y - 1,
-                                     RM_UI_WIDTH - 1, y + 8);
+            int value_x = RM_UI_WIDTH - 2 - (int)strlen(value) * 6;
+
+            (void)rm_canvas_gb_line(canvas, value_x, y, value, inverted, RM_UI_WIDTH - 1);
+            label_end = value_x - 3;
         }
+        (void)rm_canvas_gb_line(canvas, 2, y, list->items[index].label, inverted, label_end);
     }
     page->flags = (uint8_t)(page->flags & (uint8_t)~3u);
 }
@@ -783,7 +773,21 @@ void rm_ui_list_action(rm_ui_page_t *page, rm_ui_action_t action, void *user)
     rm_ui_list_page_t *list = (rm_ui_list_page_t *)user;
     rm_ui_list_item_t *item;
 
-    if (page == NULL || list == NULL || list->count == 0u) {
+    if (page == NULL || list == NULL) {
+        return;
+    }
+    if (action == RM_UI_ACT_LONG_ESC) {
+        (void)rm_ui_nav_resume_main(page->nav);
+        return;
+    }
+    if (action == RM_UI_ACT_SHORT_ESC) {
+        if (page->nav != NULL && page->parent != NULL) {
+            page->nav->current = page->parent;
+            page->parent->flags = (uint8_t)(page->parent->flags | 0x11u);
+        }
+        return;
+    }
+    if (list->count == 0u) {
         return;
     }
     if (action == RM_UI_ACT_SHORT_UP || action == RM_UI_ACT_LONG_UP) {
@@ -802,17 +806,6 @@ void rm_ui_list_action(rm_ui_page_t *page, rm_ui_action_t action, void *user)
             page->selected++;
         }
         page->flags = (uint8_t)(page->flags | 1u);
-        return;
-    }
-    if (action == RM_UI_ACT_SHORT_ESC || action == RM_UI_ACT_LONG_ESC) {
-        if (action == RM_UI_ACT_LONG_ESC) {
-            if (page->nav != NULL) {
-                (void)rm_ui_nav_resume_main(page->nav);
-            }
-        } else if (page->parent != NULL) {
-            page->nav->current = page->parent;
-            page->parent->flags = (uint8_t)(page->parent->flags | 0x11u);
-        }
         return;
     }
     if (page->selected < 1u || page->selected > list->count) {
@@ -934,21 +927,16 @@ void rm_ui_info_draw(rm_ui_page_t *page, rm_canvas_t *canvas, void *user)
 {
     rm_ui_info_page_t *info = (rm_ui_info_page_t *)user;
     unsigned i;
-    int heading = 0;
 
     if (page == NULL || canvas == NULL || info == NULL) {
         return;
     }
     rm_canvas_clear(canvas, 0);
-    if (page->nav != NULL && page->nav->status[0] != '\0') {
-        (void)rm_canvas_text(canvas, 0, 0, page->nav->status, RM_UI_FONT_6X8, 0);
-        heading = 8;
-    }
-    (void)rm_canvas_text(canvas, 0, heading, page->name, RM_UI_FONT_6X12, 0);
-    rm_canvas_hline(canvas, 0, RM_UI_WIDTH - 1, 12 + heading, 1);
-    for (i = 0u; i < info->count && i < (heading ? 4u : 5u); i++) {
-        (void)rm_canvas_gb_text(canvas, 2, heading + 14 + (int)i * 10,
-                                info->lines[i], 0);
+    (void)rm_canvas_gb_line(canvas, 2, 0, page->name, 0, RM_UI_WIDTH - 1);
+    rm_canvas_hline(canvas, 0, RM_UI_WIDTH - 1, 12, 1);
+    for (i = 0u; i < info->count && i < (RM_UI_HEIGHT - 14) / 12u; i++) {
+        (void)rm_canvas_gb_line(canvas, 2, 14 + (int)i * 12,
+                                info->lines[i], 0, RM_UI_WIDTH - 1);
     }
     page->flags = (uint8_t)(page->flags & (uint8_t)~3u);
 }

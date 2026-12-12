@@ -24,8 +24,9 @@
  *   0x4c   4   NTP server IP (big-endian)
  *   0x50   4   coredump enable
  *
- * The factory record (param id 0x0d) is 4 bytes: {be16 magic 0x07e5,
- * u8 pending, u8 pad}.  loader_param is 10 bytes: two big-endian u32 words
+ * The factory record (param id 0x0d) is four bytes. Committed markers
+ * are 00 00 07 e5 or the vendor layout 07 e5 02 00.
+ * loader_param is 10 bytes: two big-endian u32 words
  * (loader version, app version).  Missing/short file => 0xffffffff.
  */
 #ifndef RM_DOMAIN_SYSPARAM_H

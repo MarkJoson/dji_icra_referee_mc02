@@ -27,8 +27,6 @@
 #define HMI_LANG_KV_SIZE (HMI_LANG_BLOCK_SIZE + 4u)
 
 struct rm_hmi {
-    uint64_t api_logo_until;
-    int api_seen;
     int api_confirm;
     rm_hmi_cfg_t cfg;
     rm_canvas_t *canvas;
@@ -269,7 +267,10 @@ rm_hmi_t *rm_hmi_create(const rm_hmi_cfg_t *cfg)
         return NULL;
     }
     hmi_language_kv_load(hmi);
-    hmi->nav = rm_ui_nav_create(hmi->canvas, hmi->i18n);
+    rm_ui_i18n_language_update(
+        hmi->i18n,
+        cfg->sysparam != NULL ? rm_sysparam_get_fun_en(cfg->sysparam, 2u) : 0);
+    hmi->nav = rm_ui_nav_create(hmi->canvas);
     if (hmi->nav == NULL) {
         rm_hmi_destroy(hmi);
         return NULL;
@@ -336,10 +337,6 @@ rm_hmi_t *rm_hmi_create(const rm_hmi_cfg_t *cfg)
         rm_hmi_destroy(hmi);
         return NULL;
     }
-    rm_ui_i18n_language_update(
-        hmi->i18n,
-        cfg->sysparam != NULL ? (int)rm_sysparam_get_fun_en(cfg->sysparam, 2)
-                              : 0);
     return hmi;
 }
 
@@ -616,58 +613,71 @@ static int hmi_is_on_page(const rm_hmi_t *hmi, const char *name)
     return page != NULL && strcmp(page->name, name) == 0;
 }
 
-static int hmi_api_screen(rm_hmi_t *hmi, const rm_api_status_t *status)
+static rm_api_status_t hmi_get_api_status(const rm_hmi_t *hmi)
 {
-    static const char *const usb[] = {"DOWN", "NO IP", "UP"};
-    static const char *const api[] = {"WAIT", "START", "ON", "ERR"};
-    rm_canvas_t *canvas = hmi->canvas;
-    char line[48];
-    int settings = hmi_is_on_page(hmi, "ApiModePage");
-    int home = status->enabled && hmi_is_on_page(hmi, "MainPage");
-    int logo = status->enabled && hmi->now_ms < hmi->api_logo_until;
+    return hmi->cfg.api_status != NULL ? hmi->cfg.api_status(hmi->cfg.user)
+                                      : (rm_api_status_t){0};
+}
 
-    (void)snprintf(line, sizeof(line), "USB:%s API:%s", usb[status->usb],
-                   status->enabled || status->error[0] != '\0'
-                       ? api[status->service] : "OFF");
-    rm_ui_nav_set_status(hmi->nav, status->enabled ? line : "");
-    if (!settings && !home && !logo && status->restart_seconds == 0u) {
-        return 0;
+static void hmi_refresh(rm_hmi_t *hmi, const rm_api_status_t *status)
+{
+    rm_canvas_t *canvas = hmi->canvas;
+    rm_ui_i18n_t *i18n = hmi->i18n;
+    int settings = hmi->cfg.api_status != NULL && hmi_is_on_page(hmi, "ApiModePage");
+    char line[48];
+
+    if (!settings) {
+        hmi->api_confirm = 0;
+    }
+    if (status->restart_seconds == 0u && !settings) {
+        rm_ui_nav_refresh(hmi->nav);
+        return;
     }
     rm_canvas_clear(canvas, 0);
-    rm_canvas_text(canvas, 0, 0, line, RM_UI_FONT_6X8, 0);
-    rm_canvas_hline(canvas, 0, RM_UI_WIDTH - 1, 9, 1);
     if (status->restart_seconds != 0u) {
-        (void)snprintf(line, sizeof(line), "Restarting in %us",
+        (void)snprintf(line, sizeof(line), rm_ui_i18n_str(i18n, RM_UI_TEXT_API_RESTART),
                        status->restart_seconds);
-        rm_canvas_text(canvas, 0, 25, line, RM_UI_FONT_6X8, 0);
-    } else if (logo) {
-        rm_canvas_text(canvas, 26, 22, "MC02 API", RM_UI_FONT_8X16, 0);
-        rm_canvas_text(canvas, 28, 45, "Referee v1.0", RM_UI_FONT_6X8, 0);
-    } else if (settings && hmi->api_confirm) {
-        rm_canvas_text(canvas, 0, 15, status->enabled ? "Enable WiFi?" :
-                       "Enable API?", RM_UI_FONT_6X12, 0);
-        rm_canvas_text(canvas, 0, 32, status->enabled ? "App will restart" :
-                       "Stops WiFi control", RM_UI_FONT_6X8, 0);
-        rm_canvas_text(canvas, 0, 48, "OK confirm / Back", RM_UI_FONT_6X8, 0);
+        (void)rm_canvas_gb_line(canvas, 2, 25, line, 0, RM_UI_WIDTH - 1);
+        (void)rm_canvas_flush(canvas);
+        return;
+    }
+
+    (void)rm_canvas_gb_line(canvas, 2, 0, rm_ui_i18n_str(i18n, RM_UI_TEXT_API_MODE),
+                            0, RM_UI_WIDTH - 1);
+    if (hmi->api_confirm) {
+        (void)rm_canvas_gb_line(canvas, 2, 14, rm_ui_i18n_str(i18n, status->enabled
+                                ? RM_UI_TEXT_API_ENABLE_WIFI : RM_UI_TEXT_API_ENABLE),
+                                0, RM_UI_WIDTH - 1);
+        (void)rm_canvas_gb_line(canvas, 2, 27, rm_ui_i18n_str(i18n, status->enabled
+                                ? RM_UI_TEXT_API_WIFI_RESTART : RM_UI_TEXT_API_DISABLE_WIFI),
+                                0, RM_UI_WIDTH - 1);
+        (void)rm_canvas_gb_line(canvas, 2, 40, rm_ui_i18n_str(i18n, RM_UI_TEXT_API_CONFIRM),
+                                0, RM_UI_WIDTH - 1);
     } else {
-        (void)snprintf(line, sizeof(line), "IP %s", status->usb == RM_API_USB_UP
-                       ? RM_CFG_API_USB_ADDR : "--");
-        rm_canvas_text(canvas, 0, 12, line, RM_UI_FONT_6X8, 0);
-        rm_canvas_text(canvas, 0, 22, "HTTP 8080 / WS 8081", RM_UI_FONT_6X8, 0);
-        (void)snprintf(line, sizeof(line), "Clients:%u Mode:%u", status->clients,
-                       (unsigned)rm_game_state_get_work_mode(hmi->cfg.game_state));
-        rm_canvas_text(canvas, 0, 32, line, RM_UI_FONT_6X8, 0);
-        (void)snprintf(line, sizeof(line), "HP %d/%d",
-                       (int)rm_game_state_get_cur_hp(hmi->cfg.game_state),
-                       (int)rm_game_state_get_max_hp(hmi->cfg.game_state));
-        rm_canvas_text(canvas, 0, 42, line, RM_UI_FONT_6X8, 0);
-        rm_canvas_text(canvas, 0, 53, status->error[0] != '\0' ? status->error :
-                       settings ? (rm_ui_pages_in_game_area(hmi->pages)
-                                   ? "Read only" : "OK change mode") : "",
-                       RM_UI_FONT_6X8, 0);
+        (void)snprintf(line, sizeof(line), rm_ui_i18n_str(i18n, RM_UI_TEXT_API_CURRENT_MODE),
+                       status->enabled ? "API" : "WiFi");
+        (void)rm_canvas_gb_line(canvas, 2, 14, line, 0, RM_UI_WIDTH - 1);
+        (void)rm_canvas_gb_line(canvas, 2, 27, rm_ui_i18n_str(i18n,
+                                rm_ui_pages_in_game_area(hmi->pages)
+                                ? RM_UI_TEXT_API_READ_ONLY : RM_UI_TEXT_API_CHANGE_MODE),
+                                0, RM_UI_WIDTH - 1);
+    }
+    if (status->error[0] != '\0') {
+        const char *error = status->error;
+        unsigned port;
+
+        if (rm_ui_i18n_lang(i18n) == RM_UI_LANG_ZH) {
+            if (strcmp(error, "Save mode failed") == 0) {
+                error = rm_ui_i18n_str(i18n, RM_UI_TEXT_API_SAVE_FAILED);
+            } else if (sscanf(error, "Listen %u", &port) == 1) {
+                (void)snprintf(line, sizeof(line), rm_ui_i18n_str(i18n, RM_UI_TEXT_API_LISTEN_FAILED),
+                               port);
+                error = line;
+            }
+        }
+        (void)rm_canvas_gb_line(canvas, 2, 52, error, 0, RM_UI_WIDTH - 1);
     }
     (void)rm_canvas_flush(canvas);
-    return 1;
 }
 
 size_t rm_hmi_step(rm_hmi_t *hmi, uint64_t now_ms)
@@ -678,19 +688,13 @@ size_t rm_hmi_step(rm_hmi_t *hmi, uint64_t now_ms)
     int tip;
     int dismiss_refresh = 0;
     int tip_finished = 0;
-    rm_api_status_t api = {0};
+    rm_api_status_t api;
 
     if (hmi == NULL) {
         return 0u;
     }
     hmi->now_ms = now_ms;
-    if (hmi->cfg.api_status != NULL) {
-        api = hmi->cfg.api_status(hmi->cfg.user);
-        if (!hmi->api_seen && rm_api_mode_enabled()) {
-            hmi->api_logo_until = now_ms + 2000u;
-            hmi->api_seen = 1;
-        }
-    }
+    api = hmi_get_api_status(hmi);
     if (!hmi->atsha_anchored) {
         /* First loop iteration: the 10 s watchdog deadline starts here. */
         hmi->atsha_anchored = 1;
@@ -739,8 +743,8 @@ size_t rm_hmi_step(rm_hmi_t *hmi, uint64_t now_ms)
     if (tip_finished && hmi->pages != NULL) {
         rm_ui_pages_tip_finished(hmi->pages);
     }
-    if (!hmi_is_on_page(hmi, "ApiModePage") ||
-        rm_ui_pages_in_game_area(hmi->pages) || (keys & RM_UI_KEY_ESC) != 0u) {
+    if (!hmi_is_on_page(hmi, "ApiModePage") || rm_ui_pages_in_game_area(hmi->pages) ||
+        (keys & (RM_UI_KEY_ESC | RM_UI_KEY_ESC_LONG)) != 0u) {
         hmi->api_confirm = 0;
     }
     if (!tip && hmi->cfg.api_request != NULL &&
@@ -794,9 +798,7 @@ size_t rm_hmi_step(rm_hmi_t *hmi, uint64_t now_ms)
     if (refresh) {
         rm_hmi_oled_lock(hmi);
         hmi->refresh_runs++;
-        if (hmi->cfg.api_status == NULL || !hmi_api_screen(hmi, &api)) {
-            rm_ui_nav_refresh(hmi->nav);
-        }
+        hmi_refresh(hmi, &api);
         rm_hmi_oled_unlock(hmi);
     }
     return drained;
@@ -865,7 +867,11 @@ void rm_hmi_inject_key(rm_hmi_t *hmi, uint32_t key_bits)
         (void)rm_mutex_unlock(&hmi->lock);
     }
     if (dismiss || key_bits != 0u) {
-        rm_ui_nav_refresh(hmi->nav);
+        rm_api_status_t status = hmi_get_api_status(hmi);
+
+        rm_hmi_oled_lock(hmi);
+        hmi_refresh(hmi, &status);
+        rm_hmi_oled_unlock(hmi);
     }
 }
 

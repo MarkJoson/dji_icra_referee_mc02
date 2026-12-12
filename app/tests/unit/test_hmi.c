@@ -171,7 +171,7 @@ static int fixture_ui(fixture_t *fx)
     if (fx->canvas == NULL || fx->i18n == NULL) {
         return -1;
     }
-    fx->nav = rm_ui_nav_create(fx->canvas, fx->i18n);
+    fx->nav = rm_ui_nav_create(fx->canvas);
     if (fx->nav == NULL) {
         return -1;
     }
@@ -255,6 +255,47 @@ static void test_canvas_pixels_fonts(void)
     fixture_deinit(&fx);
 }
 
+static void test_canvas_line_keeps_whole_glyphs(void)
+{
+    rm_canvas_t *canvas = rm_canvas_create(NULL);
+    rm_canvas_t *expected = rm_canvas_create(NULL);
+
+    TEST_ASSERT(canvas != NULL && expected != NULL);
+    (void)rm_canvas_char(expected, 107, 52, 'A', RM_UI_FONT_6X12, 0);
+    TEST_ASSERT_EQ_INT(rm_canvas_gb_line(canvas, 107, 52, "A\xb1\xb1"
+                                        "B", 0, 123), 113);
+    TEST_ASSERT_MEM_EQ(rm_canvas_data(canvas), rm_canvas_data(expected), RM_UI_FB_SIZE);
+
+    (void)rm_canvas_gb_char(expected, 113, 52, 0xb1u, 0xb1u, 0);
+    TEST_ASSERT_EQ_INT(rm_canvas_gb_line(canvas, 107, 52, "A\xb1\xb1"
+                                        "B", 0, 124), 125);
+    TEST_ASSERT_MEM_EQ(rm_canvas_data(canvas), rm_canvas_data(expected), RM_UI_FB_SIZE);
+    rm_canvas_destroy(expected);
+    rm_canvas_destroy(canvas);
+}
+
+static void test_glyph_top_clip_preserves_pixel_positions(void)
+{
+    rm_canvas_t *reference = rm_canvas_create(NULL);
+    rm_canvas_t *clipped = rm_canvas_create(NULL);
+    static const char text[] = "A\xb1\xb1";
+    int x;
+    int y;
+
+    TEST_ASSERT(reference != NULL && clipped != NULL);
+    (void)rm_canvas_gb_text(reference, 0, 0, text, 0);
+    (void)rm_canvas_gb_text_box(clipped, 0, 0, text, 0, 0, 3, 17, 11);
+    for (y = 0; y < 12; y++) {
+        for (x = 0; x < 18; x++) {
+            int expected = y < 3 ? 0 : rm_canvas_get_pixel(reference, x, y);
+
+            TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(clipped, x, y), expected);
+        }
+    }
+    rm_canvas_destroy(clipped);
+    rm_canvas_destroy(reference);
+}
+
 /*
  * V1 regression: golden oled_show_string() advances by glyph_size / 2,
  * which is the full cell width (6 px for ASC2-1206/6x8, 8 px for
@@ -322,12 +363,6 @@ static void test_canvas_text_advance(void)
     (void)rm_canvas_char(canvas, 2, 0, 'A', RM_UI_FONT_8X16, 0);
     (void)rm_canvas_char(canvas, 10, 0, 'B', RM_UI_FONT_8X16, 0);
     TEST_ASSERT_MEM_EQ(expected, rm_canvas_data(canvas), RM_UI_FB_SIZE);
-
-    /* 6x8 uses the same 6-pixel pitch as 6x12. */
-    rm_canvas_clear(canvas, 0);
-    TEST_ASSERT_EQ_INT(rm_canvas_text(canvas, 0, 0, two, RM_UI_FONT_6X8,
-                                      0),
-                       14);
 
     /*
      * Golden wrap boundary: a glyph may be drawn with its left edge at
@@ -901,16 +936,328 @@ static void test_api_request(void *user)
     ++*requests;
 }
 
-static void test_physical_enter(fixture_t *fx, uint64_t now)
+static void test_physical_key(fixture_t *fx, unsigned pin, unsigned ticks, uint64_t now)
 {
     unsigned i;
 
-    rm_hal_mock_gpio_set(fx->hal, RM_CFG_GPIO_KEY3_PIN, 0);
-    for (i = 0; i < 4u; i++) {
+    rm_hal_mock_gpio_set(fx->hal, pin, 0);
+    for (i = 0; i < ticks; i++) {
         (void)rm_hmi_step(fx->hmi, now + i * 10u);
     }
-    rm_hal_mock_gpio_set(fx->hal, RM_CFG_GPIO_KEY3_PIN, 1);
-    (void)rm_hmi_step(fx->hmi, now + 40u);
+    rm_hal_mock_gpio_set(fx->hal, pin, 1);
+    (void)rm_hmi_step(fx->hmi, now + ticks * 10u);
+}
+
+static void test_physical_enter(fixture_t *fx, uint64_t now)
+{
+    test_physical_key(fx, RM_CFG_GPIO_KEY3_PIN, 4u, now);
+}
+
+static void refresh_hmi(fixture_t *fx, uint64_t now)
+{
+    unsigned tick;
+
+    for (tick = 0u; tick < 10u; tick++) {
+        (void)rm_hmi_step(fx->hmi, now + tick * 10u);
+    }
+}
+
+static void assert_api_frame(fixture_t *fx, const char *header,
+                             const char *first, const char *second,
+                             const char *third, const char *error)
+{
+    rm_canvas_t *expected = rm_canvas_create(NULL);
+    uint8_t oled[RM_CFG_OLED_FRAME_SIZE];
+
+    TEST_ASSERT(expected != NULL);
+    (void)rm_canvas_gb_text(expected, 2, 0, header, 0);
+    (void)rm_canvas_gb_text(expected, 2, 14, first, 0);
+    (void)rm_canvas_gb_text(expected, 2, 27, second, 0);
+    (void)rm_canvas_gb_text(expected, 2, 40, third, 0);
+    (void)rm_canvas_gb_text(expected, 2, 52, error, 0);
+    rm_hal_mock_oled_get_fb(fx->hal, oled);
+    TEST_ASSERT_MEM_EQ(oled, rm_canvas_data(expected), RM_UI_FB_SIZE);
+    rm_canvas_destroy(expected);
+}
+
+static rm_api_status_t api_snapshot(void *user)
+{
+    return *(const rm_api_status_t *)user;
+}
+
+static void assert_logo_frame(fixture_t *fx, const char *header)
+{
+    rm_canvas_t *expected = rm_canvas_create(NULL);
+    rm_canvas_t *canvas = rm_hmi_canvas(fx->hmi);
+    int x;
+
+    TEST_ASSERT(expected != NULL);
+    (void)rm_canvas_gb_text(expected, 2, 0, header, 0);
+    for (x = 0; x < RM_UI_WIDTH; x++) {
+        int y;
+
+        for (y = 0; y < 27; y++) {
+            TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(canvas, x, y),
+                               rm_canvas_get_pixel(expected, x, y));
+        }
+        for (y = 48; y < RM_UI_HEIGHT; y++) {
+            TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(canvas, x, y), 0);
+        }
+    }
+    TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(canvas, 29, 27), 1);
+    rm_canvas_destroy(expected);
+}
+
+static void assert_status_frame(fixture_t *fx, const char *ip,
+                                const char *const rows[3], unsigned selected)
+{
+    rm_canvas_t *expected = rm_canvas_create(NULL);
+    uint8_t oled[RM_CFG_OLED_FRAME_SIZE];
+    unsigned row;
+
+    TEST_ASSERT(expected != NULL);
+    (void)rm_canvas_gb_text(expected, 2, 0, ip, 0);
+    (void)rm_canvas_gb_text(expected, 2, 12, "HTTP 8080 / WS 8081", 0);
+    for (row = 0u; row < 3u; row++) {
+        int y = 24 + (int)row * 13;
+
+        if (row == selected) {
+            rm_canvas_fill_rect(expected, 0, y, RM_UI_WIDTH - 1, y + 11, 1);
+        }
+        (void)rm_canvas_gb_text(expected, 2, y, rows[row], row == selected);
+    }
+    rm_hal_mock_oled_get_fb(fx->hal, oled);
+    TEST_ASSERT_MEM_EQ(oled, rm_canvas_data(expected), RM_UI_FB_SIZE);
+    rm_canvas_destroy(expected);
+}
+
+static void test_api_layout(void)
+{
+    static const char *const top_rows[] = {"Speed: n/a", "Angle: n/a", "UWB: n/a"};
+    static const char *const last_rows[] = {"Angle: n/a", "UWB: n/a", "Buff: n/a"};
+    fixture_t fx;
+    rm_hmi_cfg_t cfg = {0};
+    rm_api_status_t api = {
+        .enabled = 1, .usb = RM_API_USB_UP, .service = RM_API_SERVICE_ON
+    };
+    rm_ui_nav_t *nav;
+    rm_canvas_t *expected;
+    unsigned i;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    cfg.bus = fx.bus;
+    cfg.hal = fx.hal;
+    cfg.sysparam = fx.sp;
+    cfg.robot_cfg = fx.rc;
+    cfg.game_state = fx.gs;
+    cfg.threadless = 1;
+    cfg.api_status = api_snapshot;
+    cfg.user = &api;
+    fx.hmi = rm_hmi_create(&cfg);
+    TEST_ASSERT(fx.hmi != NULL);
+    TEST_ASSERT_EQ_INT(rm_hmi_start(fx.hmi), RM_OK);
+    nav = rm_hmi_nav(fx.hmi);
+
+    refresh_hmi(&fx, 0u);
+    TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(rm_hmi_canvas(fx.hmi), 3, 4), 0);
+    rm_sysparam_set_factory_pending(fx.sp, 2u);
+    refresh_hmi(&fx, 2000u);
+    assert_logo_frame(&fx, "USB:UP API:ON");
+
+    test_physical_enter(&fx, 2100u);
+    refresh_hmi(&fx, 2150u);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->name, "RealTimeDataPage");
+    TEST_ASSERT_EQ_INT(rm_ui_nav_current(nav)->child_count, 4);
+    assert_status_frame(&fx, "IP 192.168.77.1", top_rows, 0u);
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ENTER_LONG);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->name, "FunctionPage");
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->child_lines[8], "API Mode");
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ESC);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->name, "RealTimeDataPage");
+
+    for (i = 0u; i < 3u; i++) {
+        rm_hmi_inject_key(fx.hmi, RM_UI_KEY_DOWN);
+    }
+    TEST_ASSERT_EQ_INT(rm_ui_nav_current(nav)->selected, 4);
+    assert_status_frame(&fx, "IP 192.168.77.1", last_rows, 2u);
+    api.usb = RM_API_USB_DOWN;
+    api.service = RM_API_SERVICE_WAIT;
+    refresh_hmi(&fx, 2250u);
+    assert_status_frame(&fx, "IP --", last_rows, 2u);
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ESC);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->name, "MainPage");
+    assert_logo_frame(&fx, "USB:DOWN API:WAIT");
+
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ENTER_LONG);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->name, "FunctionPage");
+    for (i = 0u; i < 8u; i++) {
+        rm_hmi_inject_key(fx.hmi, RM_UI_KEY_DOWN);
+    }
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ENTER);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->name, "ApiModePage");
+    api.enabled = 0;
+    refresh_hmi(&fx, 2350u);
+    assert_api_frame(&fx, "API Mode", "Current mode: WiFi", "OK change mode", "", "");
+    api.enabled = 1;
+    refresh_hmi(&fx, 2450u);
+    assert_api_frame(&fx, "API Mode", "Current mode: API", "OK change mode", "", "");
+
+    api.service = RM_API_SERVICE_ERR;
+    (void)snprintf(api.error, sizeof(api.error), "0123456789012345678901234567890");
+    refresh_hmi(&fx, 2550u);
+    assert_api_frame(&fx, "API Mode", "Current mode: API", "OK change mode", "",
+                     "012345678901234567890");
+
+    api.restart_seconds = 5u;
+    refresh_hmi(&fx, 2650u);
+    expected = rm_canvas_create(NULL);
+    TEST_ASSERT(expected != NULL);
+    (void)rm_canvas_gb_text(expected, 2, 25, "Restarting in 5s", 0);
+    TEST_ASSERT_MEM_EQ(rm_canvas_data(rm_hmi_canvas(fx.hmi)), rm_canvas_data(expected),
+                       RM_UI_FB_SIZE);
+    rm_canvas_destroy(expected);
+    fixture_deinit(&fx);
+}
+
+static void test_saved_chinese_api_layout(void)
+{
+    static const char header[] = "USB:\xd2\xd1\xc1\xac\xbd\xd3 API:\xd4\xcb\xd0\xd0";
+    static const char api_mode[] = "API\xc4\xa3\xca\xbd";
+    fixture_t fx;
+    rm_hmi_cfg_t cfg = {0};
+    rm_api_status_t api = {
+        .enabled = 1, .usb = RM_API_USB_UP, .service = RM_API_SERVICE_ON, .clients = 2u
+    };
+    rm_ui_nav_t *nav;
+    rm_ui_pages_t *pages;
+    rm_ui_page_t *menu;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    rm_sysparam_set_fun_en(fx.sp, 2u, 1);
+    TEST_ASSERT_EQ_INT(rm_sysparam_save(fx.sp), RM_OK);
+    rm_sysparam_set_fun_en(fx.sp, 2u, 0);
+    TEST_ASSERT_EQ_INT(rm_sysparam_init(fx.sp), RM_OK);
+    cfg.bus = fx.bus;
+    cfg.hal = fx.hal;
+    cfg.sysparam = fx.sp;
+    cfg.robot_cfg = fx.rc;
+    cfg.game_state = fx.gs;
+    cfg.threadless = 1;
+    cfg.api_status = api_snapshot;
+    cfg.user = &api;
+    fx.hmi = rm_hmi_create(&cfg);
+    TEST_ASSERT(fx.hmi != NULL);
+    TEST_ASSERT_EQ_INT(rm_hmi_start(fx.hmi), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_ui_i18n_lang(rm_hmi_i18n(fx.hmi)), RM_UI_LANG_ZH);
+    rm_sysparam_set_factory_pending(fx.sp, 2u);
+    refresh_hmi(&fx, 0u);
+    assert_logo_frame(&fx, header);
+
+    nav = rm_hmi_nav(fx.hmi);
+    pages = rm_hmi_pages(fx.hmi);
+    menu = rm_ui_nav_find(nav, "FunctionPage");
+    TEST_ASSERT_STR_EQ(menu->child_lines[8], api_mode);
+    rm_ui_pages_developer_option(pages, 1);
+    TEST_ASSERT_STR_EQ(menu->child_lines[9], api_mode);
+    rm_hmi_set_language(fx.hmi, RM_UI_LANG_EN);
+    TEST_ASSERT_STR_EQ(menu->child_lines[9], "API Mode");
+    rm_hmi_set_language(fx.hmi, RM_UI_LANG_ZH);
+    TEST_ASSERT_STR_EQ(menu->child_lines[9], api_mode);
+
+    TEST_ASSERT_EQ_INT(rm_ui_nav_set_current(nav, rm_ui_nav_find(nav, "ApiModePage")), RM_OK);
+    api.service = RM_API_SERVICE_ERR;
+    (void)snprintf(api.error, sizeof(api.error), "Listen 8080 failed");
+    refresh_hmi(&fx, 2100u);
+    assert_api_frame(&fx, api_mode, "\xb5\xb1\xc7\xb0\xc4\xa3\xca\xbd API",
+                     "\xb0\xb4\xc8\xb7\xc8\xcf\xbc\xfc\xc7\xd0\xbb\xbb\xc4\xa3\xca\xbd", "",
+                     "\xb6\xcb\xbf\xda 8080 \xbc\xe0\xcc\xfd\xca\xa7\xb0\xdc");
+
+    TEST_ASSERT_EQ_INT(rm_ui_pages_enter(pages, 1), RM_OK);
+    menu = rm_ui_nav_find(nav, "FunctionPage");
+    TEST_ASSERT_STR_EQ(menu->child_lines[6], api_mode);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_set_current(nav, rm_ui_nav_find(nav, "ApiModePage")), RM_OK);
+    refresh_hmi(&fx, 2200u);
+    assert_api_frame(&fx, api_mode, "\xb5\xb1\xc7\xb0\xc4\xa3\xca\xbd API",
+                     "\xb1\xc8\xc8\xfc\xc7\xf8\xd6\xbb\xb6\xc1", "",
+                     "\xb6\xcb\xbf\xda 8080 \xbc\xe0\xcc\xfd\xca\xa7\xb0\xdc");
+    fixture_deinit(&fx);
+}
+
+static void test_menu_layout(void)
+{
+    rm_canvas_t *canvas = rm_canvas_create(NULL);
+    rm_canvas_t *expected = rm_canvas_create(NULL);
+    rm_ui_nav_t *nav = rm_ui_nav_create(canvas);
+    rm_ui_list_page_t list;
+    unsigned i;
+
+    TEST_ASSERT(canvas != NULL && expected != NULL && nav != NULL);
+    TEST_ASSERT_EQ_INT(rm_ui_list_init(&list, "Example menu", nav), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_ui_list_add(&list, "First", RM_UI_ITEM_TEXT, 0, 0, 0, 0), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_ui_list_add(&list, "Second", RM_UI_ITEM_TEXT, 0, 0, 0, 0), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_ui_list_add(&list, "Third", RM_UI_ITEM_TEXT, 0, 0, 0, 0), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_ui_list_add(&list, "Long check box label", RM_UI_ITEM_CHECKBOX,
+                                      1, 0, 0, 0), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_ui_list_add(&list, "Long numeric label", RM_UI_ITEM_NUMBER,
+                                      INT32_MIN, INT32_MIN, 0, 1), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_ui_list_add(&list, "Sixth", RM_UI_ITEM_TEXT, 0, 0, 0, 0), RM_OK);
+
+    for (i = 0u; i < 4u; i++) {
+        rm_ui_list_action(&list.page, RM_UI_ACT_SHORT_DOWN, &list);
+    }
+    rm_ui_list_draw(&list.page, canvas, &list);
+    TEST_ASSERT_EQ_INT(list.top, 0);
+    (void)rm_canvas_gb_text(expected, 2, 0, "First", 0);
+    (void)rm_canvas_gb_text(expected, 2, 13, "Second", 0);
+    (void)rm_canvas_gb_text(expected, 2, 26, "Third", 0);
+    (void)rm_canvas_gb_text(expected, 2, 39, "Long check box la", 0);
+    (void)rm_canvas_gb_text(expected, 108, 39, "[x]", 0);
+    rm_canvas_fill_rect(expected, 0, 52, 127, 63, 1);
+    (void)rm_canvas_gb_text(expected, 2, 52, "Long nume", 1);
+    (void)rm_canvas_gb_text(expected, 60, 52, "-2147483648", 1);
+    TEST_ASSERT_MEM_EQ(rm_canvas_data(canvas), rm_canvas_data(expected), RM_UI_FB_SIZE);
+    rm_ui_list_action(&list.page, RM_UI_ACT_SHORT_DOWN, &list);
+    rm_ui_list_draw(&list.page, canvas, &list);
+    TEST_ASSERT_EQ_INT(list.top, 1);
+    TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(canvas, 127, 51), 0);
+    TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(canvas, 127, 52), 1);
+    TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(canvas, 127, 63), 1);
+    rm_ui_list_action(&list.page, RM_UI_ACT_SHORT_UP, &list);
+    rm_ui_list_draw(&list.page, canvas, &list);
+    TEST_ASSERT_EQ_INT(list.top, 0);
+    rm_ui_nav_destroy(nav);
+    rm_canvas_destroy(expected);
+    rm_canvas_destroy(canvas);
+}
+
+static void test_home_logo(int api_mode)
+{
+    fixture_t fx;
+    rm_hmi_cfg_t cfg = {0};
+    rm_api_status_t api = {.enabled = api_mode};
+    uint8_t initial[RM_CFG_OLED_FRAME_SIZE];
+    uint8_t later[RM_CFG_OLED_FRAME_SIZE];
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    cfg.bus = fx.bus;
+    cfg.hal = fx.hal;
+    cfg.sysparam = fx.sp;
+    cfg.robot_cfg = fx.rc;
+    cfg.game_state = fx.gs;
+    cfg.threadless = 1;
+    cfg.api_status = api_snapshot;
+    cfg.user = &api;
+    rm_sysparam_set_factory_pending(fx.sp, 2u);
+    fx.hmi = rm_hmi_create(&cfg);
+    TEST_ASSERT(fx.hmi != NULL);
+    TEST_ASSERT_EQ_INT(rm_hmi_start(fx.hmi), RM_OK);
+    refresh_hmi(&fx, 0u);
+    assert_logo_frame(&fx, api_mode ? "USB:DOWN API:WAIT" : "USB:DOWN API:OFF");
+    rm_hal_mock_oled_get_fb(fx.hal, initial);
+    refresh_hmi(&fx, 3000u);
+    rm_hal_mock_oled_get_fb(fx.hal, later);
+    TEST_ASSERT_MEM_EQ(initial, later, RM_UI_FB_SIZE);
+    fixture_deinit(&fx);
 }
 
 static void test_api_physical_confirm(void)
@@ -919,6 +1266,7 @@ static void test_api_physical_confirm(void)
     rm_hmi_cfg_t cfg = {0};
     rm_ui_nav_t *nav;
     rm_ui_pages_t *pages;
+    rm_ui_page_t *menu;
     rm_ui_page_t *page;
     unsigned requests = 0;
     unsigned i;
@@ -944,20 +1292,39 @@ static void test_api_physical_confirm(void)
 
     nav = rm_hmi_nav(fx.hmi);
     pages = rm_hmi_pages(fx.hmi);
+    menu = rm_ui_pages_find(pages, "FunctionPage");
     page = rm_ui_pages_find(pages, "ApiModePage");
-    TEST_ASSERT(page != NULL);
-    TEST_ASSERT_EQ_INT(rm_ui_nav_set_current(nav, page), RM_OK);
+    TEST_ASSERT(page != NULL && menu != NULL);
+    test_physical_key(&fx, RM_CFG_GPIO_KEY3_PIN, RM_CFG_KEY_LONG_PRESS_TICKS + 5u, 0u);
+    TEST_ASSERT(rm_ui_nav_current(nav) == menu);
+    menu->selected = 9u;
+    test_physical_enter(&fx, 900u);
+    TEST_ASSERT(rm_ui_nav_current(nav) == page);
     (void)rm_ui_nav_key(nav, RM_UI_KEY_ENTER);
     TEST_ASSERT_EQ_INT(requests, 0);
-    test_physical_enter(&fx, 100u);
+    test_physical_enter(&fx, 1000u);
     TEST_ASSERT_EQ_INT(requests, 0);
-    test_physical_enter(&fx, 200u);
+    refresh_hmi(&fx, 1050u);
+    assert_api_frame(&fx, "API Mode", "Enable WiFi?", "App will restart",
+                     "OK confirm / Back", "");
+    test_physical_key(&fx, RM_CFG_GPIO_KEY2_PIN, 4u, 1150u);
+    TEST_ASSERT(rm_ui_nav_current(nav) == menu);
+    test_physical_enter(&fx, 1250u);
+    test_physical_enter(&fx, 1350u);
+    TEST_ASSERT_EQ_INT(requests, 0);
+    test_physical_key(&fx, RM_CFG_GPIO_KEY2_PIN, RM_CFG_KEY_LONG_PRESS_TICKS + 5u, 1450u);
+    TEST_ASSERT(rm_ui_nav_current(nav) == rm_ui_nav_main(nav));
+
+    TEST_ASSERT_EQ_INT(rm_ui_nav_set_current(nav, page), RM_OK);
+    test_physical_enter(&fx, 2400u);
+    TEST_ASSERT_EQ_INT(requests, 0);
+    test_physical_enter(&fx, 2500u);
     TEST_ASSERT_EQ_INT(requests, 1);
 
     TEST_ASSERT_EQ_INT(rm_ui_pages_enter(pages, 1), RM_OK);
     TEST_ASSERT_EQ_INT(rm_ui_nav_set_current(nav, page), RM_OK);
-    test_physical_enter(&fx, 300u);
-    test_physical_enter(&fx, 400u);
+    test_physical_enter(&fx, 2600u);
+    test_physical_enter(&fx, 2700u);
     TEST_ASSERT_EQ_INT(requests, 1);
     fixture_deinit(&fx);
 }
@@ -965,6 +1332,8 @@ static void test_api_physical_confirm(void)
 int main(void)
 {
     RUN_TEST(test_canvas_pixels_fonts);
+    RUN_TEST(test_canvas_line_keeps_whole_glyphs);
+    RUN_TEST(test_glyph_top_clip_preserves_pixel_positions);
     RUN_TEST(test_canvas_text_advance);
     RUN_TEST(test_canvas_scroll_text);
     RUN_TEST(test_i18n_tables_and_dynamic);
@@ -973,6 +1342,11 @@ int main(void)
     RUN_TEST(test_hmi_lifecycle_and_events);
     RUN_TEST(test_hmi_atsha_watchdog_fault);
     RUN_TEST(test_hmi_update_screen_enables_oled);
+    RUN_TEST_ARGS(test_home_logo, 0);
+    RUN_TEST_ARGS(test_home_logo, 1);
+    RUN_TEST(test_api_layout);
+    RUN_TEST(test_saved_chinese_api_layout);
     RUN_TEST(test_api_physical_confirm);
+    RUN_TEST(test_menu_layout);
     return rm_test_summary("test_hmi");
 }

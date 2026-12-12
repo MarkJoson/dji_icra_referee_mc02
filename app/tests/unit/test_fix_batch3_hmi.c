@@ -1877,7 +1877,6 @@ static void test_modal_tips_dismissal(void)
 static void test_main_scroll_and_realtime_nav(void)
 {
     fixture_t fx;
-    unsigned before;
     rm_ui_list_page_t *rt;
 
     TEST_ASSERT_EQ_INT(fixture_hmi(&fx, 0), 0);
@@ -1888,16 +1887,23 @@ static void test_main_scroll_and_realtime_nav(void)
      * as committed (2) to exercise the normal page and its scroller.
      */
     rm_sysparam_set_factory_pending(fx.sp, 2u);
-    /* Create one live module fault so the main-page scroller is active. */
+    rm_game_state_set_module_in_use(fx.gs, 2u, (1ull << 1) | (1ull << 2));
+    rm_game_state_module_online_add(fx.gs, 1u);
+    rm_game_state_module_online_add(fx.gs, 2u);
     rm_errno_db_set(fx.db, 1u, 5u);
+    rm_errno_db_set(fx.db, 2u, 5u);
     rm_errno_db_fault_add(fx.db, 1u);
+    rm_errno_db_fault_add(fx.db, 2u);
     draw_page(&fx, "MainPage");
-    before = rm_ui_pages_fault_index(fx.pages);
+    TEST_ASSERT_EQ_U64(rm_ui_pages_fault_index(fx.pages), 1u);
+    rm_ui_nav_refresh(fx.nav);
+    TEST_ASSERT_EQ_U64(rm_ui_pages_fault_index(fx.pages), 1u);
     rm_hmi_inject_key(fx.hmi, RM_UI_KEY_DOWN);
-    TEST_ASSERT(rm_ui_pages_fault_index(fx.pages) != before);
-    before = rm_ui_pages_fault_index(fx.pages);
+    TEST_ASSERT_EQ_U64(rm_ui_pages_fault_index(fx.pages), 2u);
+    rm_ui_nav_refresh(fx.nav);
+    TEST_ASSERT_EQ_U64(rm_ui_pages_fault_index(fx.pages), 2u);
     rm_hmi_inject_key(fx.hmi, RM_UI_KEY_UP);
-    TEST_ASSERT(rm_ui_pages_fault_index(fx.pages) != before);
+    TEST_ASSERT_EQ_U64(rm_ui_pages_fault_index(fx.pages), 1u);
 
     /* Real-time data page up/down wraps across the four live subpages. */
     TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "RealTimeDataPage",
@@ -2077,7 +2083,7 @@ static void test_main_page_factory_tip_chinese(void)
     fixture_deinit(&fx);
 }
 
-static void test_main_page_row5_clean(void)
+static void test_main_fault_layout(void)
 {
     fixture_t fx;
     rm_canvas_t *canvas;
@@ -2088,7 +2094,6 @@ static void test_main_page_row5_clean(void)
     const char *status;
     int x;
     int y;
-    int lit = 0;
 
     TEST_ASSERT_EQ_INT(fixture_hmi(&fx, 0), 0);
     canvas = rm_hmi_canvas(fx.hmi);
@@ -2108,11 +2113,7 @@ static void test_main_page_row5_clean(void)
         }
     }
 
-    /*
-     * One in-use, online module fault: row 5 holds only the golden scroll
-     * bar.  The module must be online, otherwise the golden "offline"
-     * branch takes precedence over the errno fault text.
-     */
+    /* An online module fault displays its error code and status text. */
     rm_game_state_set_module_in_use(fx.gs, 1u, 1ull << 1);
     rm_game_state_module_online_add(fx.gs, 1u);
     rm_errno_db_set(fx.db, 1u, 5u);
@@ -2126,16 +2127,20 @@ static void test_main_page_row5_clean(void)
     ref = rm_canvas_create(fx.hal);
     TEST_ASSERT(ref != NULL);
     rm_scroll_text_clear(&scroll);
-    rm_scroll_text_set(&scroll, ref, 0, 48, RM_UI_WIDTH, 0, 100, "%s",
+    rm_scroll_text_set(&scroll, ref, 0, 52, RM_UI_WIDTH, 2, 100, "%s",
                        fault_text);
-    TEST_ASSERT(canvas_region_equal(canvas, ref, 0, 48, RM_UI_WIDTH - 1,
-                                    59));
-    for (y = 48; y <= 59; y++) {
-        for (x = 0; x < RM_UI_WIDTH; x++) {
-            lit += rm_canvas_get_pixel(canvas, x, y);
-        }
-    }
-    TEST_ASSERT(lit > 0);
+    (void)rm_canvas_gb_text(ref, 56, 16, "1 module", 0);
+    (void)rm_canvas_gb_text(ref, 56, 30, "Fault", 0);
+    TEST_ASSERT(canvas_region_equal(canvas, ref, 0, 52, RM_UI_WIDTH - 1, 63));
+    TEST_ASSERT(canvas_region_equal(canvas, ref, 56, 16, RM_UI_WIDTH - 1, 41));
+    TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(canvas, 8, 22), 1);
+    TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(canvas, 8, 35), 1);
+
+    rm_errno_db_fault_del(fx.db, 1u);
+    draw_page(&fx, "MainPage");
+    rm_canvas_clear(ref, 0);
+    TEST_ASSERT(canvas_region_equal(canvas, ref, 0, 52, RM_UI_WIDTH - 1, 63));
+    TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(canvas, 29, 27), 1);
 
     rm_canvas_destroy(ref);
     fixture_deinit(&fx);
@@ -2515,7 +2520,7 @@ int main(void)
     RUN_TEST(test_main_scroll_and_realtime_nav);
     RUN_TEST(test_main_page_factory_tip_and_clear);
     RUN_TEST(test_main_page_factory_tip_chinese);
-    RUN_TEST(test_main_page_row5_clean);
+    RUN_TEST(test_main_fault_layout);
     RUN_TEST(test_rfid_card_write_and_digit_editor);
     RUN_TEST(test_shooter_calibration_and_ack);
     RUN_TEST(test_first_tip_draw_is_immediate);
