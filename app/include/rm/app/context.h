@@ -49,6 +49,12 @@ extern "C" {
 
 typedef struct rm_app rm_app_t;
 
+enum {
+    RM_APP_LIFECYCLE_EXIT = 0,
+    RM_APP_LIFECYCLE_REBOOT = 1,
+    RM_APP_LIFECYCLE_RESTART = 2,
+};
+
 typedef struct rm_app_cfg {
     /* HAL ownership: when hal is NULL the compile-time backend is created
      * and owned by the app; an injected HAL stays caller-owned. */
@@ -77,8 +83,7 @@ typedef struct rm_app_cfg {
     uint32_t housekeep_tick_ms;
 
     /*
-     * Clean process lifecycle hook (golden exit(0) / system("reboot")).
-     * action 0 = exit/restart the application, 1 = reboot the board.
+     * Clean process lifecycle hook. Action is one of RM_APP_LIFECYCLE_*.
      * NULL keeps the supervisor side-effect free so unit tests never
      * terminate the test process.
      */

@@ -707,6 +707,9 @@ size_t rm_hmi_step(rm_hmi_t *hmi, uint64_t now_ms)
     if (hmi->cfg.hal != NULL) {
         keys = rm_hal_key_read(hmi->cfg.hal);
     }
+    if (api.restart_seconds != 0u) {
+        keys = 0u;
+    }
     /*
      * UiTips() is modal: a wait-key tip dismisses on the FIRST key or on
      * timeout expiry, and the dismissal key is consumed so it can never
@@ -758,7 +761,7 @@ size_t rm_hmi_step(rm_hmi_t *hmi, uint64_t now_ms)
         rm_ui_nav_key_timeout_reset(hmi->nav);
         keys = 0u;
     }
-    if (!tip && hmi->cfg.hal != NULL) {
+    if (!tip && hmi->cfg.hal != NULL && api.restart_seconds == 0u) {
         if (keys != 0u) {
             (void)rm_ui_nav_key(hmi->nav, keys);
         } else {
@@ -787,7 +790,7 @@ size_t rm_hmi_step(rm_hmi_t *hmi, uint64_t now_ms)
     if (hmi->atsha_fault) {
         refresh = 0;
     }
-    if (tip) {
+    if (tip && api.restart_seconds == 0u) {
         if (refresh) {
             rm_hmi_oled_lock(hmi);
             hmi_draw_tip(hmi);
@@ -843,7 +846,7 @@ void rm_hmi_inject_key(rm_hmi_t *hmi, uint32_t key_bits)
     int tip;
     int dismiss = 0;
 
-    if (hmi == NULL) {
+    if (hmi == NULL || hmi_get_api_status(hmi).restart_seconds != 0u) {
         return;
     }
     (void)rm_mutex_lock(&hmi->lock);

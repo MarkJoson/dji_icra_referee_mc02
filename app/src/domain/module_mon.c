@@ -544,7 +544,7 @@ void rm_module_mon_send_robot_info(rm_module_mon_t *mon, uint8_t recv_id,
     if (robot_color == 1) {
         color_word = RM_LIGHT_RGB_RED;
     } else if (robot_color == 2) {
-        color_word = RM_LIGHT_RGB_GREEN;
+        color_word = RM_LIGHT_RGB_BLUE;
     }
     rm_put_be32(color, color_word);
     mon_send(mon, recv_id, recv_version, recv_attr, RM_PROTO_VERSION_V0, 1,
@@ -904,6 +904,7 @@ static void rm_module_mon_shooter_detect_cb(rm_module_mon_t *mon,
                                      const uint8_t *frame, size_t len)
 {
     uint32_t shooter_idx;
+    int work_mode;
     uint8_t state[10];
     uint32_t flags;
     float hurt;
@@ -924,7 +925,13 @@ static void rm_module_mon_shooter_detect_cb(rm_module_mon_t *mon,
         memcpy(state + 2, &speed, sizeof(speed));
     }
     flags = rm_shooter_detect_shoot(mon->cfg.power, shooter_idx, state);
-    if (flags != 0u && (mon_work_mode(mon) != 2u || rm_api_mode_enabled())) {
+    work_mode = mon_work_mode(mon);
+    if (mon->cfg.game_state != NULL &&
+        (work_mode == 1 || (work_mode == 2 && rm_api_mode_enabled()))) {
+        rm_game_state_set_shoot_heat(mon->cfg.game_state, shooter_idx,
+                                     rm_shooter_get_heat(mon->cfg.power, shooter_idx));
+    }
+    if (flags != 0u && (work_mode != 2 || rm_api_mode_enabled())) {
         uint8_t out[8];
 
         memset(out, 0, sizeof(out));
@@ -949,7 +956,8 @@ static void rm_module_mon_power_data_cb(rm_module_mon_t *mon, const uint8_t *fra
     int updated;
     float hurt;
 
-    if (mon == NULL || frame == NULL || len < 0x12u || mon->cfg.power == NULL) {
+    if (mon == NULL || frame == NULL || len < 0x3fu || mon->cfg.power == NULL ||
+        (((size_t)(frame[1] & 0x0fu) << 8) | frame[2]) < 0x30u) {
         return;
     }
     rm_power_mgr_data_update(mon->cfg.power, mon_payload(frame));
@@ -1028,14 +1036,18 @@ static void rm_module_mon_version_info_cb(rm_module_mon_t *mon,
 static void rm_module_mon_robot_type_cb(rm_module_mon_t *mon, const uint8_t *frame,
                                  size_t len)
 {
+    uint8_t report[9];
+
     if (mon == NULL || frame == NULL || len < 0x1au) {
         return;
     }
     if (mon_robot_type(mon) != 0x80) {
         return;
     }
+    memcpy(report, mon_payload(frame), sizeof(report));
+    report[8] &= 0x03u;
     mon_send(mon, 0x93u, 0u, 0u, RM_PROTO_VERSION_V0, 1, RM_CMD_ROBOT_INFO_2,
-             mon_payload(frame), 9u, 1u, 0u, 0u, 0u);
+             report, sizeof(report), 1u, 0u, 0u, 0u);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1555,44 +1567,46 @@ static void mon_event_cb(rm_event_inbox_t *inbox, uint32_t topic,
 
 static void mon_heat_loop(rm_module_mon_t *mon)
 {
-    float sum;
+    int work_mode;
+    int api_mode;
+    int local_referee;
     uint32_t i;
 
     if (mon->cfg.game_state == NULL || mon->cfg.power == NULL) {
         return;
     }
-    sum = rm_game_state_get_shoot_heat(mon->cfg.game_state, 0u) +
-          rm_game_state_get_shoot_heat(mon->cfg.game_state, 1u) +
-          rm_game_state_get_shoot_heat(mon->cfg.game_state, 2u);
-    if (sum <= 0.0f) {
-        return;
-    }
+    work_mode = mon_work_mode(mon);
+    api_mode = rm_api_mode_enabled();
+    local_referee = work_mode == 1 || (work_mode == 2 && api_mode);
     for (i = 0u; i < 3u; i++) {
-        float heat = rm_game_state_get_shoot_heat(mon->cfg.game_state, i);
+        float heat = rm_shooter_get_heat(mon->cfg.power, i);
+        int32_t max_hp;
         int double_cd = 0;
         uint32_t flags;
 
         if (heat <= 0.0f) {
+            if (local_referee && rm_game_state_get_shoot_heat(mon->cfg.game_state, i) > 0.0f) {
+                rm_game_state_set_shoot_heat(mon->cfg.game_state, i, 0.0f);
+            }
             continue;
         }
-        if (rm_game_state_get_max_hp(mon->cfg.game_state) >= 1) {
+        max_hp = rm_game_state_get_max_hp(mon->cfg.game_state);
+        if (max_hp >= 1) {
             int32_t cur = rm_game_state_get_cur_hp(mon->cfg.game_state);
-            int32_t max = rm_game_state_get_max_hp(mon->cfg.game_state);
-            uint32_t pct = (uint32_t)((cur * 100) / max) & 0xffu;
+            uint32_t pct = (uint32_t)((cur * 100) / max_hp) & 0xffu;
 
             if (pct <= 0x13u && mon_robot_type(mon) == 1) {
                 double_cd = 1;
             }
         }
         flags = rm_shooter_heat_cd(mon->cfg.power, i, double_cd);
-        if (flags != 0u && (mon_work_mode(mon) == 1u ||
-                           (rm_api_mode_enabled() && mon_work_mode(mon) == 2u))) {
+        if (flags != 0u && local_referee) {
             uint8_t out[8];
             float hurt;
 
             memset(out, 0, sizeof(out));
             out[0] = (uint8_t)i;
-            out[1] = rm_api_mode_enabled() ? (uint8_t)flags : 0u;
+            out[1] = api_mode ? (uint8_t)flags : 0u;
             hurt = rm_shooter_get_hurt_percent(mon->cfg.power, i);
             memcpy(out + 4, &hurt, sizeof(hurt));
             if (mon->cfg.bus != NULL) {
@@ -1600,14 +1614,15 @@ static void mon_heat_loop(rm_module_mon_t *mon)
                                            out, sizeof(out));
             }
         }
-        rm_game_state_set_shoot_heat(mon->cfg.game_state, i, heat);
-        if (mon_work_mode(mon) == 1u) {
+        if (local_referee) {
             uint8_t report[12];
             float threshold =
                 rm_game_state_get_shoot_heat_threshold(mon->cfg.game_state,
                                                        i);
             float speed = rm_shooter_get_speed_threshold(mon->cfg.power, i);
 
+            heat = rm_shooter_get_heat(mon->cfg.power, i);
+            rm_game_state_set_shoot_heat(mon->cfg.game_state, i, heat);
             rm_put_le_f32(report, heat);
             rm_put_le_f32(report + 4, threshold);
             rm_put_le_f32(report + 8, speed);
@@ -1646,12 +1661,12 @@ static void mon_base_telemetry(rm_module_mon_t *mon)
     }
     memset(report, 0, sizeof(report));
     report[0] = rm_game_state_get_progress(mon->cfg.game_state);
-    report[1] = hp_percent;
-    rm_put_be16(report + 2,
+    rm_put_le16(report + 1,
                 rm_game_state_get_remain_time(mon->cfg.game_state));
-    rm_put_be32(report + 4,
+    rm_put_le32(report + 3,
                 rm_game_state_get_utc_time(mon->cfg.game_state));
-    report[8] = (uint8_t)rm_game_state_get_alive_state(mon->cfg.game_state);
+    report[7] = hp_percent;
+    report[8] = (uint8_t)rm_game_state_get_alive_state(mon->cfg.game_state) & 1u;
     mon_send(mon, 0x93u, 0u, 0u, RM_PROTO_VERSION_V0, 1, RM_CMD_ROBOT_INFO_1, report,
              sizeof(report), 1u, 0u, 0u, 0u);
 }

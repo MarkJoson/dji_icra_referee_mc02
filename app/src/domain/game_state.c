@@ -36,7 +36,6 @@ struct rm_game_state {
     uint16_t module_offline_cnt[RM_MODULE_COUNT];
     uint64_t module_online_mask;
     uint64_t module_inuse_mask;
-    uint8_t module_online_cnt;
     uint8_t module_inuse_cnt;
 
     /*
@@ -91,6 +90,17 @@ void rm_game_state_set_work_mode(rm_game_state_t *gs, int work_mode)
         gs->work_mode = 3u;
     } else {
         gs->work_mode = (uint8_t)work_mode;
+    }
+    (void)rm_mutex_unlock(&gs->lock);
+}
+
+void rm_game_state_set_work_mode_direct(rm_game_state_t *gs, uint8_t work_mode,
+                                         const uint8_t *area)
+{
+    (void)rm_mutex_lock(&gs->lock);
+    gs->work_mode = work_mode;
+    if (area != NULL) {
+        gs->area = *area;
     }
     (void)rm_mutex_unlock(&gs->lock);
 }
@@ -224,6 +234,10 @@ int rm_game_state_update_hp(rm_game_state_t *gs, const int32_t *current,
     (void)rm_mutex_lock(&gs->lock);
     next_current = current != NULL ? *current : gs->cur_hp;
     next_max = max != NULL ? *max : gs->max_hp;
+    if (current == NULL && max != NULL && next_max >= 0) {
+        next_current = next_current < 0 || next_current > next_max
+                           ? next_max : next_current;
+    }
     valid = next_max >= 0 && next_current >= 0 && next_current <= next_max;
     if (valid) {
         gs->cur_hp = next_current;
@@ -586,46 +600,32 @@ int rm_game_state_module_is_online(rm_game_state_t *gs, uint8_t idx)
 
 void rm_game_state_module_online_add(rm_game_state_t *gs, uint8_t idx)
 {
-    if (gs == NULL) {
+    if (gs == NULL || idx >= 64u) {
         return;
     }
     (void)rm_mutex_lock(&gs->lock);
-    if (idx < 64u) {
-        gs->module_online_mask |= (uint64_t)1u << idx;
-    }
-    gs->module_online_cnt++;
+    gs->module_online_mask |= (uint64_t)1u << idx;
     (void)rm_mutex_unlock(&gs->lock);
 }
 
 void rm_game_state_module_forget(rm_game_state_t *gs, uint8_t idx)
 {
-    uint64_t bit;
-
-    if (idx >= RM_MODULE_COUNT) {
+    if (gs == NULL || !gs_module_idx(idx)) {
         return;
     }
-    bit = (uint64_t)1u << idx;
     (void)rm_mutex_lock(&gs->lock);
     gs->module_offline_cnt[idx] = 0u;
-    if ((gs->module_online_mask & bit) != 0u) {
-        gs->module_online_mask &= ~bit;
-        if (gs->module_online_cnt > 0u) {
-            gs->module_online_cnt--;
-        }
-    }
+    gs->module_online_mask &= ~((uint64_t)1u << idx);
     (void)rm_mutex_unlock(&gs->lock);
 }
 
 void rm_game_state_module_online_dec(rm_game_state_t *gs, uint8_t idx)
 {
-    if (gs == NULL) {
+    if (gs == NULL || idx >= 64u) {
         return;
     }
     (void)rm_mutex_lock(&gs->lock);
-    if (idx < 64u) {
-        gs->module_online_mask &= ~((uint64_t)1u << idx);
-    }
-    gs->module_online_cnt--;
+    gs->module_online_mask &= ~((uint64_t)1u << idx);
     (void)rm_mutex_unlock(&gs->lock);
 }
 
@@ -647,16 +647,11 @@ void rm_game_state_module_offline_cnt_dec(rm_game_state_t *gs,
         if (cnt < 2u) {
             if (cnt != 0u) {
                 gs->module_offline_cnt[idx] = 0u;
+                gs->module_online_mask &= ~((uint64_t)1u << idx);
                 call_offline = 1;
             }
         } else {
             gs->module_offline_cnt[idx] = (uint16_t)(cnt - 1u);
-        }
-        if (call_offline) {
-            if (idx < 64u) {
-                gs->module_online_mask &= ~((uint64_t)1u << idx);
-            }
-            gs->module_online_cnt--;
         }
         (void)rm_mutex_unlock(&gs->lock);
         if (call_offline && cb != NULL) {
@@ -851,15 +846,7 @@ uint64_t rm_game_state_get_module_online_mask(rm_game_state_t *gs)
 
 uint8_t rm_game_state_get_module_online_count(rm_game_state_t *gs)
 {
-    uint8_t value;
-
-    if (gs == NULL) {
-        return 0u;
-    }
-    (void)rm_mutex_lock(&gs->lock);
-    value = gs->module_online_cnt;
-    (void)rm_mutex_unlock(&gs->lock);
-    return value;
+    return (uint8_t)__builtin_popcountll(rm_game_state_get_module_online_mask(gs));
 }
 
 int rm_game_state_module_get_in_use_bit(rm_game_state_t *gs, uint32_t idx)
@@ -885,8 +872,8 @@ void rm_game_state_ignore_offline_module(rm_game_state_t *gs)
         return;
     }
     (void)rm_mutex_lock(&gs->lock);
-    gs->module_inuse_cnt = gs->module_online_cnt;
     gs->module_inuse_mask = gs->module_online_mask;
+    gs->module_inuse_cnt = (uint8_t)__builtin_popcountll(gs->module_inuse_mask);
     (void)rm_mutex_unlock(&gs->lock);
 }
 
@@ -1131,7 +1118,7 @@ void rm_game_prepare_work_mode(rm_game_ctx_t *ctx, uint8_t work_mode)
                 gs_call_wifi_type(ctx, 4u);
             }
         } else if (area == 7u) {
-            if (setup_type != 5u && ctx->sysparam != NULL &&
+            if (!rm_api_mode_enabled() && setup_type != 5u && ctx->sysparam != NULL &&
                 ctx->wifi_connect_ssid != NULL) {
                 ctx->wifi_connect_ssid(
                     ctx->user, rm_sysparam_get_remember_ssid(ctx->sysparam));
@@ -1213,7 +1200,7 @@ void rm_game_enter_offline_mode(rm_game_ctx_t *ctx)
         rm_robot_cfg_get_health(ctx->robot_cfg, &health);
         rm_game_state_set_cur_hp(ctx->state, health.cur_hp);
         rm_game_state_set_max_hp(ctx->state, health.max_hp);
-        for (i = 0; i < 2u; i++) {
+        for (i = 0; i < RM_GAME_SHOOTER_COUNT; i++) {
             rm_robot_heat_cfg_t heat;
 
             rm_robot_cfg_get_heat_limit(ctx->robot_cfg, i, &heat);
@@ -1250,34 +1237,51 @@ void rm_game_enter_kick_out_mode(rm_game_ctx_t *ctx)
     rm_game_prepare_work_mode(ctx, 8u);
 }
 
-void rm_game_leave_kick_out_mode(rm_game_ctx_t *ctx)
+static uint8_t gs_finish_kick_out(rm_game_ctx_t *ctx)
 {
     uint8_t stash;
-
-    if (ctx == NULL || ctx->state == NULL) {
-        return;
-    }
+    int active;
     if (ctx->send_kick_state != NULL) {
         ctx->send_kick_state(ctx->user, 1u);
     }
-    stash = rm_game_get_kick_out_stash(ctx);
-    if (stash != 1u) {
-        (void)rm_mutex_lock(&ctx->state->lock);
-        ctx->state->kick_out_active = 0;
-        (void)rm_mutex_unlock(&ctx->state->lock);
-        if (ctx->kick_out_active != NULL) {
-            ctx->kick_out_active(ctx->user, 0);
+    (void)rm_mutex_lock(&ctx->state->lock);
+    stash = ctx->state->kick_out_stash;
+    active = ctx->state->kick_out_active;
+    ctx->state->kick_out_active = 0;
+    (void)rm_mutex_unlock(&ctx->state->lock);
+    if (active && ctx->kick_out_active != NULL) {
+        ctx->kick_out_active(ctx->user, 0);
+    }
+    return stash;
+}
+
+void rm_game_leave_kick_out_mode(rm_game_ctx_t *ctx)
+{
+    if (ctx != NULL && ctx->state != NULL) {
+        rm_game_prepare_work_mode(ctx, gs_finish_kick_out(ctx));
+    }
+}
+
+void rm_game_cancel_kick_out_mode(rm_game_ctx_t *ctx)
+{
+    if (ctx != NULL && ctx->state != NULL) {
+        uint8_t stash = gs_finish_kick_out(ctx);
+
+        if (rm_game_state_get_area(ctx->state) == 8u) {
+            rm_game_state_set_area(ctx->state, stash);
         }
     }
-    rm_game_prepare_work_mode(ctx, stash);
 }
 
 void rm_game_enter_dead_state(rm_game_ctx_t *ctx)
 {
+    uint8_t mode;
+
     if (ctx == NULL || ctx->state == NULL) {
         return;
     }
-    if (rm_game_state_get_work_mode(ctx->state) == 1u && ctx->power != NULL) {
+    mode = rm_game_state_get_work_mode(ctx->state);
+    if ((mode == 1u || (mode == 2u && rm_api_mode_enabled())) && ctx->power != NULL) {
         rm_power_mgr_config(ctx->power, 0, 1u);
         rm_power_mgr_config(ctx->power, 1, 1u);
         rm_power_mgr_config(ctx->power, 2, 1u);
@@ -1286,10 +1290,13 @@ void rm_game_enter_dead_state(rm_game_ctx_t *ctx)
 
 void rm_game_enter_live_state(rm_game_ctx_t *ctx)
 {
+    uint8_t mode;
+
     if (ctx == NULL || ctx->state == NULL) {
         return;
     }
-    if (rm_game_state_get_work_mode(ctx->state) == 1u && ctx->power != NULL) {
+    mode = rm_game_state_get_work_mode(ctx->state);
+    if ((mode == 1u || (mode == 2u && rm_api_mode_enabled())) && ctx->power != NULL) {
         rm_power_mgr_config(ctx->power, 0, 2u);
         rm_power_mgr_config(ctx->power, 1, 2u);
         rm_power_mgr_config(ctx->power, 2, 2u);

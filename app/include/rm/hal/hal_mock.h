@@ -78,6 +78,7 @@ void rm_hal_mock_usb_set_pool_count(rm_hal_t *hal, int count);
 uint32_t rm_hal_mock_usb_reset_count(rm_hal_t *hal);
 /* Force the next RM_SERIAL_USB open to fail (failed-reopen test hook). */
 void rm_hal_mock_usb_set_open_fail(rm_hal_t *hal, int fail);
+void rm_hal_mock_usb_set_open_error(rm_hal_t *hal, rm_err_t error);
 
 /* Country-code emulation (env store backed). */
 void rm_hal_mock_country_set_fail(rm_hal_t *hal, int fail);

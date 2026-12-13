@@ -9,6 +9,7 @@
 
 #include "rm/api/api_mode.h"
 #include "rm/core/endian.h"
+#include "rm/domain/armor_ir.h"
 #include "rm/osal/osal.h"
 #include "rm/proto/cmd_ids.h"
 
@@ -23,13 +24,12 @@ struct rm_hp_engine {
     uint32_t tick_ms;
     int running;
     int last_work_mode;
+    int last_local_referee;
     int last_hp;
     void (*settled)(void *user, uint32_t topic, uint8_t channel,
                     uint8_t detail, float metric, int32_t before, int32_t after);
     void *user;
-    uint16_t armor_samples[32][50];
-    uint8_t armor_sample_count[32];
-    uint8_t armor_sample_next[32];
+    rm_armor_hit_history_t armor_reports[32];
     uint64_t dead_enter_ms;
 };
 
@@ -105,7 +105,8 @@ static void hp_cb_armor_hit(rm_event_inbox_t *inbox, uint32_t topic,
     if (frame == NULL || len < 0x18u) {
         return;
     }
-    if (!hp_local_settlement(hp)) {
+    if (!hp_local_settlement(hp) ||
+        rm_armor_hit_seen(&hp->armor_reports[frame[9] & 0x1fu], frame, len)) {
         return;
     }
     armor_type = (uint8_t)(frame[0x17] & 0x03u);
@@ -116,23 +117,6 @@ static void hp_cb_armor_hit(rm_event_inbox_t *inbox, uint32_t topic,
         damage = health.armor_damage[1];
     } else if (armor_type == 3u) {
         damage = health.armor_damage[2];
-    }
-    if (rm_api_mode_enabled()) {
-        unsigned slot = frame[9] & 0x1fu;
-        uint16_t sample = rm_get_be16(frame + 10u);
-        unsigned i;
-
-        for (i = 0; i < hp->armor_sample_count[slot]; i++) {
-            if (hp->armor_samples[slot][i] == sample) {
-                return;
-            }
-        }
-        i = hp->armor_sample_next[slot];
-        hp->armor_samples[slot][i] = sample;
-        hp->armor_sample_next[slot] = (uint8_t)((i + 1u) % 50u);
-        if (hp->armor_sample_count[slot] < 50u) {
-            hp->armor_sample_count[slot]++;
-        }
     }
     hp_apply_damage(hp, topic, frame[9] & 0x1fu, armor_type,
                     rm_get_le_f32(frame + 0x0fu), damage);
@@ -171,7 +155,6 @@ static void hp_cb_shooter_hurt(rm_event_inbox_t *inbox, uint32_t topic,
     hp_apply_percent_damage(hp, topic, pkt[0], pkt[1], hp_read_float(pkt + 4u));
 }
 
-/* Dead-state helper: golden enterDeadState() only acts in work mode 1. */
 static void hp_enter_dead(rm_hp_engine_t *hp)
 {
     rm_game_ctx_t ctx;
@@ -192,15 +175,14 @@ static void hp_enter_live(rm_hp_engine_t *hp)
     rm_game_enter_live_state(&ctx);
 }
 
-static void hp_grace_check(rm_hp_engine_t *hp, uint64_t now_ms)
+static int32_t hp_grace_check(rm_hp_engine_t *hp, uint64_t now_ms, int32_t cur_hp)
 {
-    if ((uint32_t)(now_ms - hp->dead_enter_ms) > RM_HP_DEAD_GRACE_MS) {
-        if (rm_game_state_get_cur_hp(hp->state) > 0) {
-            hp_enter_dead(hp);
-            rm_game_state_set_cur_hp(hp->state, 0);
-            hp_power_config(hp, 1u);
-        }
+    if (cur_hp > 0 && (uint32_t)(now_ms - hp->dead_enter_ms) > RM_HP_DEAD_GRACE_MS) {
+        rm_game_state_set_cur_hp(hp->state, 0);
+        hp_power_config(hp, 1u);
+        return 0;
     }
+    return cur_hp;
 }
 
 rm_hp_engine_t *rm_hp_engine_create(const rm_hp_engine_cfg_t *cfg)
@@ -235,7 +217,7 @@ rm_hp_engine_t *rm_hp_engine_create(const rm_hp_engine_cfg_t *cfg)
     }
     if (rm_event_inbox_attach(hp->inbox, RM_CMD_GAME_STATUS, 0x19u,
                               hp_cb_ignore_rfid, hp) != RM_OK ||
-        rm_event_inbox_attach(hp->inbox, RM_CMD_ARMOR_HIT, 0x1au,
+        rm_event_inbox_attach(hp->inbox, RM_CMD_ARMOR_HIT, RM_ARMOR_HIT_FRAME_SIZE,
                               hp_cb_armor_hit, hp) != RM_OK ||
         rm_event_inbox_attach(hp->inbox, RM_EVT_POWER_HURT, 4u,
                               hp_cb_power_hurt, hp) != RM_OK ||
@@ -269,35 +251,38 @@ size_t rm_hp_engine_step(rm_hp_engine_t *hp, uint64_t now_ms)
 {
     size_t drained;
     int work_mode;
+    int mode_changed;
+    int local_referee;
+    int api_mode;
     int32_t cur_hp;
 
     if (hp == NULL) {
         return 0u;
     }
-    drained = rm_event_inbox_drain(hp->inbox, 64u, 0u);
     work_mode = (int)rm_game_state_get_work_mode(hp->state);
-    if (work_mode != hp->last_work_mode) {
-        hp->last_work_mode = work_mode;
-        if (work_mode == 1) {
-            hp_enter_live(hp);
-        } else if (work_mode == 3) {
-            hp->dead_enter_ms = now_ms;
-            hp_grace_check(hp, now_ms);
-        }
-    } else if (hp->last_work_mode == 3) {
-        hp_grace_check(hp, now_ms);
+    mode_changed = work_mode != hp->last_work_mode;
+    hp->last_work_mode = work_mode;
+    if (work_mode == 3 && mode_changed) {
+        hp->dead_enter_ms = now_ms;
     }
+    drained = rm_event_inbox_drain(hp->inbox, 64u, 0u);
     cur_hp = rm_game_state_get_cur_hp(hp->state);
-    if (cur_hp == 0) {
-        if (hp->last_hp != 0 && hp->last_work_mode != 0 &&
-            (rm_api_mode_enabled() || !rm_robot_cfg_get_valid(hp->robot_cfg))) {
-            hp_enter_dead(hp);
-        }
-    } else if (hp->last_hp == 0 && hp->last_work_mode != 0 &&
-               (rm_api_mode_enabled() || !rm_robot_cfg_get_valid(hp->robot_cfg))) {
-        hp_enter_live(hp);
+    if (work_mode == 3) {
+        cur_hp = hp_grace_check(hp, now_ms, cur_hp);
     }
-    hp->last_hp = rm_game_state_get_cur_hp(hp->state);
+    api_mode = rm_api_mode_enabled();
+    local_referee = work_mode == 1 || (work_mode == 2 && api_mode);
+    if (local_referee && (mode_changed || !hp->last_local_referee ||
+        ((cur_hp == 0) != (hp->last_hp == 0) &&
+         (api_mode || !rm_robot_cfg_get_valid(hp->robot_cfg))))) {
+        if (cur_hp == 0) {
+            hp_enter_dead(hp);
+        } else {
+            hp_enter_live(hp);
+        }
+    }
+    hp->last_local_referee = local_referee;
+    hp->last_hp = cur_hp;
     return drained;
 }
 

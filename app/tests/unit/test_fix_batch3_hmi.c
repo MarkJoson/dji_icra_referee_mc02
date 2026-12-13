@@ -900,48 +900,40 @@ static void test_wifi_scan_connect_and_info(void)
     TEST_ASSERT_EQ_U64(scan->count, 2u);
     TEST_ASSERT_MEM_EQ(scan->items[0].label, "1: RM-GAME-AREA", 15u);
 
-    /* Short enter connects the custom SSID. */
-    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "WIFIScanListPage",
-                                                 1u, 1u),
-                       0);
+    /* Connect, show the real outcome, and return to Wi-Fi setup. */
+    rm_ui_pages_set_now(fx.pages, 1000u);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "None", 1u, 1u), 0);
     TEST_ASSERT_EQ_INT(fx.connect_count, 1);
     TEST_ASSERT_STR_EQ(fx.last_connect_ssid, "RM-GAME-AREA");
+    TEST_ASSERT_STR_EQ(rm_ui_pages_last_tip(fx.pages), "WiFi connecting");
+    TEST_ASSERT_EQ_U64(rm_game_state_get_area(fx.gs), 7u);
+    rm_housekeep_wifi_set_state(fx.hk, 1, 5u, 5u, 120u, "RM-GAME-AREA");
+    (void)rm_hmi_step(fx.hmi, 1100u);
+    TEST_ASSERT_STR_EQ(rm_ui_pages_last_tip(fx.pages), "WiFi connect success");
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ESC);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "WIFISetupPage");
 
-    /* Long enter stores the SSID in sysparam. */
-    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "WIFIScanListPage",
-                                                 2u, 0u),
-                       0);
+    /* Long Enter connects and also remembers the selection. */
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "None", 1u, 1u), 0);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "None", 2u, 0u), 0);
+    TEST_ASSERT_EQ_INT(fx.connect_count, 2);
+    TEST_ASSERT_STR_EQ(fx.last_connect_ssid, "Ready_AP");
+    rm_housekeep_wifi_set_state(fx.hk, 1, 5u, 5u, 120u, "Ready_AP");
+    (void)rm_hmi_step(fx.hmi, 1200u);
     TEST_ASSERT_STR_EQ(rm_sysparam_get_remember_ssid(fx.sp), "Ready_AP");
+    TEST_ASSERT_STR_EQ(rm_ui_pages_last_tip(fx.pages), "Remember SSID success");
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ESC);
 
-    /* Game/Ready connect verifies the resulting SSID, not fake success. */
-    rm_housekeep_wifi_set_state(fx.hk, 1, 1u, 1u, 120u, "RM-GAME-AREA");
-    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "WIFISetupPage",
-                                                 4u, 1u),
-                       0);
-    TEST_ASSERT_STR_EQ(rm_ui_pages_last_tip(fx.pages),
-                       "WiFi connect success");
-    rm_housekeep_wifi_set_state(fx.hk, 1, 1u, 1u, 120u, "SomeOtherAP");
-    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "WIFISetupPage",
-                                                 4u, 1u),
-                       0);
-    TEST_ASSERT_STR_EQ(rm_ui_pages_last_tip(fx.pages),
-                       "WiFi connect timeout");
-    /*
-     * HMI row 7: golden accepts the connect when WIFI_GetCurSsid() is
-     * empty (the non-empty mismatch path is the only timeout).
-     */
-    rm_housekeep_wifi_set_state(fx.hk, 1, 1u, 1u, 120u, "");
-    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "WIFISetupPage",
-                                                 4u, 1u),
-                       0);
-    TEST_ASSERT_STR_EQ(rm_ui_pages_last_tip(fx.pages),
-                       "WiFi connect success");
-    rm_housekeep_wifi_set_state(fx.hk, 1, 2u, 2u, 120u, "RM-READY-AREA");
-    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "WIFISetupPage",
-                                                 5u, 1u),
-                       0);
-    TEST_ASSERT_STR_EQ(rm_ui_pages_last_tip(fx.pages),
-                       "WiFi connect success");
+    TEST_ASSERT_EQ_U64(page_list(&fx, "WIFISetupPage")->count, 3u);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "None", 1u, 1u), 0);
+    rm_ui_pages_set_now(fx.pages, 0u);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "None", 1u, 1u), 0);
+    (void)rm_hmi_step(fx.hmi, 9999u);
+    TEST_ASSERT_STR_EQ(rm_ui_pages_last_tip(fx.pages), "WiFi connecting");
+    (void)rm_hmi_step(fx.hmi, 10000u);
+    TEST_ASSERT_STR_EQ(rm_ui_pages_last_tip(fx.pages), "WiFi connect timeout");
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ESC);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "WIFISetupPage");
 
     /* Live connection info renders SSID/signal/RSSI/rate. */
     rm_housekeep_wifi_set_state(fx.hk, 1, 5u, 5u, 120u, "OpenAP");
@@ -1082,36 +1074,61 @@ static void test_cap_measure_live_data(void)
 /* Real-time live data                                                 */
 /* ------------------------------------------------------------------ */
 
+static int canvas_region_equal(const rm_canvas_t *a, const rm_canvas_t *b,
+                               int x0, int y0, int x1, int y1);
+
+static void assert_realtime_row(fixture_t *fx, int y, const char *text)
+{
+    rm_canvas_t *expected = rm_canvas_create(NULL);
+
+    TEST_ASSERT(expected != NULL);
+    if (expected != NULL) {
+        (void)rm_canvas_gb_line(expected, 2, y, text, 0, RM_UI_WIDTH - 1);
+        TEST_ASSERT_MSG(canvas_region_equal(rm_hmi_canvas(fx->hmi), expected,
+                                            0, y, RM_UI_WIDTH - 1, y + 11),
+                        text);
+        rm_canvas_destroy(expected);
+    }
+}
+
 static void test_realtime_live_data(void)
 {
     fixture_t fx;
     uint8_t payload[0x100];
     uint8_t frame[0x400];
-    rm_ui_list_page_t *rt;
     rm_ui_list_page_t *ext;
     float a = 0.0f;
     float b = 0.0f;
 
     TEST_ASSERT_EQ_INT(fixture_hmi(&fx, 0), 0);
+    rm_sysparam_set_robot_type(fx.sp, 1u);
+    rm_sysparam_set_robot_id(fx.sp, 4u);
+    rm_sysparam_set_robot_color(fx.sp, 1u);
+    rm_game_state_set_max_hp(fx.gs, 200);
+    rm_game_state_set_cur_hp(fx.gs, 150);
+    rm_shooter_set_speed_threshold(fx.ps, 0u, 30.0f);
+    rm_shooter_set_speed_threshold(fx.ps, 1u, 16.0f);
+    rm_shooter_set_speed_threshold(fx.ps, 2u, 25.0f);
 
     /* Per-source speed samples never collapse into one pair. */
     memset(payload, 0, sizeof(payload));
     payload[0] = 1u; /* chassis kind */
     rm_put_le_f32(payload + 1u, 3.5f);
-    rm_put_le_f32(payload + 5u, 1.25f);
+    /* Keep the one-decimal display fixture off a libc rounding tie. */
+    rm_put_le_f32(payload + 5u, 1.1875f);
     build_frame(frame, 0x1200u, 0x80u, 0u, payload, 9u);
     TEST_ASSERT(rm_event_bus_publish(fx.bus, 0x1200u, frame, 0x26u) >= 1u);
 
-    payload[0] = 1u; /* chassis kind, attr 1 -> second source */
+    payload[0] = 2u; /* 42 mm, shooter channel 1 */
     rm_put_le_f32(payload + 1u, 8.5f);
-    rm_put_le_f32(payload + 5u, 6.25f);
+    rm_put_le_f32(payload + 5u, 6.1875f);
     build_frame(frame, 0x1200u, 0x80u, 1u, payload, 9u);
     TEST_ASSERT(rm_event_bus_publish(fx.bus, 0x1200u, frame, 0x26u) >= 1u);
 
-    payload[0] = 2u; /* type-2 source */
+    payload[0] = 1u; /* external 17 mm, shooter channel 2 */
     rm_put_le_f32(payload + 1u, 11.0f);
     rm_put_le_f32(payload + 5u, 22.0f);
-    build_frame(frame, 0x1200u, 0x80u, 0u, payload, 9u);
+    build_frame(frame, 0x1200u, 0x80u, 2u, payload, 9u);
     TEST_ASSERT(rm_event_bus_publish(fx.bus, 0x1200u, frame, 0x26u) >= 1u);
 
     /* Angle gate: module 0x0C online requires sender attr 1. */
@@ -1138,18 +1155,27 @@ static void test_realtime_live_data(void)
 
     (void)rm_hmi_step(fx.hmi, 1000u);
     draw_page(&fx, "RealTimeDataPage");
-    rt = page_list(&fx, "RealTimeDataPage");
-    TEST_ASSERT(rt != NULL);
-    TEST_ASSERT(strstr(rt->items[0].label, "C0:3.5,1.2") != NULL);
-    TEST_ASSERT(strstr(rt->items[0].label, "C1:8.5,6.2") != NULL);
-    TEST_ASSERT(strstr(rt->items[0].label, "T2:11.0,22.0") != NULL);
-    TEST_ASSERT(strstr(rt->items[1].label, "45.00") != NULL);
-    TEST_ASSERT(strstr(rt->items[2].label, "1.5") != NULL);
-    TEST_ASSERT(strstr(rt->items[3].label, "BOX") != NULL);
+    assert_realtime_row(&fx, 0, "Red #4 Standard");
+    assert_realtime_row(&fx, 12, "Speed 3.5/30 m/s");
+    assert_realtime_row(&fx, 36, "Rate 1.2 Hz");
+    assert_realtime_row(&fx, 48, "HP 150/200");
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_DOWN);
+    assert_realtime_row(&fx, 0, "UWB 1.5,-2.5 S7");
+    assert_realtime_row(&fx, 12, "Speed 8.5/16 m/s");
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_DOWN);
+    assert_realtime_row(&fx, 36, "Angle 45.00");
+    assert_realtime_row(&fx, 48, "Buff: 1.BOX ");
+    rm_sysparam_set_fun_mask(fx.sp, rm_sysparam_get_fun_mask(fx.sp) | 8u);
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_DOWN);
+    assert_realtime_row(&fx, 0, "External speed");
+    assert_realtime_row(&fx, 12, "Speed 11.0/25 m/s");
+    assert_realtime_row(&fx, 36, "Rate 22.0 Hz");
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ENTER_LONG);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "FunctionPage");
     TEST_ASSERT_EQ_INT(rm_ui_pages_speed_source(fx.pages, 0u, &a, &b), 1);
-    TEST_ASSERT(a == 3.5f && b == 1.25f);
+    TEST_ASSERT(a == 3.5f && b == 1.1875f);
     TEST_ASSERT_EQ_INT(rm_ui_pages_speed_source(fx.pages, 1u, &a, &b), 1);
-    TEST_ASSERT(a == 8.5f && b == 6.25f);
+    TEST_ASSERT(a == 8.5f && b == 6.1875f);
     TEST_ASSERT_EQ_INT(rm_ui_pages_speed_source(fx.pages, 2u, &a, &b), 1);
     TEST_ASSERT(a == 11.0f && b == 22.0f);
 
@@ -1157,7 +1183,7 @@ static void test_realtime_live_data(void)
     draw_page(&fx, "InquireExtMonPage");
     ext = page_list(&fx, "InquireExtMonPage");
     TEST_ASSERT(ext != NULL);
-    TEST_ASSERT_STR_EQ(ext->items[0].label, "Inquire  (name)");
+    TEST_ASSERT_STR_EQ(ext->items[0].label, "Display Version");
     {
         rm_proto_frame_t *query =
             fx_wait_cmd(&fx, 0x39a0u, payload, sizeof(payload), 3000u);
@@ -1194,7 +1220,7 @@ static void test_realtime_live_data(void)
                             3000u) != NULL);
     draw_page(&fx, "InquireExtMonPage");
     TEST_ASSERT_EQ_U64(ext->count, 1u); /* only the Inquire header row */
-    TEST_ASSERT_STR_EQ(ext->items[0].label, "Inquire  (name)");
+    TEST_ASSERT_STR_EQ(ext->items[0].label, "Display Version");
     TEST_ASSERT_STR_EQ(rm_ui_pages_last_tip(fx.pages), "");
 
     /* Row 1 toggles to version+decoded-name mode and re-queries. */
@@ -1203,7 +1229,7 @@ static void test_realtime_live_data(void)
                                                  1u),
                        0);
     draw_page(&fx, "InquireExtMonPage");
-    TEST_ASSERT_STR_EQ(ext->items[0].label, "Inquire  (version)");
+    TEST_ASSERT_STR_EQ(ext->items[0].label, "Display SN");
     TEST_ASSERT(fx_wait_cmd(&fx, 0x39a0u, payload, sizeof(payload), 3000u) !=
                 NULL);
     TEST_ASSERT(rm_event_bus_publish(fx.bus, 0x39a0u, frame, 0x23u) >= 1u);
@@ -1249,8 +1275,7 @@ static void test_read_version_and_debug(void)
         TEST_ASSERT(strstr(app_info->items[1].label, "Loader:") != NULL);
         TEST_ASSERT(strstr(app_info->items[2].label,
                            "IP  192.168.1.9") != NULL);
-        TEST_ASSERT(strstr(app_info->items[3].label,
-                           "MAC 02:11:22:33:44:55") != NULL);
+        TEST_ASSERT_STR_EQ(app_info->items[3].label, "MAC02:11:22:33:44:55");
     }
 
     /*
@@ -1320,17 +1345,18 @@ static void test_read_version_and_debug(void)
     TEST_ASSERT_STR_EQ(page_list(&fx, "VersionListPage")->items[0].label,
                        "Module: n/a");
 
-    /* Debug options: function mask and module detection are real. */
+    /* Each debug option keeps its original row and short-press action. */
     TEST_ASSERT_EQ_INT(rm_sysparam_get_fun_en(fx.sp, 0u), 0);
     TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "DebugOptionPage",
-                                                 4u, 1u),
-                       0);
-    TEST_ASSERT_EQ_INT(rm_sysparam_get_fun_en(fx.sp, 0u), 1);
+                                                 3u, 0u), 0);
+    TEST_ASSERT_EQ_U64(rm_sysparam_get_fun_mask(fx.sp) & 0x08u, 0u);
     TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "DebugOptionPage",
-                                                 5u, 1u),
-                       0);
+                                                 3u, 1u), 0);
     TEST_ASSERT_EQ_U64(rm_sysparam_get_fun_mask(fx.sp) & 0x08u, 0x08u);
     TEST_ASSERT_EQ_INT(rm_robot_cfg_get_valid(fx.rc), 0);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "DebugOptionPage",
+                                                 5u, 1u), 0);
+    TEST_ASSERT_EQ_INT(rm_sysparam_get_fun_en(fx.sp, 0u), 1);
 
     /* Light off and bullet test bind to the light manager hooks. */
     TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "DebugOptionPage",
@@ -1496,7 +1522,7 @@ static void test_module_error_and_ext_actions(void)
     rm_errno_db_set(fx.db, 1u, 5u);
     rm_errno_db_set(fx.db, 2u, 0xffu);
     TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "DebugOptionPage",
-                                                 3u, 1u),
+                                                 1u, 1u),
                        0);
     TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name,
                        "ModuleErrorListPage");
@@ -1570,19 +1596,12 @@ static void test_module_error_and_ext_actions(void)
     TEST_ASSERT_EQ_INT(fx.prepare_mode_count, 1);
     TEST_ASSERT_EQ_INT(rm_sysparam_get_fun_en(fx.sp, 4u), 0);
 
-    /* Ext module setup emits enable/query commands. */
-    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav,
-                                                 "ExtModuleSetupPage", 4u,
-                                                 1u),
-                       0);
-    TEST_ASSERT(fx_wait_cmd(&fx, 0x2003u, payload, sizeof(payload), 3000u) !=
-                NULL);
-    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav,
-                                                 "ExtModuleSetupPage", 5u,
-                                                 1u),
-                       0);
-    sent = fx_wait_cmd(&fx, 0x39a0u, payload, sizeof(payload), 3000u);
-    TEST_ASSERT(sent != NULL);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "DebugOptionPage",
+                                                 2u, 1u), 0);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "ExtModuleSetupPage");
+    TEST_ASSERT_EQ_U64(page_list(&fx, "ExtModuleSetupPage")->count, 3u);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "None", 3u, 1u), 0);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "RFIDSetupPage");
 
     fixture_deinit(&fx);
 }
@@ -1590,6 +1609,129 @@ static void test_module_error_and_ext_actions(void)
 /* ------------------------------------------------------------------ */
 /* Language + 0x1418 dynamic names                                     */
 /* ------------------------------------------------------------------ */
+
+static void test_factory_menu_rows_and_module_actions(void)
+{
+    static const struct {
+        const char *page;
+        unsigned count;
+        const char *labels[12];
+    } recorded[] = {
+        {"RobotIDSetupPage", 3u, {
+             "\xba\xec\xb7\xbd", /* 红方 */
+             "\xc0\xb6\xb7\xbd", /* 蓝方 */
+             "\xd6\xd0\xc1\xa2\xb7\xbd", /* 中立方 */
+         }},
+        {"RobotTypeSetupPage", 12u, {
+             "\xb2\xbd\xb1\xf8", /* 步兵 */
+             "\xd3\xa2\xd0\xdb", /* 英雄 */
+             "\xb9\xa4\xb3\xcc", /* 工程 */
+             "\xc9\xda\xb1\xf8", /* 哨兵 */
+             "\xbf\xd5\xd6\xd0", /* 空中 */
+             "\xb7\xc9\xef\xda", /* 飞镖 */
+             "\xc0\xd7\xb4\xef", /* 雷达 */
+             "\xbb\xf9\xb5\xd8", /* 基地 */
+             "\xc7\xb0\xc9\xda\xd5\xbe", /* 前哨站 */
+             "\xb5\xc0\xbe\xdf\x58", /* 道具X */
+             "\xb5\xc0\xbe\xdf\x59", /* 道具Y */
+             "\xb5\xc0\xbe\xdf\x5a", /* 道具Z */
+         }},
+        {"ModuleSetupPage", 4u, {
+             "\xd7\xb0\xbc\xd7\x49\x44\xd6\xd8\xd6\xc3", /* 装甲ID重置 */
+             "\xb2\xe2\xcb\xd9\xc4\xa3\xbf\xe9\x49\x44\xd6\xd8\xd6\xc3", /* 测速模块ID重置 */
+             "\xb4\xc5\xc1\xa6\xbc\xc6\xd0\xa3\xd7\xbc", /* 磁力计校准 */
+             "\xb5\xe7\xc8\xdd\xb2\xe2\xc1\xbf", /* 电容测量 */
+         }},
+        {"GameSetupPage", 7u, {
+             "\xd6\xd8\xd6\xc3\xd1\xaa\xc1\xbf", /* 重置血量 */
+             "\xd1\xaa\xc1\xbf\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 血量上限设置 */
+             "\xb9\xa6\xc2\xca\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 功率上限设置 */
+             "\x31\x37\x6d\x6d\xb3\xf5\xca\xbc\xc9\xe4\xcb\xd9\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 17mm初始射速上限设置 */
+             "\x34\x32\x6d\x6d\xb3\xf5\xca\xbc\xc9\xe4\xcb\xd9\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 42mm初始射速上限设置 */
+             "\x31\x37\x6d\x6d\xc8\xc8\xc1\xbf\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 17mm热量上限设置 */
+             "\x34\x32\x6d\x6d\xc8\xc8\xc1\xbf\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 42mm热量上限设置 */
+         }},
+        {"WIFISetupPage", 3u, {
+             "\xc9\xa8\xc3\xe8", /* 扫描 */
+             "\xcd\xfc\xbc\xc7\x53\x53\x49\x44", /* 忘记SSID */
+             "\xc1\xac\xbd\xd3\xd0\xc5\xcf\xa2", /* 连接信息 */
+         }},
+        {"DebugOptionPage", 7u, {
+             "\xc4\xa3\xbf\xe9\xd7\xb4\xcc\xac\xc2\xeb", /* 模块状态码 */
+             "\xc4\xa3\xbf\xe9\xc6\xe4\xcb\xfb\xc9\xe8\xd6\xc3", /* 模块其他设置 */
+             "\xbb\xfa\xb6\xaf\xc7\xb9\xb9\xdc\xc9\xe8\xd6\xc3", /* 机动枪管设置 */
+             "\xc0\xeb\xcf\xdf\xc4\xa3\xbf\xe9\xbc\xec\xb2\xe2", /* 离线模块检测 */
+             "\xc0\xeb\xcf\xdf\xc4\xa3\xca\xbd", /* 离线模式 */
+             "\xd5\xfb\xb3\xb5\xb5\xc6\xd0\xa7\xbf\xd8\xd6\xc6", /* 整车灯效控制 */
+             "\xb7\xa2\xb9\xe2\xd7\xd3\xb5\xaf\xb2\xe2\xca\xd4", /* 发光子弹测试 */
+         }},
+        {"ReadVersionPage", 12u, {
+             "\xd6\xf7\xbf\xd8\xc4\xa3\xbf\xe9", /* 主控模块 */
+             "\xd7\xb0\xbc\xd7\xc4\xa3\xbf\xe9", /* 装甲模块 */
+             "\xb5\xe7\xd4\xb4\xb9\xdc\xc0\xed\xc4\xa3\xbf\xe9", /* 电源管理模块 */
+             "\xb2\xe2\xcb\xd9\xc4\xa3\xbf\xe9", /* 测速模块 */
+             "\xb3\xa1\xb5\xd8\xbd\xbb\xbb\xa5\xc4\xa3\xbf\xe9", /* 场地交互模块 */
+             "\xb5\xc6\xcc\xf5\xc4\xa3\xbf\xe9", /* 灯条模块 */
+             "\xcd\xbc\xb4\xab\xc4\xa3\xbf\xe9", /* 图传模块 */
+             "\xb6\xa8\xce\xbb\xc4\xa3\xbf\xe9", /* 定位模块 */
+             "\xb5\xe7\xc8\xdd\xb9\xdc\xc0\xed\xc4\xa3\xbf\xe9", /* 电容管理模块 */
+             "\xc0\xa9\xd5\xb9\xc4\xa3\xbf\xe9\x41", /* 扩展模块A */
+             "\xc0\xa9\xd5\xb9\xc4\xa3\xbf\xe9\x42", /* 扩展模块B */
+             "\xc0\xa9\xd5\xb9\xc4\xa3\xbf\xe9\x43", /* 扩展模块C */
+         }},
+        {"LanguageSetupPage", 2u, {
+             "English", /* English */
+             "\xbc\xf2\xcc\xe5\xd6\xd0\xce\xc4", /* 简体中文 */
+         }},
+    };
+    fixture_t fx;
+    uint8_t payload[16];
+    unsigned i;
+
+    TEST_ASSERT_EQ_INT(fixture_hmi(&fx, 0), 0);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "LanguageSetupPage",
+                                                 2u, 1u), 0);
+    for (i = 0u; i < RM_ARRAY_SIZE(recorded); i++) {
+        unsigned row;
+        rm_ui_list_page_t *list;
+
+        draw_page(&fx, recorded[i].page);
+        list = page_list(&fx, recorded[i].page);
+        TEST_ASSERT(list != NULL);
+        TEST_ASSERT_EQ_U64(list->count, recorded[i].count);
+        for (row = 0u; row < recorded[i].count; row++) {
+            TEST_ASSERT_STR_EQ(list->items[row].label, recorded[i].labels[row]);
+        }
+    }
+
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "FunctionPage",
+                                                 3u, 1u), 0);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "ModuleSetupPage");
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "None", 1u, 1u), 0);
+    TEST_ASSERT(fx_wait_cmd(&fx, 0x1005u, payload, sizeof(payload), 3000u) != NULL);
+    TEST_ASSERT_EQ_U64(payload[0], 0xffu);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "ModuleSetupPage");
+
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "None", 2u, 1u), 0);
+    TEST_ASSERT(fx_wait_cmd(&fx, 0x1206u, payload, sizeof(payload), 3000u) != NULL);
+    TEST_ASSERT_EQ_U64(payload[0], 0xffu);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "ModuleSetupPage");
+
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "None", 3u, 0u), 0);
+    TEST_ASSERT(fx_wait_cmd(&fx, 0x1203u, payload, sizeof(payload), 100u) == NULL);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "None", 3u, 1u), 0);
+    TEST_ASSERT(fx_wait_cmd(&fx, 0x1203u, payload, sizeof(payload), 3000u) != NULL);
+    TEST_ASSERT_EQ_U64(payload[0], 0u);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "ModuleSetupPage");
+
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "None", 4u, 1u), 0);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "CapMeasurePage");
+    (void)rm_ui_nav_key(fx.nav, RM_UI_KEY_ESC);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "ModuleSetupPage");
+    TEST_ASSERT_EQ_U64(rm_ui_nav_current(fx.nav)->selected, 4u);
+
+    fixture_deinit(&fx);
+}
 
 static void test_language_and_dynamic_names(void)
 {
@@ -1803,7 +1945,7 @@ static void test_game_area_menu_tree(void)
             page_list(&fx, "DebugOptionPage");
 
         TEST_ASSERT(debug != NULL);
-        TEST_ASSERT_EQ_U64(debug->count, 4u);
+        TEST_ASSERT_EQ_U64(debug->count, 2u);
     }
 
     /* Game-area restrictions: no Game Setup / Language / Developer. */
@@ -1828,6 +1970,25 @@ static void test_game_area_menu_tree(void)
                                                  3u, 0u),
                        0);
     TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "FunctionPage");
+
+    TEST_ASSERT_EQ_INT(rm_ui_pages_enter(fx.pages, 0), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "RealTimeDataPage",
+                                                 1u, 0u), 0);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(fx.nav)->name, "FunctionPage");
+    TEST_ASSERT_EQ_U64(rm_ui_nav_current(fx.nav)->child_count, 8u);
+    TEST_ASSERT_EQ_U64(page_list(&fx, "DebugOptionPage")->count, 7u);
+
+    /* Extended robot types expose the additional debug lines. */
+    rm_sysparam_set_robot_type(fx.sp, 8u);
+    TEST_ASSERT_EQ_INT(rm_ui_pages_enter(fx.pages, 0), RM_OK);
+    TEST_ASSERT_EQ_U64(page_list(&fx, "DebugOptionPage")->count, 8u);
+    TEST_ASSERT_EQ_INT(rm_ui_pages_enter(fx.pages, 1), RM_OK);
+    TEST_ASSERT_EQ_U64(page_list(&fx, "DebugOptionPage")->count, 3u);
+    rm_sysparam_set_robot_type(fx.sp, 0x80u);
+    TEST_ASSERT_EQ_INT(rm_ui_pages_enter(fx.pages, 0), RM_OK);
+    TEST_ASSERT_EQ_U64(page_list(&fx, "DebugOptionPage")->count, 9u);
+    TEST_ASSERT_EQ_INT(rm_ui_pages_enter(fx.pages, 1), RM_OK);
+    TEST_ASSERT_EQ_U64(page_list(&fx, "DebugOptionPage")->count, 4u);
 
     fixture_deinit(&fx);
 }
@@ -1877,7 +2038,7 @@ static void test_modal_tips_dismissal(void)
 static void test_main_scroll_and_realtime_nav(void)
 {
     fixture_t fx;
-    rm_ui_list_page_t *rt;
+    rm_ui_page_t *rt;
 
     TEST_ASSERT_EQ_INT(fixture_hmi(&fx, 0), 0);
     /*
@@ -1905,19 +2066,31 @@ static void test_main_scroll_and_realtime_nav(void)
     rm_hmi_inject_key(fx.hmi, RM_UI_KEY_UP);
     TEST_ASSERT_EQ_U64(rm_ui_pages_fault_index(fx.pages), 1u);
 
-    /* Real-time data page up/down wraps across the four live subpages. */
+    /* Real-time data wraps across three screens by default. */
     TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "RealTimeDataPage",
                                                  1u, 1u),
                        0);
     rm_ui_nav_refresh(fx.nav);
-    rt = page_list(&fx, "RealTimeDataPage");
+    rt = rm_ui_pages_find(fx.pages, "RealTimeDataPage");
     TEST_ASSERT(rt != NULL);
-    TEST_ASSERT_EQ_U64(rt->count, 4u);
+    TEST_ASSERT_EQ_U64(rt->line_count, 3u);
+    TEST_ASSERT_EQ_U64(rt->child_count, 3u);
     TEST_ASSERT_EQ_U64(rm_ui_nav_current(fx.nav)->selected, 1u);
     rm_hmi_inject_key(fx.hmi, RM_UI_KEY_UP);
-    TEST_ASSERT_EQ_U64(rm_ui_nav_current(fx.nav)->selected, 4u);
+    TEST_ASSERT_EQ_U64(rm_ui_nav_current(fx.nav)->selected, 3u);
     rm_hmi_inject_key(fx.hmi, RM_UI_KEY_DOWN);
     TEST_ASSERT_EQ_U64(rm_ui_nav_current(fx.nav)->selected, 1u);
+    rm_sysparam_set_robot_type(fx.sp, 1u);
+    rm_sysparam_set_fun_mask(fx.sp, rm_sysparam_get_fun_mask(fx.sp) | 8u);
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_UP);
+    TEST_ASSERT_EQ_U64(rt->line_count, 4u);
+    TEST_ASSERT_EQ_U64(rt->child_count, 4u);
+    TEST_ASSERT_EQ_U64(rt->selected, 4u);
+    rm_sysparam_set_robot_type(fx.sp, 4u);
+    rm_ui_nav_refresh(fx.nav);
+    TEST_ASSERT_EQ_U64(rt->line_count, 3u);
+    TEST_ASSERT_EQ_U64(rt->child_count, 3u);
+    TEST_ASSERT_EQ_U64(rt->selected, 1u);
 
     /* Golden UI_Init(): Real-Time line 1..3 open the full FunctionPage. */
     TEST_ASSERT_EQ_INT(rm_ui_nav_enter_page_line(fx.nav, "RealTimeDataPage",
@@ -2514,6 +2687,7 @@ int main(void)
     RUN_TEST(test_read_version_query_window);
     RUN_TEST(test_module_error_and_ext_actions);
     RUN_TEST(test_language_and_dynamic_names);
+    RUN_TEST(test_factory_menu_rows_and_module_actions);
     RUN_TEST(test_1414_language_updates_hmi);
     RUN_TEST(test_game_area_menu_tree);
     RUN_TEST(test_modal_tips_dismissal);

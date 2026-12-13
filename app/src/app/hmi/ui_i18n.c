@@ -159,25 +159,88 @@ static const char *const k_text_en[RM_UI_TEXT_COUNT] = {
     [RM_UI_TEXT_API_CHANGE_MODE] = "OK change mode",
     [RM_UI_TEXT_API_LISTEN_FAILED] = "Listen %u failed",
     [RM_UI_TEXT_API_SAVE_FAILED] = "Save mode failed",
+    [RM_UI_TEXT_ROBOT_STANDARD] = "Robot  Standard",
+    [RM_UI_TEXT_ROBOT_HERO] = "Robot  Hero",
+    [RM_UI_TEXT_ROBOT_ENGINEER] = "Robot  Engineer",
+    [RM_UI_TEXT_ROBOT_SENTRY] = "Robot  Sentry",
+    [RM_UI_TEXT_ROBOT_AERIAL] = "Robot  Aerial",
+    [RM_UI_TEXT_ROBOT_DART] = "Robot  DartLaunch",
+    [RM_UI_TEXT_ROBOT_RADAR] = "Robot  Radar",
+    [RM_UI_TEXT_ROBOT_BASE] = "Robot  Base",
+    [RM_UI_TEXT_ROBOT_OUTPOST] = "Robot  Outpost",
+    [RM_UI_TEXT_VERSION_MAIN] = "Main Control",
+    [RM_UI_TEXT_VERSION_ARMOR] = "Armor Module",
+    [RM_UI_TEXT_VERSION_POWER] = "Power Manager",
+    [RM_UI_TEXT_VERSION_SHOOTER] = "Shooter Setup",
+    [RM_UI_TEXT_VERSION_RFID] = "RFID Module",
+    [RM_UI_TEXT_VERSION_LIGHT] = "Light Indicator",
+    [RM_UI_TEXT_VERSION_VTM] = "Video Transmitter",
+    [RM_UI_TEXT_VERSION_LOCATION] = "Locating Module",
+    [RM_UI_TEXT_VERSION_CAP] = "Capacitance",
+    [RM_UI_TEXT_VERSION_EXT_A] = "Ext Module A",
+    [RM_UI_TEXT_VERSION_EXT_B] = "Ext Module B",
+    [RM_UI_TEXT_VERSION_EXT_C] = "Ext Module C",
+    [RM_UI_TEXT_ARMOR_ID_RESET] = "Armor ID Reset",
+    [RM_UI_TEXT_SPEED_MON_ID_RESET] = "Speed Mon ID Reset",
+    [RM_UI_TEXT_COMPASS_CALIBRATION] = "Calibrate Compass",
+    [RM_UI_TEXT_CAP_MEASURE_START] = "Measure Start",
+    [RM_UI_TEXT_CAP_MEASURE_STOP] = "Measure Stop",
+    [RM_UI_TEXT_CAP_MEASURE_INFO] = "Measure Info",
+    [RM_UI_TEXT_GAME_RESET_HP] = "Reset     HP",
+    [RM_UI_TEXT_GAME_MAX_HP] = "MaxHP     Setup",
+    [RM_UI_TEXT_GAME_MAX_POWER] = "MaxPower  Setup",
+    [RM_UI_TEXT_GAME_MAX_SPEED_17] = "MaxSpeed0 Setup",
+    [RM_UI_TEXT_GAME_MAX_SPEED_42] = "MaxSpeed1 Setup",
+    [RM_UI_TEXT_GAME_MAX_HEAT_17] = "MaxHeat0  Setup",
+    [RM_UI_TEXT_GAME_MAX_HEAT_42] = "MaxHeat1  Setup",
+    [RM_UI_TEXT_WIFI_SCAN_MENU] = "Scan",
+    [RM_UI_TEXT_WIFI_FORGET_SSID] = "Forget SSID",
+    [RM_UI_TEXT_WIFI_CONNECTION_INFO] = "Connect Information",
+    [RM_UI_TEXT_DEBUG_MODULE_STATUS] = "Module State Info",
+    [RM_UI_TEXT_DEBUG_OTHER_MODULE_SETTINGS] = "Ext Module Setup",
+    [RM_UI_TEXT_DEBUG_MOBILE_BARREL] = "Mobile Barrel Setup",
+    [RM_UI_TEXT_DEBUG_OFFLINE_DETECTION] = "Module Detection",
+    [RM_UI_TEXT_DEBUG_OFFLINE_MODE] = "Offline Mode",
+    [RM_UI_TEXT_DEBUG_LIGHT] = "Light Control",
+    [RM_UI_TEXT_DEBUG_BULLET_TEST] = "Bullet Test",
+    [RM_UI_TEXT_DEBUG_BASE_SHIELD] = "Base Shield",
+    [RM_UI_TEXT_MODULE_ARMOR_ID] = "Armor ID Setup",
+    [RM_UI_TEXT_MODULE_SPEED_MON] = "Shooter Setup",
+    [RM_UI_TEXT_MODULE_RFID] = "RFID Setup",
+    [RM_UI_TEXT_EXT_DISPLAY_VERSION] = "Display Version",
+    [RM_UI_TEXT_EXT_DISPLAY_SN] = "Display SN",
+    [RM_UI_TEXT_TIPS_ARMOR_ID_RESET] = "Armor ID reset",
+    [RM_UI_TEXT_TIPS_ARMOR_CONFLICT] = "Armor ID conflict",
+    [RM_UI_TEXT_TIPS_RESET_HP_SUCCESS] = "Reset HP success",
+    [RM_UI_TEXT_TIPS_COMPASS_CALIBRATING] = "Calibrate compass",
+    [RM_UI_TEXT_TIPS_COMPASS_SUCCESS] = "Calibrate Success",
+    [RM_UI_TEXT_TIPS_COMPASS_FAILURE] = "Calibrate Failed",
+    [RM_UI_TEXT_TIPS_SPEED_MON_RESET] = "Speed Mon ID Reset",
+    [RM_UI_TEXT_TIPS_WIFI_SCAN_TIMEOUT] = "WiFi scan timeout",
+    [RM_UI_TEXT_TIPS_WIFI_FORGET] = "Forget SSID success",
+    [RM_UI_TEXT_TIPS_WIFI_CONNECT_SUCCESS] = "WiFi connect success",
+    [RM_UI_TEXT_TIPS_WIFI_CONNECT_TIMEOUT] = "WiFi connect timeout",
+    [RM_UI_TEXT_TIPS_WIFI_REMEMBER] = "Remember SSID success",
+    [RM_UI_TEXT_TIPS_WIFI_INVALID_SSID] = "Invalid SSID",
 };
 
 static const char *const k_text_zh[RM_UI_TEXT_COUNT] = {
     "\xd6\xf7\xbd\xe7\xc3\xe6",
     "\xca\xb5\xca\xb1\xca\xfd\xbe\xdd",
-    "\xbb\xfa\xc6\xf7\xc8\xcb\xb1\xe0\xba\xc5",
-    "\xbb\xfa\xc6\xf7\xc8\xcb\xc0\xe0\xd0\xcd",
-    "\xc4\xa3\xbf\xe9\xc9\xe8\xd6\xc3",
-    "\xb1\xc8\xc8\xfc\xc9\xe8\xd6\xc3",
-    "\xce\xde\xcf\xdf\xc9\xe8\xd6\xc3",
-    "\xd3\xef\xd1\xd4\xc9\xe8\xd6\xc3",
-    "\xb5\xf7\xca\xd4\xd1\xa1\xcf\xee",
-    "\xb6\xc1\xc8\xa1\xb0\xe6\xb1\xbe",
+    "\xbb\xfa\xc6\xf7\xc8\xcb\x49\x44\xc9\xe8\xd6\xc3", /* 机器人ID设置 */
+    "\xbb\xfa\xc6\xf7\xc8\xcb\xc0\xe0\xd0\xcd\xc9\xe8\xd6\xc3", /* 机器人类型设置 */
+    "\xc4\xa3\xbf\xe9\xc9\xe8\xd6\xc3", /* 模块设置 */
+    "\xb9\xe6\xd4\xf2\xb2\xce\xca\xfd\xc9\xe8\xd6\xc3", /* 规则参数设置 */
+    "\x57\x49\x46\x49\xc9\xe8\xd6\xc3", /* WIFI设置 */
+    "\xd3\xef\xd1\xd4\xc9\xe8\xd6\xc3", /* 语言设置 */
+    "\xb5\xf7\xca\xd4\xc9\xe8\xd6\xc3", /* 调试设置 */
+    "\xb0\xe6\xb1\xbe\xb2\xe9\xd1\xaf", /* 版本查询 */
     "\xbf\xaa\xb7\xa2\xd5\xdf\xd1\xa1\xcf\xee",
     "\xba\xec\xb7\xbd",
     "\xc0\xb6\xb7\xbd",
-    "\xd6\xd0\xc1\xa2",
+    "\xd6\xd0\xc1\xa2\xb7\xbd", /* 中立方 */
     "\xc0\xa9\xd5\xb9\xc4\xa3\xbf\xe9\xc9\xe8\xd6\xc3",
-    "\xc0\xa9\xd5\xb9\xc4\xa3\xbf\xe9\xb2\xe9\xd1\xaf",
+    "\xc0\xa9\xd5\xb9\xc4\xa3\xbf\xe9\xb2\xe9\xd1\xaf", /* 扩展模块查询 */
     "\x52\x46\x49\x44\xd0\xb4\xc8\xeb\xc9\xe8\xd6\xc3",
     "\xcd\xbc\xb4\xab\xb9\xfa\xbc\xd2\xc2\xeb",
     "\xcc\xd8\xca\xe2\xc4\xa3\xca\xbd",
@@ -192,9 +255,9 @@ static const char *const k_text_zh[RM_UI_TEXT_COUNT] = {
     "\xb5\xda\xd2\xbb\xd0\xd0",
     "\xb5\xda\xb6\xfe\xd0\xd0",
     "\xb5\xda\xc8\xfd\xd0\xd0",
-    "\xd7\xb0\xb1\xb8\x58",
-    "\xd7\xb0\xb1\xb8\x59",
-    "\xd7\xb0\xb1\xb8\x5a",
+    "\xb5\xc0\xbe\xdf\x58", /* 道具X */
+    "\xb5\xc0\xbe\xdf\x59", /* 道具Y */
+    "\xb5\xc0\xbe\xdf\x5a", /* 道具Z */
     "\xd7\xb0\xb1\xb8\x58",
     "\xd7\xb0\xb1\xb8\x59",
     "\xd7\xb0\xb1\xb8\x5a",
@@ -228,8 +291,8 @@ static const char *const k_text_zh[RM_UI_TEXT_COUNT] = {
     "\xc9\xfd\xbc\xb6\xd6\xd0", /* GB2312 "升级中" */
     "\xd4\xcb\xd0\xd0\xd5\xfd\xb3\xa3",
     "\xc0\xeb\xcf\xdf",
-    "\xd3\xa2\xce\xc4",
-    "\xd6\xd0\xce\xc4",
+    "English",
+    "\xbc\xf2\xcc\xe5\xd6\xd0\xce\xc4", /* 简体中文 */
     "\xb7\xb5\xbb\xd8",
     "\xb1\xa3\xb4\xe6",
     "\xc8\xa1\xcf\xfb",
@@ -280,6 +343,69 @@ static const char *const k_text_zh[RM_UI_TEXT_COUNT] = {
     [RM_UI_TEXT_API_CHANGE_MODE] = "\xb0\xb4\xc8\xb7\xc8\xcf\xbc\xfc\xc7\xd0\xbb\xbb\xc4\xa3\xca\xbd", /* 按确认键切换模式 */
     [RM_UI_TEXT_API_LISTEN_FAILED] = "\xb6\xcb\xbf\xda %u \xbc\xe0\xcc\xfd\xca\xa7\xb0\xdc", /* 端口 %u 监听失败 */
     [RM_UI_TEXT_API_SAVE_FAILED] = "\xb1\xa3\xb4\xe6\xc4\xa3\xca\xbd\xca\xa7\xb0\xdc", /* 保存模式失败 */
+    [RM_UI_TEXT_ROBOT_STANDARD] = "\xb2\xbd\xb1\xf8", /* 步兵 */
+    [RM_UI_TEXT_ROBOT_HERO] = "\xd3\xa2\xd0\xdb", /* 英雄 */
+    [RM_UI_TEXT_ROBOT_ENGINEER] = "\xb9\xa4\xb3\xcc", /* 工程 */
+    [RM_UI_TEXT_ROBOT_SENTRY] = "\xc9\xda\xb1\xf8", /* 哨兵 */
+    [RM_UI_TEXT_ROBOT_AERIAL] = "\xbf\xd5\xd6\xd0", /* 空中 */
+    [RM_UI_TEXT_ROBOT_DART] = "\xb7\xc9\xef\xda", /* 飞镖 */
+    [RM_UI_TEXT_ROBOT_RADAR] = "\xc0\xd7\xb4\xef", /* 雷达 */
+    [RM_UI_TEXT_ROBOT_BASE] = "\xbb\xf9\xb5\xd8", /* 基地 */
+    [RM_UI_TEXT_ROBOT_OUTPOST] = "\xc7\xb0\xc9\xda\xd5\xbe", /* 前哨站 */
+    [RM_UI_TEXT_VERSION_MAIN] = "\xd6\xf7\xbf\xd8\xc4\xa3\xbf\xe9", /* 主控模块 */
+    [RM_UI_TEXT_VERSION_ARMOR] = "\xd7\xb0\xbc\xd7\xc4\xa3\xbf\xe9", /* 装甲模块 */
+    [RM_UI_TEXT_VERSION_POWER] = "\xb5\xe7\xd4\xb4\xb9\xdc\xc0\xed\xc4\xa3\xbf\xe9", /* 电源管理模块 */
+    [RM_UI_TEXT_VERSION_SHOOTER] = "\xb2\xe2\xcb\xd9\xc4\xa3\xbf\xe9", /* 测速模块 */
+    [RM_UI_TEXT_VERSION_RFID] = "\xb3\xa1\xb5\xd8\xbd\xbb\xbb\xa5\xc4\xa3\xbf\xe9", /* 场地交互模块 */
+    [RM_UI_TEXT_VERSION_LIGHT] = "\xb5\xc6\xcc\xf5\xc4\xa3\xbf\xe9", /* 灯条模块 */
+    [RM_UI_TEXT_VERSION_VTM] = "\xcd\xbc\xb4\xab\xc4\xa3\xbf\xe9", /* 图传模块 */
+    [RM_UI_TEXT_VERSION_LOCATION] = "\xb6\xa8\xce\xbb\xc4\xa3\xbf\xe9", /* 定位模块 */
+    [RM_UI_TEXT_VERSION_CAP] = "\xb5\xe7\xc8\xdd\xb9\xdc\xc0\xed\xc4\xa3\xbf\xe9", /* 电容管理模块 */
+    [RM_UI_TEXT_VERSION_EXT_A] = "\xc0\xa9\xd5\xb9\xc4\xa3\xbf\xe9\x41", /* 扩展模块A */
+    [RM_UI_TEXT_VERSION_EXT_B] = "\xc0\xa9\xd5\xb9\xc4\xa3\xbf\xe9\x42", /* 扩展模块B */
+    [RM_UI_TEXT_VERSION_EXT_C] = "\xc0\xa9\xd5\xb9\xc4\xa3\xbf\xe9\x43", /* 扩展模块C */
+    [RM_UI_TEXT_ARMOR_ID_RESET] = "\xd7\xb0\xbc\xd7\x49\x44\xd6\xd8\xd6\xc3", /* 装甲ID重置 */
+    [RM_UI_TEXT_SPEED_MON_ID_RESET] = "\xb2\xe2\xcb\xd9\xc4\xa3\xbf\xe9\x49\x44\xd6\xd8\xd6\xc3", /* 测速模块ID重置 */
+    [RM_UI_TEXT_COMPASS_CALIBRATION] = "\xb4\xc5\xc1\xa6\xbc\xc6\xd0\xa3\xd7\xbc", /* 磁力计校准 */
+    [RM_UI_TEXT_CAP_MEASURE_START] = "\xb2\xe2\xc1\xbf\xbf\xaa\xca\xbc", /* 测量开始 */
+    [RM_UI_TEXT_CAP_MEASURE_STOP] = "\xb2\xe2\xc1\xbf\xd6\xd5\xd6\xb9", /* 测量终止 */
+    [RM_UI_TEXT_CAP_MEASURE_INFO] = "\xb2\xe2\xc1\xbf\xd0\xc5\xcf\xa2", /* 测量信息 */
+    [RM_UI_TEXT_GAME_RESET_HP] = "\xd6\xd8\xd6\xc3\xd1\xaa\xc1\xbf", /* 重置血量 */
+    [RM_UI_TEXT_GAME_MAX_HP] = "\xd1\xaa\xc1\xbf\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 血量上限设置 */
+    [RM_UI_TEXT_GAME_MAX_POWER] = "\xb9\xa6\xc2\xca\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 功率上限设置 */
+    [RM_UI_TEXT_GAME_MAX_SPEED_17] = "\x31\x37\x6d\x6d\xb3\xf5\xca\xbc\xc9\xe4\xcb\xd9\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 17mm初始射速上限设置 */
+    [RM_UI_TEXT_GAME_MAX_SPEED_42] = "\x34\x32\x6d\x6d\xb3\xf5\xca\xbc\xc9\xe4\xcb\xd9\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 42mm初始射速上限设置 */
+    [RM_UI_TEXT_GAME_MAX_HEAT_17] = "\x31\x37\x6d\x6d\xc8\xc8\xc1\xbf\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 17mm热量上限设置 */
+    [RM_UI_TEXT_GAME_MAX_HEAT_42] = "\x34\x32\x6d\x6d\xc8\xc8\xc1\xbf\xc9\xcf\xcf\xde\xc9\xe8\xd6\xc3", /* 42mm热量上限设置 */
+    [RM_UI_TEXT_WIFI_SCAN_MENU] = "\xc9\xa8\xc3\xe8", /* 扫描 */
+    [RM_UI_TEXT_WIFI_FORGET_SSID] = "\xcd\xfc\xbc\xc7\x53\x53\x49\x44", /* 忘记SSID */
+    [RM_UI_TEXT_WIFI_CONNECTION_INFO] = "\xc1\xac\xbd\xd3\xd0\xc5\xcf\xa2", /* 连接信息 */
+    [RM_UI_TEXT_DEBUG_MODULE_STATUS] = "\xc4\xa3\xbf\xe9\xd7\xb4\xcc\xac\xc2\xeb", /* 模块状态码 */
+    [RM_UI_TEXT_DEBUG_OTHER_MODULE_SETTINGS] = "\xc4\xa3\xbf\xe9\xc6\xe4\xcb\xfb\xc9\xe8\xd6\xc3", /* 模块其他设置 */
+    [RM_UI_TEXT_DEBUG_MOBILE_BARREL] = "\xbb\xfa\xb6\xaf\xc7\xb9\xb9\xdc\xc9\xe8\xd6\xc3", /* 机动枪管设置 */
+    [RM_UI_TEXT_DEBUG_OFFLINE_DETECTION] = "\xc0\xeb\xcf\xdf\xc4\xa3\xbf\xe9\xbc\xec\xb2\xe2", /* 离线模块检测 */
+    [RM_UI_TEXT_DEBUG_OFFLINE_MODE] = "\xc0\xeb\xcf\xdf\xc4\xa3\xca\xbd", /* 离线模式 */
+    [RM_UI_TEXT_DEBUG_LIGHT] = "\xd5\xfb\xb3\xb5\xb5\xc6\xd0\xa7\xbf\xd8\xd6\xc6", /* 整车灯效控制 */
+    [RM_UI_TEXT_DEBUG_BULLET_TEST] = "\xb7\xa2\xb9\xe2\xd7\xd3\xb5\xaf\xb2\xe2\xca\xd4", /* 发光子弹测试 */
+    [RM_UI_TEXT_DEBUG_BASE_SHIELD] = "\xbb\xf9\xb5\xd8\xbb\xa4\xb6\xdc\xbf\xd8\xd6\xc6", /* 基地护盾控制 */
+    [RM_UI_TEXT_MODULE_ARMOR_ID] = "\xd7\xb0\xbc\xd7\x49\x44\xc9\xe8\xd6\xc3", /* 装甲ID设置 */
+    [RM_UI_TEXT_MODULE_SPEED_MON] = "\xb2\xe2\xcb\xd9\xc4\xa3\xbf\xe9\xc9\xe8\xd6\xc3", /* 测速模块设置 */
+    [RM_UI_TEXT_MODULE_RFID] = "\x52\x46\x49\x44\xc4\xa3\xbf\xe9\xc9\xe8\xd6\xc3", /* RFID模块设置 */
+    [RM_UI_TEXT_EXT_DISPLAY_VERSION] = "\xc9\xe8\xd6\xc3\xcf\xd4\xca\xbe\xb0\xe6\xb1\xbe", /* 设置显示版本 */
+    [RM_UI_TEXT_EXT_DISPLAY_SN] = "\xc9\xe8\xd6\xc3\xcf\xd4\xca\xbe\xd0\xf2\xc1\xd0\xba\xc5", /* 设置显示序列号 */
+    [RM_UI_TEXT_TIPS_ARMOR_ID_RESET] = "\xd7\xb0\xbc\xd7\x49\x44\xd6\xd8\xd6\xc3\xb3\xc9\xb9\xa6", /* 装甲ID重置成功 */
+    [RM_UI_TEXT_TIPS_ARMOR_CONFLICT] = "\xd7\xb0\xbc\xd7\x49\x44\xb3\xe5\xcd\xbb", /* 装甲ID冲突 */
+    [RM_UI_TEXT_TIPS_RESET_HP_SUCCESS] = "\xd6\xd8\xd6\xc3\xd1\xaa\xc1\xbf\xb3\xc9\xb9\xa6", /* 重置血量成功 */
+    [RM_UI_TEXT_TIPS_COMPASS_CALIBRATING] = "\xb4\xc5\xc1\xa6\xbc\xc6\xd0\xa3\xd7\xbc\xd6\xd0", /* 磁力计校准中 */
+    [RM_UI_TEXT_TIPS_COMPASS_SUCCESS] = "\xb4\xc5\xc1\xa6\xbc\xc6\xd0\xa3\xd7\xbc\xb3\xc9\xb9\xa6", /* 磁力计校准成功 */
+    [RM_UI_TEXT_TIPS_COMPASS_FAILURE] = "\xb4\xc5\xc1\xa6\xbc\xc6\xd0\xa3\xd7\xbc\xca\xa7\xb0\xdc", /* 磁力计校准失败 */
+    [RM_UI_TEXT_TIPS_SPEED_MON_RESET] = "\xb2\xe2\xcb\xd9\xc4\xa3\xbf\xe9\x49\x44\xd6\xd8\xd6\xc3\xb3\xc9\xb9\xa6", /* 测速模块ID重置成功 */
+    [RM_UI_TEXT_TIPS_WIFI_SCAN_TIMEOUT] = "\xc9\xa8\xc3\xe8\xb3\xac\xca\xb1", /* 扫描超时 */
+    [RM_UI_TEXT_TIPS_WIFI_FORGET] = "\xcd\xfc\xbc\xc7\x53\x53\x49\x44\xb3\xc9\xb9\xa6", /* 忘记SSID成功 */
+    [RM_UI_TEXT_TIPS_WIFI_CONNECT_SUCCESS] = "\xc1\xac\xbd\xd3\xb3\xc9\xb9\xa6", /* 连接成功 */
+    [RM_UI_TEXT_TIPS_WIFI_CONNECT_TIMEOUT] = "\xc1\xac\xbd\xd3\xb3\xac\xca\xb1", /* 连接超时 */
+    [RM_UI_TEXT_TIPS_WIFI_REMEMBER] = "\xbc\xc7\xd2\xe4\x53\x53\x49\x44\xb3\xc9\xb9\xa6", /* 记忆SSID成功 */
+    [RM_UI_TEXT_TIPS_WIFI_INVALID_SSID] = "\x53\x53\x49\x44\xb2\xbb\xba\xcf\xb7\xa8", /* SSID不合法 */
 };
 
 static const char *i18n_dynamic_slot(const rm_ui_i18n_t *i18n,
@@ -485,11 +611,9 @@ const char *rm_ui_i18n_str(const rm_ui_i18n_t *i18n, rm_ui_text_id_t id)
              * Golden Chinese branch copies the Y name directly; the
              * "Robot  " prefix belongs to the English branch only.
              */
-            return i18n_dynamic_slot(i18n, 1u,
-                                     k_text_zh[RM_UI_TEXT_EQUIPMENT_Y]);
+            return i18n_dynamic_slot(i18n, 1u, k_text_zh[index]);
         case RM_UI_TEXT_ROBOT_TYPE_12:
-            return i18n_dynamic_slot(i18n, 2u,
-                                     k_text_zh[RM_UI_TEXT_EQUIPMENT_Z]);
+            return i18n_dynamic_slot(i18n, 2u, k_text_zh[index]);
         case RM_UI_TEXT_MODULE_EXT_A0:
         case RM_UI_TEXT_MODULE_EXT_A1:
         case RM_UI_TEXT_MODULE_EXT_A2:

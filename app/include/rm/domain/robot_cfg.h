@@ -141,6 +141,7 @@ void rm_robot_cfg_get_raw(rm_robot_cfg_t *rc,
                           uint8_t out[RM_ROBOT_CFG_WORK_SIZE]);
 
 uint8_t rm_robot_cfg_get_color(rm_robot_cfg_t *rc);
+void rm_robot_cfg_set_color(rm_robot_cfg_t *rc, uint8_t color);
 void rm_robot_cfg_get_module_num(rm_robot_cfg_t *rc, uint8_t out[6]);
 void rm_robot_cfg_get_health(rm_robot_cfg_t *rc, rm_robot_health_cfg_t *out);
 void rm_robot_cfg_set_health(rm_robot_cfg_t *rc,

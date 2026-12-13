@@ -2,6 +2,7 @@
 #include "rm/api/api_server.h"
 #include "rm/config.h"
 #include "rm/core/endian.h"
+#include "rm/domain/armor_ir.h"
 #include "rm/domain/game_state.h"
 #include "rm/domain/light_mgr.h"
 #include "rm/domain/module_mon.h"
@@ -44,11 +45,18 @@ static cJSON *parse_request(struct mg_connection *c, struct mg_http_message *hm)
     const char *tail = hm->body.buf + hm->body.len;
     const struct mg_str *content_type = mg_http_get_header(hm, "Content-Type");
     cJSON *body;
+    size_t media_type_end = 16u;
 
-    if (content_type == NULL ||
-        (content_type->len != 16u &&
-         (content_type->len < 17u || content_type->buf[16] != ';')) ||
+    if (content_type == NULL || content_type->len < media_type_end ||
         strncasecmp(content_type->buf, "application/json", 16u) != 0) {
+        error_reply(c, 415, "expected_json");
+        return NULL;
+    }
+    while (media_type_end < content_type->len &&
+           (content_type->buf[media_type_end] == ' ' || content_type->buf[media_type_end] == '\t')) {
+        media_type_end++;
+    }
+    if (media_type_end < content_type->len && content_type->buf[media_type_end] != ';') {
         error_reply(c, 415, "expected_json");
         return NULL;
     }
@@ -141,7 +149,8 @@ cJSON *rm_api_game_snapshot(rm_api_server_t *srv)
     cJSON_AddNumberToObject(api, "ws_clients", status.clients);
     cJSON_AddNumberToObject(api, "usb", status.usb);
     cJSON_AddNumberToObject(api, "service", status.service);
-    cJSON_AddStringToObject(api, "address", status.usb == RM_API_USB_UP ? cfg->address : "");
+    cJSON_AddStringToObject(api, "address", status.usb != RM_API_USB_UP ? "" :
+                           (cfg->address != NULL ? cfg->address : RM_CFG_API_USB_ADDR));
     cJSON_AddStringToObject(api, "error", status.error);
     return body;
 }
@@ -184,7 +193,8 @@ void rm_api_handle_get_status_summary(struct mg_connection *c,
     cJSON_AddBoolToObject(cJSON_GetObjectItemCaseSensitive(body, "hp"), "alive",
                          rm_game_state_get_cur_hp(gs) > 0);
     cJSON_AddNumberToObject(modules, "total", 33);
-    cJSON_AddNumberToObject(modules, "online", rm_game_state_get_module_online_count(gs));
+    cJSON_AddNumberToObject(modules, "online", cJSON_GetNumberValue(
+        cJSON_GetObjectItemCaseSensitive(body, "modules_online")));
     cJSON_AddNumberToObject(modules, "in_use", rm_game_state_get_module_in_use_count(gs));
     cJSON_AddNumberToObject(modules, "fault_count",
                            __builtin_popcountll(rm_errno_db_fault_mask(cfg->errno_db)));
@@ -234,24 +244,26 @@ void rm_api_handle_get_modules_status(struct mg_connection *c,
     cJSON *list = cJSON_AddArrayToObject(body, "modules");
     cJSON *summary = cJSON_AddObjectToObject(body, "summary");
     uint64_t fault = rm_errno_db_fault_mask(cfg->errno_db);
+    uint64_t online = rm_game_state_get_module_online_mask(gs);
+    uint64_t in_use = rm_game_state_get_module_in_use_mask(gs);
     uint8_t i;
 
     RM_UNUSED(hm);
-    for (i = 0; i < 33u; i++) {
+    for (i = 0; i < RM_MODULE_COUNT; i++) {
         cJSON *item = cJSON_CreateObject();
 
         cJSON_AddNumberToObject(item, "id", i);
         cJSON_AddStringToObject(item, "name", rm_module_name_str(i));
-        cJSON_AddBoolToObject(item, "online", rm_game_state_module_is_online(gs, i));
-        cJSON_AddBoolToObject(item, "in_use", rm_game_state_module_get_in_use_bit(gs, i));
+        cJSON_AddBoolToObject(item, "online", (online & ((uint64_t)1u << i)) != 0u);
+        cJSON_AddBoolToObject(item, "in_use", (in_use & ((uint64_t)1u << i)) != 0u);
         cJSON_AddNumberToObject(item, "state", rm_game_state_module_state_get(gs, i));
         cJSON_AddNumberToObject(item, "errno", rm_game_state_module_errno_get(gs, i));
         cJSON_AddStringToObject(item, "errno_msg", rm_module_status_code_str_get(cfg->errno_db, i));
         cJSON_AddNumberToObject(item, "offline_cnt", rm_game_state_module_offline_cnt_get(gs, i));
         cJSON_AddItemToArray(list, item);
     }
-    cJSON_AddNumberToObject(summary, "total", 33);
-    cJSON_AddNumberToObject(summary, "online", rm_game_state_get_module_online_count(gs));
+    cJSON_AddNumberToObject(summary, "total", RM_MODULE_COUNT);
+    cJSON_AddNumberToObject(summary, "online", __builtin_popcountll(online));
     cJSON_AddNumberToObject(summary, "in_use", rm_game_state_get_module_in_use_count(gs));
     cJSON_AddNumberToObject(summary, "fault_mask_hi", (uint32_t)(fault >> 32));
     cJSON_AddNumberToObject(summary, "fault_mask_lo", (uint32_t)fault);
@@ -266,6 +278,7 @@ void rm_api_handle_put_work_mode(struct mg_connection *c,
     const cJSON *mode = cJSON_GetObjectItemCaseSensitive(body, "mode");
     const cJSON *area = cJSON_GetObjectItemCaseSensitive(body, "area");
     cJSON *out;
+    uint8_t area_value;
 
     if (body == NULL) {
         return;
@@ -275,13 +288,9 @@ void rm_api_handle_put_work_mode(struct mg_connection *c,
         error_reply(c, 400, "invalid_mode_or_area");
         return;
     }
-    if (area != NULL) {
-        rm_game_state_set_area(cfg->game_state, (uint8_t)area->valueint);
-        if (area->valueint == 1 && cfg->game_ctx->ui_enter_game_area != NULL) {
-            cfg->game_ctx->ui_enter_game_area(cfg->game_ctx->user);
-        }
-    }
-    rm_game_apply_work_mode(cfg->game_ctx, mode->valueint);
+    area_value = area != NULL ? (uint8_t)area->valueint : 0u;
+    rm_game_state_set_work_mode_direct(cfg->game_state, (uint8_t)mode->valueint,
+                                        area != NULL ? &area_value : NULL);
     rm_api_server_work_mode_changed(srv, "api");
     cJSON_Delete(body);
     out = ok();
@@ -320,36 +329,14 @@ void rm_api_handle_put_hp(struct mg_connection *c,
         error_reply(c, 400, "invalid_hp");
         return;
     }
-    rm_game_state_get_hp(cfg->game_state, &cur, &max);
-    if (current != NULL) {
-        cur = current->valueint;
-    }
-    if (maximum != NULL) {
-        max = maximum->valueint;
-    }
-    if (cur < 0 || cur > max) {
+    cur = current != NULL ? current->valueint : 0;
+    max = maximum != NULL ? maximum->valueint : 0;
+    if (!rm_game_state_update_hp(cfg->game_state, current != NULL ? &cur : NULL,
+                                 maximum != NULL ? &max : NULL)) {
         cJSON_Delete(body);
         error_reply(c, 400, "invalid_hp");
         return;
     }
-    if (maximum != NULL) {
-        uint8_t before[RM_ROBOT_CFG_WORK_SIZE];
-        uint8_t next[RM_ROBOT_CFG_WORK_SIZE];
-
-        rm_robot_cfg_get_raw(cfg->robot_cfg, before);
-        memcpy(next, before, sizeof(next));
-        rm_put_be16(next + 0x0au, (uint16_t)max);
-        if (rm_get_be16(next + 0x08u) > (uint16_t)max) {
-            rm_put_be16(next + 0x08u, (uint16_t)max);
-        }
-        if (commit_config(cfg, before, next) != RM_OK) {
-            cJSON_Delete(body);
-            error_reply(c, 500, "config_save_failed");
-            return;
-        }
-    }
-    (void)rm_game_state_update_hp(cfg->game_state, current != NULL ? &cur : NULL,
-                                 maximum != NULL ? &max : NULL);
     cJSON_Delete(body);
     out = ok();
     (void)add_hp(out, cfg->game_state, 0);
@@ -364,6 +351,7 @@ void rm_api_handle_post_damage(struct mg_connection *c,
     const cJSON *value = cJSON_GetObjectItemCaseSensitive(body, "value");
     const cJSON *type = cJSON_GetObjectItemCaseSensitive(body, "type");
     const cJSON *source = cJSON_GetObjectItemCaseSensitive(body, "source_id");
+    size_t key_len = key != NULL ? key->len : 0u;
     char id[65];
     int32_t before;
     int32_t after;
@@ -371,7 +359,7 @@ void rm_api_handle_post_damage(struct mg_connection *c,
     if (body == NULL) {
         return;
     }
-    if (key == NULL || key->len == 0u || key->len >= sizeof(id) ||
+    if (key_len >= sizeof(id) ||
         !in_range(value, 0, UINT16_MAX, 0) ||
         (source != NULL && !in_range(source, 0, 255, 1)) ||
         !cJSON_IsString(type) ||
@@ -382,8 +370,10 @@ void rm_api_handle_post_damage(struct mg_connection *c,
         error_reply(c, 400, "invalid_damage");
         return;
     }
-    memcpy(id, key->buf, key->len);
-    id[key->len] = '\0';
+    if (key_len != 0u) {
+        memcpy(id, key->buf, key_len);
+    }
+    id[key_len] = '\0';
     if (!rm_api_server_deduct(srv, id, value->valuedouble, type->valuestring,
                               source != NULL ? source->valueint : -1, &before, &after)) {
         cJSON_Delete(body);
@@ -393,7 +383,7 @@ void rm_api_handle_post_damage(struct mg_connection *c,
     cJSON_Delete(body);
     body = ok();
     cJSON_AddNumberToObject(body, "damage_applied", before - after);
-    cJSON_AddNumberToObject(body, "hp_remaining", after);
+    cJSON_AddNumberToObject(body, "hp_remaining", after < 0 ? 0 : after);
     reply(c, 200, body);
 }
 
@@ -427,8 +417,8 @@ void rm_api_handle_get_lights_status(struct mg_connection *c,
         cJSON_AddBoolToObject(item, "enabled", states[i].enabled);
         cJSON_AddNumberToObject(item, "effect", states[i].effect);
         cJSON_AddNumberToObject(item, "priority", states[i].priority);
-        cJSON_AddStringToObject(item, "source", !states[i].enabled ? "disabled" :
-                               states[i].manual_active ? "manual" : "referee");
+        cJSON_AddStringToObject(item, "source", states[i].manual_set ? "manual" :
+                               (states[i].enabled ? "referee" : "disabled"));
         cJSON_AddItemToObject(item, "manual_color", states[i].manual_set ?
                               rgb(states[i].manual_color) : cJSON_CreateNull());
         cJSON_AddBoolToObject(item, "manual_dispatched", states[i].manual_dispatched != 0);
@@ -537,7 +527,7 @@ static const config_field_t freq_fields[] = {
 };
 static const config_field_t heat_fields[] = {
     {"threshold", 0x00, 2, 1, 0, INT16_MAX},
-    {"ratio", 0x08, 1, 1, 0, 255},
+    {"ratio", 0x10, 1, 1, 0, 255},
     {"cd", 0x11, 2, 1, 0, INT16_MAX},
 };
 static const config_field_t angle_fields[] = {
@@ -712,16 +702,9 @@ static void apply_config(const rm_api_server_cfg_t *cfg,
         rm_game_state_module_in_use_update(gs, next + 2u);
     }
     if (rm_get_be16(before + 0x0au) != rm_get_be16(next + 0x0au)) {
-        int32_t current;
-        int32_t max;
         int32_t cap = rm_get_be16(next + 0x0au);
 
-        rm_game_state_get_hp(gs, &current, &max);
-        if (current > cap) {
-            (void)rm_game_state_update_hp(gs, &cap, &cap);
-        } else {
-            (void)rm_game_state_update_hp(gs, NULL, &cap);
-        }
+        (void)rm_game_state_update_hp(gs, NULL, &cap);
     }
     if (memcmp(before + 0x12u, next + 0x12u, 14u) != 0) {
         rm_robot_power_cfg_t power;
@@ -745,7 +728,16 @@ static void apply_config(const rm_api_server_cfg_t *cfg,
             rm_robot_cfg_get_heat_limit(cfg->robot_cfg, i, &heat_cfg);
             rm_robot_cfg_get_freq_limit(cfg->robot_cfg, i, &freq_cfg);
             rm_shooter_calc_init(cfg->power_shooter, i, &heat_cfg, &speed_cfg, &freq_cfg);
+            rm_game_state_set_shoot_heat(gs, i, 0.0f);
             rm_game_state_set_shoot_heat_threshold(gs, i, (int16_t)heat_cfg.threshold);
+        }
+        rm_game_state_set_shoot_heat_cd(gs, i, (float)rm_get_be16(next + heat + 0x11u));
+    }
+    for (i = 0; i < RM_ROBOT_CFG_ARMOR_COUNT; i++) {
+        unsigned offset = 0xcbu + i * RM_ROBOT_CFG_ARMOR_SIZE;
+
+        if (memcmp(before + offset, next + offset, RM_ROBOT_CFG_ARMOR_SIZE) != 0) {
+            rm_armor_send_cfg(cfg->armor_ir, (2u << 24) | (7u << 21) | (i << 16));
         }
     }
 }
@@ -785,11 +777,13 @@ void rm_api_handle_put_config(struct mg_connection *c, struct mg_http_message *h
     cJSON *body = parse_request(c, hm);
     const cJSON *id = cJSON_GetObjectItemCaseSensitive(body, "robot_id");
     const cJSON *type = cJSON_GetObjectItemCaseSensitive(body, "robot_type");
+    int has_color = cJSON_GetObjectItemCaseSensitive(body, "robot_color") != NULL;
     cJSON *pending;
     cJSON *applied;
     int robot_id;
     int robot_type;
     int changed;
+    int color_applied = 0;
     rm_err_t result = RM_OK;
 
     if (body == NULL) {
@@ -811,7 +805,12 @@ void rm_api_handle_put_config(struct mg_connection *c, struct mg_http_message *h
     changed = memcmp(before, next, RM_ROBOT_CFG_WIRE_BODY_SIZE) != 0;
     if (changed || id != NULL || type != NULL) {
         if (cfg->config_volatile) {
-            result = RM_ERR_IO;
+            if (has_color && id == NULL && type == NULL &&
+                memcmp(before + 2u, next + 2u, RM_ROBOT_CFG_WIRE_BODY_SIZE - 2u) == 0) {
+                rm_robot_cfg_set_color(cfg->robot_cfg, next[1]);
+            } else {
+                result = RM_ERR_IO;
+            }
         } else if (changed) {
             result = rm_robot_cfg_commit_raw(cfg->robot_cfg, before, next, robot_id, robot_type);
         } else {
@@ -819,6 +818,19 @@ void rm_api_handle_put_config(struct mg_connection *c, struct mg_http_message *h
         }
     }
     cJSON_Delete(body);
+    if (result == RM_OK) {
+        if (changed) {
+            apply_config(cfg, before, next);
+        }
+        if (has_color) {
+            color_applied = before[1] != next[1] ||
+                            rm_sysparam_get_robot_color(cfg->sysparam) != next[1];
+            rm_sysparam_set_robot_color(cfg->sysparam, next[1]);
+            if (!cfg->config_volatile) {
+                result = rm_sysparam_save(cfg->sysparam);
+            }
+        }
+    }
     if (result != RM_OK) {
         error_reply(c, result == RM_ERR_BUSY ? 409 : 500, "config_save_failed");
         return;
@@ -826,19 +838,21 @@ void rm_api_handle_put_config(struct mg_connection *c, struct mg_http_message *h
     body = cJSON_CreateObject();
     pending = cJSON_AddArrayToObject(body, "pending_restart");
     applied = cJSON_AddArrayToObject(body, "applied");
+    if (color_applied) {
+        cJSON_AddItemToArray(applied, cJSON_CreateString("robot_color"));
+    }
     if (changed) {
         static const struct {
             const char *name;
             unsigned first;
             unsigned last;
         } groups[] = {
-            {"module_num", 1u, 8u}, {"health", 8u, 0x12u},
+            {"module_num", 2u, 8u}, {"health", 8u, 0x12u},
             {"power", 0x12u, 0x20u}, {"shooter", 0x26u, 0xcbu},
             {"armor", 0xcbu, RM_ROBOT_CFG_WIRE_BODY_SIZE}
         };
         unsigned i;
 
-        apply_config(cfg, before, next);
         for (i = 0; i < RM_ARRAY_SIZE(groups); i++) {
             unsigned offset = groups[i].first;
 

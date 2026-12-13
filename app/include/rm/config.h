@@ -99,8 +99,8 @@
 #define RM_CFG_SERIAL_STOP_BITS  1u
 
 /* usb_loop_handler() pool high/low water marks. */
-#define RM_CFG_USB_POOL_HIGH 0x22 /* > 34 triggers a USB reset */
-#define RM_CFG_USB_POOL_LOW  0x23 /* < 35 clears the reset state */
+#define RM_CFG_USB_POOL_HIGH 58 /* ACM and NCM share the transfer descriptor pool. */
+#define RM_CFG_USB_POOL_LOW  59
 
 /* ------------------------------------------------------------------ */
 /* OLED  (/dev/rm_oled, major 260 minor 1)                             */

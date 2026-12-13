@@ -132,7 +132,7 @@
     },
     "/game/work-mode": {
       "put": {
-        "summary": "Request a referee work mode",
+        "summary": "Set the referee work mode directly",
         "responses": {
           "200": {
             "description": "Committed result or current state",
@@ -203,7 +203,7 @@
     },
     "/game/hp": {
       "put": {
-        "summary": "Set HP and optionally commit a new maximum",
+        "summary": "Set current or maximum HP in memory",
         "responses": {
           "200": {
             "description": "Committed result or current state",
@@ -344,7 +344,7 @@
           {
             "in": "header",
             "name": "Idempotency-Key",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "minLength": 1,

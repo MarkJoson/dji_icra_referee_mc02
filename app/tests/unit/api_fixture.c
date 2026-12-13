@@ -34,7 +34,8 @@ int main(int argc, char **argv)
     if (app == NULL) {
         return 2;
     }
-    cfg.address = "127.0.0.1";
+    cfg.address = getenv("MC02_TEST_BIND");
+    cfg.config_volatile = getenv("MC02_TEST_VOLATILE") != NULL;
     cfg.port = (uint16_t)strtoul(argv[3], NULL, 10);
     cfg.ws_port = (uint16_t)strtoul(argv[4], NULL, 10);
     cfg.game_state = rm_app_game_state(app);
@@ -47,9 +48,11 @@ int main(int argc, char **argv)
     game_ctx.robot_cfg = cfg.robot_cfg;
     game_ctx.sysparam = cfg.sysparam;
     game_ctx.power = cfg.power_shooter;
-    cfg.game_ctx = &game_ctx;
+    cfg.armor_ir = rm_app_armor(app);
     rm_api_mode_set_enabled(1);
     rm_game_enter_offline_mode(&game_ctx);
+    rm_game_state_set_shoot_heat(cfg.game_state, 0u, 25.0f);
+    rm_shooter_set_heat(cfg.power_shooter, 0u, 25.0f);
     api = rm_api_server_create(&cfg);
     if (api == NULL || rm_api_server_start(api) != RM_OK) {
         if (api != NULL) {
@@ -61,14 +64,13 @@ int main(int argc, char **argv)
     }
     (void)signal(SIGTERM, finish);
     status.enabled = 1;
-    status.usb = RM_API_USB_UP;
+    status.usb = getenv("MC02_TEST_USB_UP") != NULL ? RM_API_USB_UP : RM_API_USB_DOWN;
     status.service = RM_API_SERVICE_ON;
     while (!stopped) {
         status.clients = (unsigned)rm_api_server_ws_client_count(api);
         rm_api_server_set_status(api, &status);
-        rm_api_server_poll(api);
+        rm_api_server_poll(api, 5);
         rm_light_mgr_step(cfg.light_mgr, rm_now_ms());
-        rm_sleep_ms(5u);
     }
     rm_api_server_destroy(api);
     rm_app_destroy(app);

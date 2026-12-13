@@ -56,7 +56,6 @@
  * its two bytes are swapped into wire order.
  */
 #define RM_HIT_ARMOR_TYPE_MASK 0x03u
-#define RM_HIT_DAMAGE_MASK     0xffffu
 #define RM_HIT_SHOOTER_MASK    0x1fu
 
 typedef struct rm_armor_node {
@@ -102,6 +101,7 @@ struct rm_armor_ir {
     uint32_t node_cnt;
 
     rm_armor_hit_hist_t hit[RM_ARMOR_HIT_SLOTS];
+    uint64_t hit_light_until[2];
 };
 
 /* ------------------------------------------------------------------ */
@@ -170,6 +170,20 @@ int rm_ir_update(rm_armor_ir_t *ai)
     if (ai == NULL) {
         return RM_ERR_PARAM;
     }
+    (void)rm_mutex_lock(&ai->lock);
+    if (ai->cfg.game_state != NULL) {
+        static const uint32_t bits[] = {RM_LIGHT_BIT_ARMOR_17MM, RM_LIGHT_BIT_ARMOR_42MM};
+        uint64_t now = rm_now_ms();
+        unsigned i;
+
+        for (i = 0u; i < RM_ARRAY_SIZE(bits); i++) {
+            if (ai->hit_light_until[i] != 0u && now >= ai->hit_light_until[i]) {
+                rm_game_state_clear_light_effect_bits(ai->cfg.game_state, bits[i]);
+                ai->hit_light_until[i] = 0u;
+            }
+        }
+    }
+    (void)rm_mutex_unlock(&ai->lock);
     if (ai->ir == NULL) {
         ai->ir_raw = 0u;
         return 0;
@@ -911,6 +925,38 @@ void rm_armor_ir_cmd_cb(rm_armor_ir_t *ai, uint32_t code)
 /* Armor hit forwarding (golden armor_hit_forward_handle)              */
 /* ------------------------------------------------------------------ */
 
+int rm_armor_hit_seen(rm_armor_hit_history_t *history, const uint8_t *frame,
+                      size_t len)
+{
+    uint8_t report[RM_ARMOR_HIT_REPORT_SIZE] = {0};
+    size_t end = len < RM_ARMOR_HIT_FRAME_SIZE ? len : RM_ARMOR_HIT_FRAME_SIZE;
+    unsigned i;
+
+    /* A retried report repeats its sender, sequence, and hit data. */
+    memcpy(report, frame + RM_ARMOR_HIT_SOURCE_OFFSET, end - RM_ARMOR_HIT_SOURCE_OFFSET);
+    for (i = 0u; i < history->count; i++) {
+        if (memcmp(history->reports[i], report, sizeof(report)) == 0) {
+            return 1;
+        }
+    }
+    memcpy(history->reports[history->next], report, sizeof(report));
+    history->next = (uint8_t)((history->next + 1u) % RM_ARMOR_HIT_SAMPLES);
+    if (history->count < RM_ARMOR_HIT_SAMPLES) {
+        history->count++;
+    }
+    return 0;
+}
+
+uint16_t rm_armor_hit_value(const uint8_t *payload)
+{
+    float value = rm_get_le_f32(payload + 4u);
+
+    if (!(value > 0.0f)) {
+        return 0u;
+    }
+    return value >= (float)UINT16_MAX ? UINT16_MAX : (uint16_t)value;
+}
+
 void rm_armor_hit_forward_handle(rm_armor_ir_t *ai, const uint8_t *frame,
                                  size_t len, const uint32_t *timestamp_sec,
                                  const uint32_t *timestamp_usec)
@@ -952,7 +998,7 @@ void rm_armor_hit_forward_handle(rm_armor_ir_t *ai, const uint8_t *frame,
         }
     }
     armor_type = (uint8_t)(d[8] & RM_HIT_ARMOR_TYPE_MASK);
-    damage = rm_get_le32(d + 4u);
+    damage = rm_armor_hit_value(d);
     /*
      * Hit report word (wire BE32): [armor type][damage BE16][shooter 5b].
      * The golden MIPS sequence inserts damage little-endian, then swaps the
@@ -975,12 +1021,12 @@ void rm_armor_hit_forward_handle(rm_armor_ir_t *ai, const uint8_t *frame,
                                    RM_CMD_ARMOR_HIT_FWD,
                                    report, sizeof(report));
     }
-    if (armor_type == 2u && ai->cfg.game_state != NULL) {
+    if ((armor_type == 1u || armor_type == 2u) && ai->cfg.game_state != NULL) {
+        (void)rm_mutex_lock(&ai->lock);
         rm_game_state_set_light_effect_bits(ai->cfg.game_state,
-                                            RM_LIGHT_BIT_ARMOR_42MM);
-    } else if (armor_type == 1u && ai->cfg.game_state != NULL) {
-        rm_game_state_set_light_effect_bits(ai->cfg.game_state,
-                                            RM_LIGHT_BIT_ARMOR_17MM);
+            armor_type == 1u ? RM_LIGHT_BIT_ARMOR_17MM : RM_LIGHT_BIT_ARMOR_42MM);
+        ai->hit_light_until[armor_type - 1u] = rm_now_ms() + RM_ARMOR_HIT_LIGHT_MS;
+        (void)rm_mutex_unlock(&ai->lock);
     }
 }
 

@@ -8,6 +8,7 @@
 #   * a connected Wi-Fi state: fixtures/fake_wifi/bin/iwinfo is prepended to
 #     PATH and reports SSID "TESTWIFI", so WIFI_UpdateConnStat() takes the
 #     normal path (no RM_WIFI shortcut in the application).
+#   * an explicit Wi-Fi mode selection for the legacy UDP smoke checks.
 #
 # Usage: qemu_smoke.sh [--elf PATH]
 #   --elf defaults to $MC02_BUILD_APP/mips/wifiapp_v2
@@ -38,6 +39,13 @@ for n in ttyATH0 ttyGS0; do
   tgt=$(readlink "$ROOTFS/dev/$n" 2>/dev/null || true)
   [ -n "$tgt" ] && [ -e "$tgt" ] || ln -sfn /dev/ptmx "$ROOTFS/dev/$n"
 done
+SMOKE_ROOTFS=$(mktemp -d) || exit 1
+trap 'rm -rf -- "$SMOKE_ROOTFS"' EXIT
+cp -as -- "$ROOTFS/." "$SMOKE_ROOTFS/" || exit 1
+MODE_FILE="$SMOKE_ROOTFS/etc/robomaster/config/api_mode"
+rm -f -- "$MODE_FILE" || exit 1
+printf '0\n' >"$MODE_FILE" || exit 1
+
 mkdir -p "$MC02_BUILD_APP"
 [ -x "$MAP" ] || gcc -shared -fPIC -o "$MAP" "$FIXTURES/hostmap.c"
 rm -f "$LOG" "$IRLOG" /tmp/wifi.info /tmp/rm_deamon.client /tmp/rm_deamon.server
@@ -46,9 +54,9 @@ python3 -I "$FIXTURES/feed_ir.py" --fifo "$ROOTFS/dev/rm_gpio_ir" --count 400 --
   >"$IRLOG" 2>&1 &
 IRPID=$!
 PATH="$FIXTURES/fake_wifi/bin:$PATH" LD_PRELOAD="$MAP" \
-  qemu-mips -B 0x10000 -L "$ROOTFS" -strace "$ELF" </dev/null >"$LOG" 2>&1 &
+  qemu-mips -B 0x10000 -L "$SMOKE_ROOTFS" -strace "$ELF" </dev/null >"$LOG" 2>&1 &
 PID=$!
-trap 'kill $PID $IRPID 2>/dev/null' EXIT
+trap 'kill "$PID" "$IRPID" 2>/dev/null; rm -rf -- "$SMOKE_ROOTFS"' EXIT
 ok=0
 for i in $(seq 1 200); do
   grep -q "bind(.*htons(60000)" "$LOG" && { ok=1; break; }

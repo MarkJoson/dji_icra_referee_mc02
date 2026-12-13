@@ -93,40 +93,40 @@ static void rc_update_vital_mask(rm_robot_cfg_t *rc)
     uint32_t lo = 0u;
 
     if ((w[5] & RC_CFG_BIT_ARMORS) != 0u) {
-        hi |= RM_MOD_MASK_ARMORS;
+        lo |= RM_MOD_MASK_ARMORS;
     }
     if ((w[5] & RC_CFG_BIT_SPEEDMON_PAIR) != 0u) {
-        hi |= RM_MOD_MASK_SPEEDMON0_2;
+        lo |= RM_MOD_MASK_SPEEDMON0_2;
     }
     if ((w[5] & RC_CFG_BIT_SPEEDMON1) != 0u) {
-        hi |= RM_MOD_MASK_SPEEDMON1;
+        lo |= RM_MOD_MASK_SPEEDMON1;
     }
     if ((w[5] & RC_CFG_BIT_RFID) != 0u) {
-        hi |= RM_MOD_MASK_RFID;
+        lo |= RM_MOD_MASK_RFID;
     }
     if ((w[5] & RC_CFG_BIT_CAMERA) != 0u) {
-        hi |= RM_MOD_MASK_CAMERA;
+        lo |= RM_MOD_MASK_CAMERA;
     }
     if ((w[5] & RC_CFG_BIT_POWERMGR) != 0u) {
-        hi |= RM_MOD_MASK_POWERMGR;
+        lo |= RM_MOD_MASK_POWERMGR;
     }
     if ((w[5] & RC_CFG_BIT_LIGHT_IND) != 0u) {
-        hi |= RM_MOD_MASK_LIGHT_IND;
+        lo |= RM_MOD_MASK_LIGHT_IND;
     }
     if ((w[6] & RC_CFG_BIT_LOCATOR) != 0u) {
-        hi |= RM_MOD_MASK_LOCATOR;
+        lo |= RM_MOD_MASK_LOCATOR;
     }
     if ((w[6] & RC_CFG_BIT_CAPMGR) != 0u) {
-        hi |= RM_MOD_MASK_CAPMGR;
+        lo |= RM_MOD_MASK_CAPMGR;
     }
     if ((w[6] & RC_CFG_BIT_EXT_A) != 0u) {
-        hi |= RM_MOD_MASK_EXT_A;
+        lo |= RM_MOD_MASK_EXT_A;
     }
     if ((w[7] & RC_CFG_BIT_EXT_B) != 0u) {
-        hi |= RM_MOD_MASK_EXT_B;
+        lo |= RM_MOD_MASK_EXT_B;
     }
     if ((w[7] & RC_CFG_BIT_EXT_C) != 0u) {
-        hi |= RM_MOD_MASK_EXT_C;
+        lo |= RM_MOD_MASK_EXT_C;
     }
     rc->vital_hi = hi;
     rc->vital_lo = lo;
@@ -151,6 +151,10 @@ static const uint8_t *rc_default_table(uint8_t robot_type)
         return k_default_cfg_type_42;
     case 0x43:
         return k_default_cfg_type_43;
+    case 6:
+    case 7:
+    case 8:
+        /* Stock has no templates for these station types. */
     case 0x80:
         return k_default_cfg_type_80;
     default:
@@ -226,6 +230,13 @@ uint32_t rm_robot_cfg_type_to_param_id(uint8_t robot_type)
         return 10u;
     case 0x80:
         return 7u;
+    /* Keep the station types' records separate from the stock records. */
+    case 6:
+        return 0x0eu;
+    case 7:
+        return 0x0fu;
+    case 8:
+        return 0x10u;
     default:
         return 0u;
     }
@@ -518,6 +529,14 @@ uint8_t rm_robot_cfg_get_color(rm_robot_cfg_t *rc)
     return value;
 }
 
+void rm_robot_cfg_set_color(rm_robot_cfg_t *rc, uint8_t color)
+{
+    (void)rm_mutex_lock(&rc->lock);
+    rc->work[1] = color;
+    rm_crc16_append(rc->work, sizeof(rc->work));
+    (void)rm_mutex_unlock(&rc->lock);
+}
+
 void rm_robot_cfg_get_module_num(rm_robot_cfg_t *rc, uint8_t out[6])
 {
     if (rc == NULL || out == NULL) {
@@ -586,7 +605,7 @@ void rm_robot_cfg_get_heat_limit(rm_robot_cfg_t *rc, uint32_t idx,
     (void)rm_mutex_lock(&rc->lock);
     entry = rc->work + RC_OFF_HEAT + idx * RC_HEAT_STRIDE;
     out->threshold = (uint16_t)rc_ld_be16(entry);
-    out->ratio = entry[8];
+    out->ratio = entry[0x10u];
     out->cd = (uint16_t)rc_ld_be16(entry + 0x11u);
     (void)rm_mutex_unlock(&rc->lock);
 }
@@ -653,7 +672,7 @@ void rm_robot_cfg_set_heat_limit(rm_robot_cfg_t *rc, uint32_t idx,
     (void)rm_mutex_lock(&rc->lock);
     entry = rc->work + RC_OFF_HEAT + idx * RC_HEAT_STRIDE;
     rm_put_be16(entry, heat->threshold);
-    entry[8] = heat->ratio;
+    entry[0x10u] = heat->ratio;
     rm_put_be16(entry + 0x11u, heat->cd);
     (void)rm_mutex_unlock(&rc->lock);
 }

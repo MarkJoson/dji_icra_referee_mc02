@@ -798,15 +798,9 @@ void rm_housekeep_usb_tick(rm_housekeep_t *hk)
     /*
      * Golden usb_loop_handler() hysteresis: latch once when the TD pool
      * reaches the high-water mark and release the latch below the low-water
-     * mark.  There is exactly one recovery flag; it is consumed by
-     * transport_mux, which clears it only after a successful USB reopen.
+     * mark. The transport consumes each request and follows its own retry policy.
      */
     if (hk->usb_latched == 0) {
-        /*
-         * Golden: k_usb_pool_hi < pool_count, i.e. strictly count > 34
-         * (35 or more); the release is strictly count < 35.  There is no
-         * latch/unlatch toggling while the count stays at 34.
-         */
         if (count > RM_CFG_USB_POOL_HIGH) {
             hk->usb_latched = 1;
             if (hk->cfg.engine != NULL) {
@@ -818,9 +812,7 @@ void rm_housekeep_usb_tick(rm_housekeep_t *hk)
     } else if (count < RM_CFG_USB_POOL_LOW) {
         /*
          * Release only the housekeeping latch so a later high-water event
-         * can request another recovery.  The pending flag itself belongs
-         * to transport_mux and is cleared there solely after a successful
-         * USB reopen (golden g_com_usb_reset_pending).
+         * can request another recovery.
          */
         hk->usb_latched = 0;
     }

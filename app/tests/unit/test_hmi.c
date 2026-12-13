@@ -1008,23 +1008,16 @@ static void assert_logo_frame(fixture_t *fx, const char *header)
     rm_canvas_destroy(expected);
 }
 
-static void assert_status_frame(fixture_t *fx, const char *ip,
-                                const char *const rows[3], unsigned selected)
+static void assert_status_frame(fixture_t *fx, const char *const rows[5])
 {
     rm_canvas_t *expected = rm_canvas_create(NULL);
     uint8_t oled[RM_CFG_OLED_FRAME_SIZE];
     unsigned row;
 
     TEST_ASSERT(expected != NULL);
-    (void)rm_canvas_gb_text(expected, 2, 0, ip, 0);
-    (void)rm_canvas_gb_text(expected, 2, 12, "HTTP 8080 / WS 8081", 0);
-    for (row = 0u; row < 3u; row++) {
-        int y = 24 + (int)row * 13;
-
-        if (row == selected) {
-            rm_canvas_fill_rect(expected, 0, y, RM_UI_WIDTH - 1, y + 11, 1);
-        }
-        (void)rm_canvas_gb_text(expected, 2, y, rows[row], row == selected);
+    for (row = 0u; row < 5u; row++) {
+        (void)rm_canvas_gb_line(expected, 2, (int)row * 12, rows[row], 0,
+                                RM_UI_WIDTH - 1);
     }
     rm_hal_mock_oled_get_fb(fx->hal, oled);
     TEST_ASSERT_MEM_EQ(oled, rm_canvas_data(expected), RM_UI_FB_SIZE);
@@ -1033,8 +1026,10 @@ static void assert_status_frame(fixture_t *fx, const char *ip,
 
 static void test_api_layout(void)
 {
-    static const char *const top_rows[] = {"Speed: n/a", "Angle: n/a", "UWB: n/a"};
-    static const char *const last_rows[] = {"Angle: n/a", "UWB: n/a", "Buff: n/a"};
+    const char *top_rows[] = {"IP 192.168.77.1", "HTTP 8080 / WS 8081",
+                              "Red #4 Standard", "Speed --/0", "HP40/100 H0/0"};
+    static const char *const last_rows[] = {"Power --", "Buffer --", "WiFi --",
+                                           "Angle --", "Buff: --"};
     fixture_t fx;
     rm_hmi_cfg_t cfg = {0};
     rm_api_status_t api = {
@@ -1061,29 +1056,69 @@ static void test_api_layout(void)
     refresh_hmi(&fx, 0u);
     TEST_ASSERT_EQ_INT(rm_canvas_get_pixel(rm_hmi_canvas(fx.hmi), 3, 4), 0);
     rm_sysparam_set_factory_pending(fx.sp, 2u);
+    rm_sysparam_set_robot_type(fx.sp, 1u);
+    rm_sysparam_set_robot_id(fx.sp, 4u);
+    rm_sysparam_set_robot_color(fx.sp, 1u);
+    rm_game_state_set_max_hp(fx.gs, 100);
+    rm_game_state_set_cur_hp(fx.gs, 40);
     refresh_hmi(&fx, 2000u);
     assert_logo_frame(&fx, "USB:UP API:ON");
 
     test_physical_enter(&fx, 2100u);
     refresh_hmi(&fx, 2150u);
     TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->name, "RealTimeDataPage");
-    TEST_ASSERT_EQ_INT(rm_ui_nav_current(nav)->child_count, 4);
-    assert_status_frame(&fx, "IP 192.168.77.1", top_rows, 0u);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_current(nav)->line_count, 3);
+    assert_status_frame(&fx, top_rows);
+    {
+        static const char *const wide_rows[] = {
+            "192.168.77.1:8080", "B#117 LongRobot123", "Speed 12.5/0 5.0Hz",
+            "HP65535/65535 WS 8081", "H12345/32767"
+        };
+        uint8_t names[0x0f + 0x90] = {0};
+        uint8_t shot[0x26] = {0};
+
+        memcpy(names + 0x0fu, "LongRobot123", 12u);
+        TEST_ASSERT_EQ_INT(rm_ui_i18n_load_dynamic(rm_hmi_i18n(fx.hmi), names, sizeof(names)), RM_OK);
+        rm_sysparam_set_robot_id(fx.sp, 117u);
+        rm_sysparam_set_robot_type(fx.sp, 0x41u);
+        rm_game_state_set_max_hp(fx.gs, 65535);
+        rm_game_state_set_cur_hp(fx.gs, 65535);
+        rm_game_state_set_shoot_heat(fx.gs, 0u, 12345.0f);
+        rm_game_state_set_shoot_heat_threshold(fx.gs, 0u, 32767.0f);
+        shot[2] = 9u;
+        shot[15] = 1u;
+        rm_put_le_f32(shot + 16, 12.5f);
+        rm_put_le_f32(shot + 20, 5.0f);
+        TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_SHOOTER_DETECT, shot, sizeof(shot)) != 0u);
+        refresh_hmi(&fx, 2170u);
+        assert_status_frame(&fx, wide_rows);
+
+        rm_sysparam_set_robot_id(fx.sp, 4u);
+        rm_sysparam_set_robot_type(fx.sp, 1u);
+        rm_game_state_set_max_hp(fx.gs, 100);
+        rm_game_state_set_cur_hp(fx.gs, 40);
+        rm_game_state_set_shoot_heat(fx.gs, 0u, 0.0f);
+        rm_game_state_set_shoot_heat_threshold(fx.gs, 0u, 0.0f);
+        top_rows[3] = "Speed 12.5/0 5.0Hz";
+    }
     rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ENTER_LONG);
     TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->name, "FunctionPage");
     TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->child_lines[8], "API Mode");
     rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ESC);
     TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->name, "RealTimeDataPage");
 
-    for (i = 0u; i < 3u; i++) {
+    for (i = 0u; i < 2u; i++) {
         rm_hmi_inject_key(fx.hmi, RM_UI_KEY_DOWN);
     }
-    TEST_ASSERT_EQ_INT(rm_ui_nav_current(nav)->selected, 4);
-    assert_status_frame(&fx, "IP 192.168.77.1", last_rows, 2u);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_current(nav)->selected, 3);
+    assert_status_frame(&fx, last_rows);
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_DOWN);
+    TEST_ASSERT_EQ_INT(rm_ui_nav_current(nav)->selected, 1);
     api.usb = RM_API_USB_DOWN;
     api.service = RM_API_SERVICE_WAIT;
     refresh_hmi(&fx, 2250u);
-    assert_status_frame(&fx, "IP --", last_rows, 2u);
+    top_rows[0] = "IP --";
+    assert_status_frame(&fx, top_rows);
     rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ESC);
     TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->name, "MainPage");
     assert_logo_frame(&fx, "USB:DOWN API:WAIT");
@@ -1110,6 +1145,8 @@ static void test_api_layout(void)
 
     api.restart_seconds = 5u;
     refresh_hmi(&fx, 2650u);
+    rm_hmi_inject_key(fx.hmi, RM_UI_KEY_ESC);
+    TEST_ASSERT_STR_EQ(rm_ui_nav_current(nav)->name, "ApiModePage");
     expected = rm_canvas_create(NULL);
     TEST_ASSERT(expected != NULL);
     (void)rm_canvas_gb_text(expected, 2, 25, "Restarting in 5s", 0);

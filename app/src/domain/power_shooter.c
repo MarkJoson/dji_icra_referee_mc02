@@ -742,6 +742,9 @@ uint32_t rm_shooter_heat_cd(rm_power_shooter_t *ps, uint32_t shooter_id,
         cd += cd;
     }
     ratio = (float)row->heat_ratio;
+    if (ratio <= 0.0f) {
+        ratio = 10.0f;
+    }
     row->heat -= cd / ratio;
     if (row->heat < 0.0f) {
         row->heat = 0.0f;

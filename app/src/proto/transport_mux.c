@@ -23,6 +23,9 @@
 #include "rm/domain/module_bits.h"
 #include "proto_internal.h"
 
+#define USB_REOPEN_INITIAL_MS 1000u
+#define USB_REOPEN_MAX_MS     5000u
+
 /* Golden rodata at 0x004499d8 (k_protocol_forward_frame_magic). */
 const uint8_t rm_proto_forward_magic[16] = {
     0xf7u, 0x54u, 0xe7u, 0x2bu, 0x1cu, 0x7fu, 0x96u, 0x58u,
@@ -220,6 +223,10 @@ static void rx_handle_frame(rm_proto_engine_t *engine, uint8_t source_port,
     uint16_t module_info;
     uint16_t local_info;
     uint8_t module_byte;
+    uint8_t robot_type;
+    uint8_t robot_id;
+    uint8_t module_type;
+    uint8_t module_attr;
     uint8_t rc;
     size_t consumed = 0u;
     size_t internal_len;
@@ -244,9 +251,10 @@ static void rx_handle_frame(rm_proto_engine_t *engine, uint8_t source_port,
     }
 
     /* protocol_extract(): robot identity must match (0xff wildcard). */
-    if (!(frame.sender_robot_type == engine->robot_type ||
+    rm_proto_engine_get_local_info(engine, &robot_type, &robot_id, &module_type, &module_attr);
+    if (!(frame.sender_robot_type == robot_type ||
           frame.sender_robot_type == 0xffu) ||
-        !(frame.sender_robot_id == engine->robot_id ||
+        !(frame.sender_robot_id == robot_id ||
           frame.sender_robot_id == 0xffu)) {
         (void)rm_mutex_lock(&engine->mutex);
         engine->stats.rx_dropped++;
@@ -274,15 +282,14 @@ static void rx_handle_frame(rm_proto_engine_t *engine, uint8_t source_port,
                             frame.receiver_module_attr);
     module_info = (uint16_t)(((uint16_t)frame.receiver_robot_type << 8) |
                              module_byte);
-    local_info = (uint16_t)(((uint16_t)engine->module_type << 8) |
-                            engine->module_attr);
+    local_info = (uint16_t)(((uint16_t)module_type << 8) | module_attr);
     rc = 0u;
     if (module_info != local_info) {
         rc = 12u;
         if (frame.receiver_robot_type == 0xffu ||
-            frame.receiver_robot_type == engine->module_type) {
+            frame.receiver_robot_type == module_type) {
             if ((module_byte & 0xe0u) == 0xe0u ||
-                ((module_byte ^ engine->module_attr) & 0xe0u) == 0u) {
+                ((module_byte ^ module_attr) & 0xe0u) == 0u) {
                 /*
                  * Golden protocol_extract(): the 0x1f attribute means
                  * "broadcast to the module group", so the frame must be
@@ -292,7 +299,7 @@ static void rx_handle_frame(rm_proto_engine_t *engine, uint8_t source_port,
                  */
                 rc = 11u;
                 if ((module_byte & 0x1fu) != 0x1fu) {
-                    rc = ((module_byte ^ engine->module_attr) & 0x1fu) == 0u
+                    rc = ((module_byte ^ module_attr) & 0x1fu) == 0u
                              ? 11u
                              : 12u;
                 }
@@ -420,10 +427,14 @@ rm_err_t rm_proto_transport_open(rm_proto_engine_t *engine)
         return rc == RM_OK ? RM_ERR_IO : rc;
     }
     (void)rm_mutex_lock(&engine->usb_io_mutex);
-    (void)hal->ops->serial_open(hal, RM_SERIAL_USB, RM_CFG_SERIAL_BAUD,
+    rc = hal->ops->serial_open(hal, RM_SERIAL_USB, RM_CFG_SERIAL_BAUD,
                                 RM_CFG_SERIAL_DATA_BITS, RM_CFG_SERIAL_PARITY,
                                 RM_CFG_SERIAL_STOP_BITS, &engine->usb);
     (void)rm_mutex_unlock(&engine->usb_io_mutex);
+    (void)rm_mutex_lock(&engine->mutex);
+    engine->usb_reopen_delay_ms = rc == RM_OK ? 0u : USB_REOPEN_INITIAL_MS;
+    engine->usb_reopen_at_ms = rc == RM_OK ? 0u : rm_now_ms() + USB_REOPEN_INITIAL_MS;
+    (void)rm_mutex_unlock(&engine->mutex);
     if (!rm_api_mode_enabled()) {
         (void)hal->ops->udp_open(hal, RM_UDP_ROLE_SERVER, &engine->server_udp);
         (void)hal->ops->udp_open(hal, RM_UDP_ROLE_RMTOOL, &engine->rmtool_udp);
@@ -534,6 +545,10 @@ void rm_proto_engine_set_usb_reset_pending(rm_proto_engine_t *engine,
     }
     (void)rm_mutex_lock(&engine->mutex);
     engine->usb_reset_pending = pending != 0 ? 1 : 0;
+    if (!pending) {
+        engine->usb_reopen_at_ms = 0u;
+        engine->usb_reopen_delay_ms = 0u;
+    }
     (void)rm_mutex_unlock(&engine->mutex);
 }
 
@@ -545,35 +560,45 @@ int rm_proto_engine_usb_reset_pending(rm_proto_engine_t *engine)
         return 0;
     }
     (void)rm_mutex_lock(&engine->mutex);
-    pending = engine->usb_reset_pending;
+    pending = engine->usb_reset_pending || engine->usb_reopen_at_ms != 0u;
     (void)rm_mutex_unlock(&engine->mutex);
     return pending;
 }
 
 static void engine_usb_recover(rm_proto_engine_t *engine)
 {
-    rm_hal_ops_t *ops;
-    rm_err_t rc;
-    int pending;
+    const rm_hal_ops_t *ops;
+    const uint64_t now = rm_now_ms();
+    rm_err_t result;
+    unsigned delay;
+    int reset;
 
     if (engine->hal == NULL) {
         return;
     }
     (void)rm_mutex_lock(&engine->mutex);
-    pending = engine->usb_reset_pending;
-    (void)rm_mutex_unlock(&engine->mutex);
-    if (pending == 0) {
+    reset = engine->usb_reset_pending;
+    if (reset) {
+        engine->usb_reset_pending = 0;
+        delay = USB_REOPEN_INITIAL_MS;
+    } else if (engine->usb_reopen_at_ms == 0u || now < engine->usb_reopen_at_ms) {
+        (void)rm_mutex_unlock(&engine->mutex);
         return;
+    } else {
+        delay = engine->usb_reopen_delay_ms * 2u;
+        if (delay > USB_REOPEN_MAX_MS) {
+            delay = USB_REOPEN_MAX_MS;
+        }
     }
-    ops = (rm_hal_ops_t *)engine->hal->ops;
+    engine->usb_reopen_at_ms = 0u;
+    engine->usb_reopen_delay_ms = delay;
+    (void)rm_mutex_unlock(&engine->mutex);
+
+    ops = engine->hal->ops;
     if (ops->serial_open == NULL || ops->serial_close == NULL) {
         return;
     }
     /*
-     * com_rcv/com_forword: deinit, init; the pending flag is cleared only
-     * when the reopen succeeds so a failed attempt retries on the next
-     * rx-loop pass instead of losing the recovery request.
-     *
      * usb_io_mutex makes the close/free/reopen atomic with respect to any
      * concurrent TX write or fd query: a writer either sees the old live
      * handle (and finishes before the close) or the new one/NULL.
@@ -583,18 +608,21 @@ static void engine_usb_recover(rm_proto_engine_t *engine)
         (void)ops->serial_close(engine->usb);
         engine->usb = NULL;
     }
-    if (ops->usb_reset != NULL) {
+    if (reset && ops->usb_reset != NULL) {
         (void)ops->usb_reset(engine->hal);
     }
-    rc = ops->serial_open(engine->hal, RM_SERIAL_USB, RM_CFG_SERIAL_BAUD,
-                          RM_CFG_SERIAL_DATA_BITS, RM_CFG_SERIAL_PARITY,
-                          RM_CFG_SERIAL_STOP_BITS, &engine->usb);
-    if (rc == RM_OK && engine->usb != NULL) {
+    result = ops->serial_open(engine->hal, RM_SERIAL_USB, RM_CFG_SERIAL_BAUD,
+                             RM_CFG_SERIAL_DATA_BITS, RM_CFG_SERIAL_PARITY,
+                             RM_CFG_SERIAL_STOP_BITS, &engine->usb);
+    (void)rm_mutex_unlock(&engine->usb_io_mutex);
+
+    if (result != RM_OK) {
         (void)rm_mutex_lock(&engine->mutex);
-        engine->usb_reset_pending = 0;
+        if (engine->usb_reopen_delay_ms != 0u) {
+            engine->usb_reopen_at_ms = rm_now_ms() + delay;
+        }
         (void)rm_mutex_unlock(&engine->mutex);
     }
-    (void)rm_mutex_unlock(&engine->usb_io_mutex);
 }
 
 static void forward_process_uart(rm_proto_engine_t *engine, const uint8_t *buf,

@@ -28,6 +28,7 @@
 #include "cJSON.h"
 #endif
 #include "rm/osal/osal.h"
+#include "rm/osal/proc_exec.h"
 
 struct rm_app {
     rm_app_cfg_t cfg;
@@ -175,19 +176,42 @@ int rm_app_poll_api(rm_app_t *app)
     rm_api_status_t status = rm_api_server_status(app->api);
     uint64_t now = rm_now_ms();
     int requested = __atomic_exchange_n(&app->api_request, 0, __ATOMIC_ACQ_REL);
-    int enabling = requested && !rm_api_mode_enabled();
+    int enabled = rm_api_mode_enabled();
 
-    if (enabling || now >= app->api_probe_ms) {
-        status.usb = app_api_probe_usb();
-        app->api_probe_ms = now + (enabling || status.enabled ? 250u : 1000u);
-    }
-    if (requested && rm_api_mode_enabled() && app->api_restart_ms == 0u) {
+    if (requested && !enabled) {
+        if (rm_api_mode_save_config(1) == RM_OK) {
+            rm_game_mon_enable_api(app->game_mon);
+            enabled = 1;
+            if (rm_game_state_get_work_mode(app->game_state) == 0u) {
+                rm_game_enter_offline_mode(&app->game_ctx);
+            }
+#ifdef __mips__
+            {
+                const char *argv[] = {"killall", "-q", "wpa_supplicant", "udhcpc", NULL};
+
+                (void)rm_proc_run(argv, 1000u, NULL);
+            }
+#endif
+        } else {
+            (void)snprintf(status.error, sizeof(status.error), "Save mode failed");
+        }
+    } else if (requested && enabled && app->api_restart_ms == 0u) {
         if (rm_api_mode_save_config(0) == RM_OK) {
             app->api_restart_ms = now + 5000u;
             status.error[0] = '\0';
         } else {
             (void)snprintf(status.error, sizeof(status.error), "Save mode failed");
         }
+    }
+    if (status.enabled != enabled) {
+        status.error[0] = '\0';
+        app->api_retry_ms = 0u;
+        app->api_probe_ms = 0u;
+    }
+    status.enabled = enabled;
+    if (now >= app->api_probe_ms) {
+        status.usb = app_api_probe_usb();
+        app->api_probe_ms = now + (enabled ? 250u : 1000u);
     }
     if (app->api_restart_ms != 0u) {
         if (now >= app->api_restart_ms) {
@@ -196,19 +220,11 @@ int rm_app_poll_api(rm_app_t *app)
         status.restart_seconds = (unsigned)((app->api_restart_ms - now + 999u) / 1000u);
     }
 
-    if (enabling || rm_api_mode_enabled()) {
-        int ready = status.usb == RM_API_USB_UP;
-        int start_failed = 0;
-
-        if (!ready) {
-            rm_api_server_stop(app->api);
-            status.service = RM_API_SERVICE_WAIT;
-        } else if (!rm_api_server_is_running(app->api) &&
-                   (enabling || now >= app->api_retry_ms)) {
+    if (enabled) {
+        if (!rm_api_server_is_running(app->api) && now >= app->api_retry_ms) {
             status.service = RM_API_SERVICE_START;
             rm_api_server_set_status(app->api, &status);
             if (rm_api_server_start(app->api) != RM_OK) {
-                start_failed = 1;
                 status.service = RM_API_SERVICE_ERR;
                 app->api_retry_ms = now + 1000u;
                 (void)snprintf(status.error, sizeof(status.error), "%s",
@@ -219,29 +235,22 @@ int rm_app_poll_api(rm_app_t *app)
                 status.error[0] = '\0';
             }
         }
-        if (enabling && !start_failed) {
-            if (rm_api_mode_save_config(1) == RM_OK) {
-                rm_game_mon_enable_api(app->game_mon);
-                if (rm_game_state_get_work_mode(app->game_state) == 0u) {
-                    rm_game_enter_offline_mode(&app->game_ctx);
-                }
-                status.error[0] = '\0';
-            } else {
-                rm_api_server_stop(app->api);
-                status.service = RM_API_SERVICE_ERR;
-                (void)snprintf(status.error, sizeof(status.error), "Save mode failed");
-            }
-        }
+    } else {
+        rm_api_server_stop(app->api);
+        status.service = RM_API_SERVICE_WAIT;
+        status.clients = 0u;
     }
-    status.enabled = rm_api_mode_enabled();
     rm_api_server_set_status(app->api, &status);
-    if (status.enabled) {
-        rm_api_server_poll(app->api);
+    if (rm_api_server_is_running(app->api)) {
+        rm_api_server_poll(app->api, 10);
         status.clients = (unsigned)rm_api_server_ws_client_count(app->api);
         rm_api_server_set_status(app->api, &status);
+    } else {
+        rm_sleep_ms(enabled ? 10u : 100u);
     }
 #else
     RM_UNUSED(app);
+    rm_sleep_ms(100u);
 #endif
     return 0;
 }
@@ -251,21 +260,26 @@ static void app_lifecycle_request(rm_app_t *app, int action)
     if (app == NULL) {
         return;
     }
-    app->lifecycle_last = action == 0 ? 1 : 2;
+    app->lifecycle_last = action == RM_APP_LIFECYCLE_REBOOT ? 2 : 1;
     app->lifecycle_count++;
     if (app->cfg.lifecycle != NULL) {
         app->cfg.lifecycle(app->cfg.lifecycle_user, action);
     }
 }
 
-static void app_lifecycle_restart(void *user)
+static void app_lifecycle_exit(void *user)
 {
-    app_lifecycle_request((rm_app_t *)user, 0);
+    app_lifecycle_request((rm_app_t *)user, RM_APP_LIFECYCLE_EXIT);
 }
 
 static void app_lifecycle_reboot(void *user)
 {
-    app_lifecycle_request((rm_app_t *)user, 1);
+    app_lifecycle_request((rm_app_t *)user, RM_APP_LIFECYCLE_REBOOT);
+}
+
+static void app_lifecycle_restart(void *user)
+{
+    app_lifecycle_request((rm_app_t *)user, RM_APP_LIFECYCLE_RESTART);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1268,7 +1282,7 @@ static rm_err_t app_create_l4(rm_app_t *app)
     lcfg.wifi_ssid = app_wifi_ssid;
     lcfg.sync_identity = app_sync_identity_hook;
     lcfg.reboot = app_lifecycle_reboot;
-    lcfg.exit_app = app_lifecycle_restart;
+    lcfg.exit_app = app_lifecycle_exit;
     lcfg.language_update = app_language_update;
     lcfg.user = app;
     lcfg.tick_ms = app->cfg.linktest_tick_ms;
@@ -1303,14 +1317,12 @@ static rm_err_t app_create_l4(rm_app_t *app)
 
         api.port = RM_CFG_HTTP_API_PORT;
         api.ws_port = RM_CFG_WS_API_PORT;
-        api.address = RM_CFG_API_USB_ADDR;
-        api.interface = RM_CFG_API_USB_IFACE;
         api.config_volatile = app->cfg.param_path == NULL &&
                               access(RM_CFG_DIR_CONFIG, F_OK) != 0;
         api.sysparam = app->sysparam;
         api.errno_db = app->errno_db;
         api.game_state = app->game_state;
-        api.game_ctx = &app->game_ctx;
+        api.armor_ir = app->armor;
         api.light_mgr = app->light;
         api.robot_cfg = app->robot_cfg;
         api.power_shooter = app->power;

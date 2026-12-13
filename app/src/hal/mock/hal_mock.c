@@ -101,7 +101,7 @@ typedef struct rm_mock_state {
 
     int usb_pool_count;
     uint32_t usb_reset_count;
-    int usb_open_fail;
+    rm_err_t usb_open_error;
 
     int country_set_fail;
     uint32_t country_switch_count;
@@ -303,13 +303,13 @@ static rm_err_t mock_serial_open(rm_hal_t *hal, rm_serial_id_t id,
     }
     *out = NULL;
     if (id == RM_SERIAL_USB) {
-        int fail;
+        rm_err_t error;
 
         mock_lock(mock_ctx_of(hal));
-        fail = mock_ctx_of(hal)->state.usb_open_fail;
+        error = mock_ctx_of(hal)->state.usb_open_error;
         mock_unlock(mock_ctx_of(hal));
-        if (fail != 0) {
-            return RM_ERR_IO;
+        if (error != RM_OK) {
+            return error;
         }
     }
     serial = (rm_hal_serial_t *)calloc(1u, sizeof(*serial));
@@ -2346,11 +2346,16 @@ void rm_hal_mock_ntp_set_running(rm_hal_t *hal, int running)
 
 void rm_hal_mock_usb_set_open_fail(rm_hal_t *hal, int fail)
 {
+    rm_hal_mock_usb_set_open_error(hal, fail ? RM_ERR_IO : RM_OK);
+}
+
+void rm_hal_mock_usb_set_open_error(rm_hal_t *hal, rm_err_t error)
+{
     if (hal == NULL) {
         return;
     }
     mock_lock(mock_ctx_of(hal));
-    mock_ctx_of(hal)->state.usb_open_fail = fail != 0;
+    mock_ctx_of(hal)->state.usb_open_error = error;
     mock_unlock(mock_ctx_of(hal));
 }
 

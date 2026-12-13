@@ -8,6 +8,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "rm/api/api_mode.h"
 #include "rm/core/endian.h"
 #include "rm/core/event_bus.h"
 #include "rm/domain/armor_ir.h"
@@ -497,6 +498,7 @@ static void test_module_online_offline(void)
     unsigned i;
 
     TEST_ASSERT_EQ_INT(fixture_init(&fx, 0), 0);
+    TEST_ASSERT_EQ_U64(rm_game_state_get_module_online_count(fx.gs), 0u);
     memset(frame, 0, sizeof(frame));
     frame[0] = RM_PROTO_SOF;
     frame[8] = 2u; /* module type 2 -> table index 1 */
@@ -506,6 +508,8 @@ static void test_module_online_offline(void)
                                      sizeof(frame)) > 0u);
     (void)rm_module_mon_step(fx.mon, 1000u);
     TEST_ASSERT(rm_game_state_module_is_online(fx.gs, 1u) != 0);
+    rm_game_state_module_online_add(fx.gs, 1u);
+    TEST_ASSERT_EQ_U64(rm_game_state_get_module_online_count(fx.gs), 1u);
     TEST_ASSERT_EQ_U64(rm_errno_db_get(fx.db, 1u), 0u);
     /* The same loop iteration decrements the freshly set counter. */
     TEST_ASSERT_EQ_U64(rm_game_state_module_offline_cnt_get(fx.gs, 1u),
@@ -527,6 +531,8 @@ static void test_module_online_offline(void)
         (void)rm_module_mon_step(fx.mon, 1200u + i * 100u);
     }
     TEST_ASSERT_EQ_INT(rm_game_state_module_is_online(fx.gs, 1u), 0);
+    rm_game_state_module_online_dec(fx.gs, 1u);
+    TEST_ASSERT_EQ_U64(rm_game_state_get_module_online_count(fx.gs), 0u);
     TEST_ASSERT_EQ_U64(rm_errno_db_get(fx.db, 1u), 0xffu);
     TEST_ASSERT_EQ_U64(rm_errno_db_fault_mask(fx.db) & (1ull << 1), 0u);
     fixture_deinit(&fx);
@@ -678,6 +684,7 @@ static void test_shooter_and_power_hurt(void)
     memset(&speed, 0, sizeof(speed));
     memset(&freq, 0, sizeof(freq));
     heat.threshold = 5u;
+    heat.cd = 10u;
     speed.threshold = 10.0f;
     rm_shooter_calc_init(fx.ps, 0u, &heat, &speed, &freq);
     rm_shooter_set_speed_threshold(fx.ps, 0u, 10.0f);
@@ -693,6 +700,8 @@ static void test_shooter_and_power_hurt(void)
     TEST_ASSERT(rm_event_bus_dispatch(sub1, NULL, 0u, NULL, 0u) == RM_OK);
     TEST_ASSERT_EQ_INT(shooter.count, 1);
     TEST_ASSERT_EQ_INT(shooter.data[0], 0);
+    TEST_ASSERT(near_f(rm_shooter_get_heat(fx.ps, 0u), 9.0f));
+    TEST_ASSERT(near_f(rm_game_state_get_shoot_heat(fx.gs, 0u), 9.0f));
 
     /* 0x1805 power telemetry -> power calculation -> 0x20000001 hurt. */
     memset(&pcfg, 0, sizeof(pcfg));
@@ -708,6 +717,11 @@ static void test_shooter_and_power_hurt(void)
     memset(frame, 0, sizeof(frame));
     frame[0] = RM_PROTO_SOF;
     rm_put_le_f32(frame + 15u + 8u, 150.0f);
+    frame[2] = 0x2fu;
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_POWER_DATA, frame, 0x41u) > 0u);
+    (void)rm_module_mon_step(fx.mon, 1050u);
+    TEST_ASSERT(near_f(rm_power_get_power(fx.ps), 0.0f));
+    frame[2] = 0x30u;
     TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_POWER_DATA, frame,
                                      0x41u) > 0u);
     (void)rm_module_mon_step(fx.mon, 1100u);
@@ -718,6 +732,83 @@ static void test_shooter_and_power_hurt(void)
     (void)rm_event_bus_unsubscribe(sub1);
     (void)rm_event_bus_unsubscribe(sub2);
     fixture_deinit(&fx);
+}
+
+static void test_base_telemetry_and_armor_forward(void)
+{
+    static const uint8_t expected[] = {4, 0x34, 0x12, 0x78, 0x56, 0x34, 0x12, 25, 1, 0, 0};
+    fixture_t fx;
+    uint8_t armor[0x1a] = {0};
+    uint8_t report[16];
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx, 0), 0);
+    rm_sysparam_set_robot_type(fx.sp, 0x80u);
+    rm_game_state_set_progress(fx.gs, 4u);
+    rm_game_state_set_remain_time(fx.gs, 0x1234u);
+    rm_game_state_set_utc_time(fx.gs, 0x12345678u);
+    rm_game_state_set_max_hp(fx.gs, 100);
+    rm_game_state_set_cur_hp(fx.gs, 25);
+    rm_game_state_set_alive_state(fx.gs, 1u);
+    armor[0] = RM_PROTO_SOF;
+    armor[15u + 8u] = 0xfeu;
+    TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_ARMOR_HIT, armor, sizeof(armor)) > 0u);
+    (void)rm_module_mon_step(fx.mon, 1000u);
+    TEST_ASSERT_EQ_INT(read_cmd(&fx, RM_CMD_ROBOT_INFO_2, NULL, report, sizeof(report)), 9);
+    TEST_ASSERT_EQ_INT(report[8], 2);
+    TEST_ASSERT_EQ_INT(read_cmd(&fx, RM_CMD_ROBOT_INFO_1, NULL, report, sizeof(report)),
+                       sizeof(expected));
+    TEST_ASSERT_MEM_EQ(report, expected, sizeof(expected));
+    fixture_deinit(&fx);
+}
+
+static void test_api_heat_report(void)
+{
+    fixture_t fx;
+    rm_robot_heat_cfg_t heat = {.threshold = 100u, .ratio = 10u, .cd = 20u};
+    rm_robot_speed_cfg_t speed = {.threshold = 15.0f};
+    rm_robot_speed_cfg_t freq = {0};
+    uint8_t report[12];
+
+    rm_api_mode_set_enabled(1);
+    if (!rm_api_mode_enabled()) {
+        return;
+    }
+    TEST_ASSERT_EQ_INT(fixture_init(&fx, 0), 0);
+    rm_game_state_set_work_mode(fx.gs, 2);
+    rm_game_state_set_shoot_heat_threshold(fx.gs, 2u, 100.0f);
+    rm_shooter_calc_init(fx.ps, 2u, &heat, &speed, &freq);
+    rm_shooter_set_heat(fx.ps, 2u, 10.0f);
+    (void)rm_module_mon_step(fx.mon, 1000u);
+    TEST_ASSERT(near_f(rm_game_state_get_shoot_heat(fx.gs, 2u), 8.0f));
+    TEST_ASSERT_EQ_INT(read_cmd(&fx, RM_CMD_ROBOT_CFG, NULL, report, sizeof(report)),
+                       sizeof(report));
+    TEST_ASSERT(near_f(rm_get_le_f32(report), 8.0f));
+    TEST_ASSERT(near_f(rm_get_le_f32(report + 4u), 100.0f));
+    TEST_ASSERT(near_f(rm_get_le_f32(report + 8u), 15.0f));
+    rm_game_state_set_work_mode(fx.gs, 0);
+    rm_game_state_set_shoot_heat(fx.gs, 2u, 73.0f);
+    {
+        uint8_t shot[0x26] = {0};
+
+        shot[9] = 2u;
+        rm_put_le_f32(shot + 16, 12.0f);
+        TEST_ASSERT(rm_event_bus_publish(fx.bus, RM_CMD_SHOOTER_DETECT, shot, sizeof(shot)) > 0u);
+    }
+    (void)rm_module_mon_step(fx.mon, 1100u);
+    TEST_ASSERT(near_f(rm_game_state_get_shoot_heat(fx.gs, 2u), 73.0f));
+    TEST_ASSERT(near_f(rm_shooter_get_heat(fx.ps, 2u), 16.0f));
+    rm_shooter_set_heat(fx.ps, 2u, 0.0f);
+    (void)rm_module_mon_step(fx.mon, 1200u);
+    TEST_ASSERT(near_f(rm_game_state_get_shoot_heat(fx.gs, 2u), 73.0f));
+    rm_game_state_set_work_mode(fx.gs, 2u);
+    (void)rm_module_mon_step(fx.mon, 1300u);
+    TEST_ASSERT(near_f(rm_game_state_get_shoot_heat(fx.gs, 2u), 0.0f));
+    rm_shooter_set_heat(fx.ps, 0u, 10.0f);
+    rm_game_state_set_shoot_heat(fx.gs, 1u, 51.0f);
+    (void)rm_module_mon_step(fx.mon, 1400u);
+    TEST_ASSERT(near_f(rm_game_state_get_shoot_heat(fx.gs, 1u), 0.0f));
+    fixture_deinit(&fx);
+    rm_api_mode_set_enabled(0);
 }
 
 static void test_config_handlers(void)
@@ -1093,6 +1184,8 @@ int main(void)
     RUN_TEST(test_rootfs_version_newline_and_missing);
     RUN_TEST(test_module_poll);
     RUN_TEST(test_shooter_and_power_hurt);
+    RUN_TEST(test_base_telemetry_and_armor_forward);
+    RUN_TEST(test_api_heat_report);
     RUN_TEST(test_config_handlers);
     RUN_TEST(test_kick_out_state_wire);
     RUN_TEST(test_kick_out_reattach_and_inbox_capacity);

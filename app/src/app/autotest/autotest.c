@@ -679,6 +679,7 @@ static uint8_t at_execute_case(rm_autotest_t *at, uint8_t module,
             rm_sysparam_set_robot_id(at->cfg.sysparam, data[0]);
             /* Golden applies type 0 too; it is not treated as "absent". */
             rm_sysparam_set_robot_type(at->cfg.sysparam, data[1]);
+            rm_proto_engine_set_local_identity(at->cfg.engine, data[1], data[0]);
             /* Golden calls camera_update_channel() exactly once. */
             if (at->cfg.camera != NULL) {
                 rm_camera_update_channel(at->cfg.camera);

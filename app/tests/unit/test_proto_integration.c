@@ -684,10 +684,21 @@ static void test_engine_forward_route(void)
     fixture_deinit(&fx);
 }
 
+static int usb_is_open(rm_proto_engine_t *engine)
+{
+    int open;
+
+    (void)rm_mutex_lock(&engine->usb_io_mutex);
+    open = engine->usb != NULL;
+    (void)rm_mutex_unlock(&engine->usb_io_mutex);
+    return open;
+}
+
 static void test_engine_usb_recovery(void)
 {
     engine_fixture_t fx;
     uint64_t deadline;
+    uint32_t resets;
 
     TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
     TEST_ASSERT_EQ_INT(rm_proto_engine_start(fx.engine), RM_OK);
@@ -704,19 +715,50 @@ static void test_engine_usb_recovery(void)
     rm_hal_mock_usb_set_pool_count(fx.hal, 0);
     TEST_ASSERT_EQ_INT(rm_proto_engine_is_running(fx.engine), 1);
 
-    /* Failed reopen keeps the latch set so the next pass retries. */
+    resets = rm_hal_mock_usb_reset_count(fx.hal);
+    /* A transient failure schedules another open without another hardware reset. */
     rm_hal_mock_usb_set_open_fail(fx.hal, 1);
     rm_proto_engine_set_usb_reset_pending(fx.engine, 1);
-    rm_sleep_ms(150u);
-    TEST_ASSERT_EQ_INT(rm_proto_engine_usb_reset_pending(fx.engine), 1);
-    rm_hal_mock_usb_set_open_fail(fx.hal, 0);
     deadline = rm_now_ms() + 3000u;
-    while (rm_proto_engine_usb_reset_pending(fx.engine) != 0 &&
+    while ((usb_is_open(fx.engine) || !rm_proto_engine_usb_reset_pending(fx.engine)) &&
            rm_now_ms() < deadline) {
         rm_sleep_ms(1u);
     }
+    TEST_ASSERT(!usb_is_open(fx.engine));
+    TEST_ASSERT(rm_proto_engine_usb_reset_pending(fx.engine));
+    rm_hal_mock_usb_set_open_fail(fx.hal, 0);
+    deadline = rm_now_ms() + 3000u;
+    while (!usb_is_open(fx.engine) && rm_now_ms() < deadline) {
+        rm_sleep_ms(1u);
+    }
+    TEST_ASSERT(usb_is_open(fx.engine));
+    TEST_ASSERT_EQ_U64(rm_hal_mock_usb_reset_count(fx.hal), resets + 1u);
     TEST_ASSERT_EQ_INT(rm_proto_engine_usb_reset_pending(fx.engine), 0);
     TEST_ASSERT_EQ_INT(rm_proto_engine_is_running(fx.engine), 1);
+    fixture_deinit(&fx);
+}
+
+static void test_usb_reappears_after_absent_at_startup(void)
+{
+    engine_fixture_t fx;
+    uint64_t deadline;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    rm_hal_mock_usb_set_open_error(fx.hal, RM_ERR_NOENT);
+    TEST_ASSERT_EQ_INT(rm_proto_engine_start(fx.engine), RM_OK);
+    TEST_ASSERT(!usb_is_open(fx.engine));
+    TEST_ASSERT(rm_proto_engine_usb_reset_pending(fx.engine));
+    /* The first retry also sees ENOENT. Allow the next one to reopen. */
+    rm_sleep_ms(1200u);
+    TEST_ASSERT(!usb_is_open(fx.engine));
+    TEST_ASSERT(rm_proto_engine_usb_reset_pending(fx.engine));
+    rm_hal_mock_usb_set_open_error(fx.hal, RM_OK);
+    deadline = rm_now_ms() + 3500u;
+    while (!usb_is_open(fx.engine) && rm_now_ms() < deadline) {
+        rm_sleep_ms(5u);
+    }
+    TEST_ASSERT(usb_is_open(fx.engine));
+    TEST_ASSERT_EQ_U64(rm_hal_mock_usb_reset_count(fx.hal), 0u);
     fixture_deinit(&fx);
 }
 
@@ -888,6 +930,7 @@ int main(void)
     RUN_TEST(test_engine_forward_modes);
     RUN_TEST(test_engine_forward_route);
     RUN_TEST(test_engine_usb_recovery);
+    RUN_TEST(test_usb_reappears_after_absent_at_startup);
     RUN_TEST(test_engine_broadcast_local_delivery);
     return rm_test_summary("test_proto_integration");
 }

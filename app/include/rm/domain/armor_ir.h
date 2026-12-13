@@ -81,6 +81,19 @@ extern "C" {
 #define RM_ARMOR_HIT_WORD_STRIDE 0x36u
 #define RM_ARMOR_HIT_LAST_SAMPLE 0x31u
 #define RM_ARMOR_HIT_LIGHT_MS 300u
+#define RM_ARMOR_HIT_SOURCE_OFFSET 8u
+#define RM_ARMOR_HIT_FRAME_SIZE 0x1au
+#define RM_ARMOR_HIT_REPORT_SIZE (RM_ARMOR_HIT_FRAME_SIZE - RM_ARMOR_HIT_SOURCE_OFFSET)
+
+typedef struct rm_armor_hit_history {
+    uint8_t reports[RM_ARMOR_HIT_SAMPLES][RM_ARMOR_HIT_REPORT_SIZE];
+    uint8_t count;
+    uint8_t next;
+} rm_armor_hit_history_t;
+
+int rm_armor_hit_seen(rm_armor_hit_history_t *history, const uint8_t *frame,
+                      size_t len);
+uint16_t rm_armor_hit_value(const uint8_t *payload);
 #define RM_ARMOR_IR_RECORD_SIZE 8u
 
 /* Golden auto-ID state values (g_armor_autoid_state). */

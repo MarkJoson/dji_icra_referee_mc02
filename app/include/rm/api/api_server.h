@@ -24,13 +24,12 @@ typedef struct rm_game_state rm_game_state_t;
 typedef struct rm_light_mgr rm_light_mgr_t;
 typedef struct rm_robot_cfg rm_robot_cfg_t;
 typedef struct rm_power_shooter rm_power_shooter_t;
-typedef struct rm_game_ctx rm_game_ctx_t;
+typedef struct rm_armor_ir rm_armor_ir_t;
 
 typedef struct rm_api_server_cfg {
     uint16_t port;
     uint16_t ws_port;
     const char *address;
-    const char *interface;
     int config_volatile;
     struct rm_sysparam *sysparam;
     struct rm_errno_db *errno_db;
@@ -40,7 +39,7 @@ typedef struct rm_api_server_cfg {
     rm_light_mgr_t *light_mgr;
     rm_robot_cfg_t *robot_cfg;
     rm_power_shooter_t *power_shooter;
-    rm_game_ctx_t *game_ctx;
+    rm_armor_ir_t *armor_ir;
 } rm_api_server_cfg_t;
 
 /* ------------------------------------------------------------------ */
@@ -56,7 +55,7 @@ int rm_api_server_is_running(const rm_api_server_t *srv);
 
 const char *rm_api_server_error_msg(const rm_api_server_t *srv);
 void rm_api_server_work_mode_changed(rm_api_server_t *srv, const char *source);
-void rm_api_server_poll(rm_api_server_t *srv);
+void rm_api_server_poll(rm_api_server_t *srv, int timeout_ms);
 int rm_api_server_ws_client_count(const rm_api_server_t *srv);
 void rm_api_server_set_status(rm_api_server_t *srv, const rm_api_status_t *status);
 rm_api_status_t rm_api_server_status(rm_api_server_t *srv);

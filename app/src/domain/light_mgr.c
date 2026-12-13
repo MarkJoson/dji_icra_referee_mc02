@@ -102,7 +102,7 @@
 #define RM_LIGHT_PRIO_FORCE_NONE  0xfffffffeu /* -2: force all off        */
 
 /* RGB colour words packed 0xRRGGBB00: red/green also in light_mgr.h. */
-#define RM_LIGHT_RGB_GREEN_DIM 0x00006400u /* G = 0x64 */
+#define RM_LIGHT_RGB_BLUE_DIM 0x00006400u /* B = 0x64 */
 #define RM_LIGHT_RGB_RED_DIM   0x64000000u /* R = 0x64 */
 #define RM_LIGHT_RGB_GREEN_TINY 0x00010000u /* G = 0x01, bullet test */
 
@@ -308,6 +308,7 @@ typedef struct rm_light_chan {
     uint8_t manual_set;
     uint8_t manual_active;
     uint8_t manual_dispatched;
+    uint8_t manual_level;
     uint32_t manual_color;
 } rm_light_chan_t;
 
@@ -459,7 +460,7 @@ static void lm_blink(rm_light_mgr_t *light, uint8_t channel, uint32_t color_a,
 }
 
 /* 0x1156 bar level */
-static void lm_bar(rm_light_mgr_t *light, uint32_t color, uint8_t level)
+static rm_err_t lm_bar(rm_light_mgr_t *light, uint32_t color, uint8_t level)
 {
     uint8_t p[8];
 
@@ -471,8 +472,8 @@ static void lm_bar(rm_light_mgr_t *light, uint32_t color, uint8_t level)
     p[5] = (uint8_t)(color >> 24);
     p[6] = (uint8_t)(color >> 16);
     p[7] = 0u;
-    lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, RM_CMD_LIGHT_BAR, p,
-            sizeof(p), 1u, 0u, 0u, 0u);
+    return lm_send(light, 5u, 0u, 0u, RM_PROTO_VERSION_V1, 0, RM_CMD_LIGHT_BAR, p,
+                   sizeof(p), 1u, 0u, 0u, 0u);
 }
 
 /* 0x1157 charge */
@@ -668,6 +669,7 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
 
         if (tick == 0u) {
             lm_reset(light, 1u);
+            lm_bar(light, light->active_color, (uint8_t)hp);
             done = 1;
         } else if (tick < 0x15u) {
             done = 1;
@@ -747,7 +749,8 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
         } else {
             if (tick == 0u) {
                 lm_reset(light, 2u);
-            } else if (tick < 3u) {
+            }
+            if (tick < 3u) {
                 lm_solid(light, 2u, RM_LIGHT_WHITE);
             }
         }
@@ -873,13 +876,15 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
         if (channel == 0u) {
             if (tick == 0u) {
                 lm_reset(light, 1u);
-            } else if (tick < 3u) {
+            }
+            if (tick < 3u) {
                 lm_solid(light, 1u, RM_LIGHT_DARK);
             }
         } else if (channel == 1u) {
             if (tick == 0u) {
                 lm_reset(light, 2u);
-            } else if (tick < 3u) {
+            }
+            if (tick < 3u) {
                 lm_solid(light, 2u, RM_LIGHT_DARK);
             }
         } else if (channel == 2u) {
@@ -904,13 +909,15 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
         if (channel == 0u) {
             if (tick == 0u) {
                 lm_reset(light, 1u);
-            } else if (tick < 3u) {
+            }
+            if (tick < 3u) {
                 lm_solid(light, 1u, RM_LIGHT_YELLOW);
             }
         } else {
             if (tick == 0u) {
                 lm_reset(light, 2u);
-            } else if (tick < 3u) {
+            }
+            if (tick < 3u) {
                 lm_solid(light, 2u, RM_LIGHT_YELLOW);
             }
         }
@@ -942,7 +949,8 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
         if (channel == 1u) {
             if (tick == 0u) {
                 lm_reset(light, 2u);
-            } else if (tick < 3u) {
+            }
+            if (tick < 3u) {
                 lm_solid(light, 2u, color);
             }
         } else {
@@ -1049,12 +1057,12 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
             color = 0u;
             if (lurk == 2u) {
                 /* Lurking: show the enemy colour. */
-                color = robot_color == 2 ? RM_LIGHT_RGB_GREEN
-                                         : RM_LIGHT_RGB_RED;
-            } else if (lurk == 0u) {
-                /* Not lurking: show the own team colour. */
                 color = robot_color == 2 ? RM_LIGHT_RGB_RED
-                                         : RM_LIGHT_RGB_GREEN;
+                                         : RM_LIGHT_RGB_BLUE;
+            } else if (lurk == 0u) {
+                /* Normal play: show the own team colour. */
+                color = robot_color == 2 ? RM_LIGHT_RGB_BLUE
+                                         : RM_LIGHT_RGB_RED;
             }
             lm_color_56(light, RM_CMD_LIGHT_COLOR, 2u, 7u, 0x1fu, color);
         }
@@ -1092,7 +1100,7 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
             } else {
                 light->color_blink_toggle = 0u;
                 if (robot_color == 2) {
-                    color = RM_LIGHT_RGB_GREEN;
+                    color = RM_LIGHT_RGB_BLUE;
                 } else {
                     color = RM_LIGHT_RGB_RED;
                 }
@@ -1224,7 +1232,6 @@ static void lm_run_effect(rm_light_mgr_t *light, uint32_t channel,
             lm_color_2b(light, 3u, 0u, 0u, light->active_color, 2u);
             lm_color_2b(light, 3u, 1u, 1u, light->active_color, 2u);
             lm_color_2b(light, 3u, 0u, 2u, light->active_color, 2u);
-            lm_color_2b(light, 3u, 0u, 2u, light->active_color, 2u);
         } else {
             lm_color_2b(light, 3u, 0u, 0u, RM_LIGHT_DARK, 2u);
             lm_color_2b(light, 3u, 1u, 1u, RM_LIGHT_DARK, 2u);
@@ -1260,13 +1267,13 @@ static void lm_update_colors(rm_light_mgr_t *light)
 {
     light->robot_color = (uint8_t)lm_robot_color(light);
     if (light->robot_color == 2u) {
-        light->active_color = RM_LIGHT_RGB_GREEN_DIM;
-        light->enemy_color = RM_LIGHT_RGB_GREEN_DIM;
+        light->active_color = RM_LIGHT_RGB_BLUE_DIM;
+        light->enemy_color = RM_LIGHT_RGB_BLUE_DIM;
         light->team_color = RM_LIGHT_RGB_RED_DIM;
     } else {
         light->active_color = RM_LIGHT_RGB_RED_DIM;
         light->enemy_color = RM_LIGHT_RGB_RED_DIM;
-        light->team_color = RM_LIGHT_RGB_GREEN_DIM;
+        light->team_color = RM_LIGHT_RGB_BLUE_DIM;
     }
 }
 
@@ -1283,37 +1290,12 @@ static void lm_process_pending(rm_light_mgr_t *light)
         }
         light->chan[i].enabled = param;
         light->pending[i * 2u] = 0u;
-        switch (i) {
-        case 0u:
-            if (light->pending[1] != 0u) {
-                light->chan[0].tick = 0u;
-                lm_reset(light, 1u);
-                lm_solid(light, 1u, light->active_color);
+        if (param != 0u) {
+            light->chan[i].tick = 0u;
+            if (i < 2u && !light->chan[i].manual_set) {
+                lm_reset(light, (uint8_t)(i + 1u));
+                lm_solid(light, (uint8_t)(i + 1u), light->active_color);
             }
-            break;
-        case 1u:
-            if (light->pending[3] != 0u) {
-                light->chan[1].tick = 0u;
-                lm_reset(light, 2u);
-                lm_solid(light, 2u, light->active_color);
-            }
-            break;
-        case 2u:
-            if (light->pending[5] != 0u) {
-                light->chan[2].tick = 0u;
-            }
-            break;
-        case 3u:
-            /* Golden compares the low byte of the word2 aliases here. */
-            if (light->pending[4] != 0u) {
-                light->chan[3].tick = 0u;
-            }
-            break;
-        default:
-            if (light->pending[8] != 0u) {
-                light->chan[4].tick = 0u;
-            }
-            break;
         }
     }
 }
@@ -1392,20 +1374,19 @@ static void lm_update_effect_mask(rm_light_mgr_t *light)
      * fatal (the module is unusable, not merely offline) are dropped
      * from the offline count and mask.
      */
-    if ((mask_work & RM_MOD_MASK_LIGHT_SCAN) != 0u) {
+    if ((offline_lo & RM_MOD_MASK_LIGHT_SCAN) != 0u) {
         do {
             uint32_t module_index = module_work;
+            uint32_t bit = 1u << module_index;
             uint32_t code = light->cfg.errno_db != NULL
                                 ? (uint32_t)rm_errno_db_get(
                                       light->cfg.errno_db, module_index)
                                 : RM_ERRNO_OFFLINE;
 
-            if (code > RM_ERRNO_FATAL_FIRST && code != RM_ERRNO_OFFLINE) {
-                uint32_t clear_bit =
-                    ~(1u << (module_index & 0x1fu));
-                offline_count--;
-                offline_lo &= (uint32_t)((int32_t)clear_bit >> 31);
-                mask_work &= clear_bit;
+            if ((offline_lo & bit) != 0u && code > RM_ERRNO_FATAL_FIRST &&
+                code != RM_ERRNO_OFFLINE) {
+                real_count--;
+                offline_lo &= ~bit;
             }
             module_work = module_index + 1u;
         } while (module_work != RM_MODULE_ARMOR_LAST + 1u);
@@ -1478,8 +1459,7 @@ static void lm_update_effect_mask(rm_light_mgr_t *light)
         }
     }
 
-    /* Server fx state bit 1: set when the state is 1 or 2 (bit 1 == 1). */
-    if ((server_bits & RM_SERVER_LIGHT_BIT_1) == 0u) {
+    if ((server_bits & (RM_SERVER_LIGHT_BIT_1 | RM_SERVER_LIGHT_BIT_2)) == 0u) {
         mask_work &= ~RM_LIGHT_EFF_SRV_STATE12;
     } else {
         mask_work |= RM_LIGHT_EFF_SRV_STATE12;
@@ -1512,6 +1492,8 @@ static void lm_update_effect_mask(rm_light_mgr_t *light)
         } else {
             effect |= RM_LIGHT_EFF_HIT_17MM;
         }
+    } else {
+        effect &= ~(RM_LIGHT_EFF_HIT_42MM | RM_LIGHT_EFF_HIT_17MM);
     }
     if ((server_bits & RM_SERVER_LIGHT_BIT_6) != 0u) {
         effect |= RM_LIGHT_EFF_SRV_BIT6;
@@ -1570,7 +1552,8 @@ static void lm_update_effect_mask(rm_light_mgr_t *light)
     }
 }
 
-static int lm_manual_color(rm_light_mgr_t *light, unsigned channel, uint32_t color)
+static int lm_manual_color(rm_light_mgr_t *light, unsigned channel, uint32_t color,
+                           uint8_t level)
 {
     rm_err_t first;
     rm_err_t second;
@@ -1578,6 +1561,7 @@ static int lm_manual_color(rm_light_mgr_t *light, unsigned channel, uint32_t col
 
     switch (channel) {
     case 0u:
+        return lm_bar(light, color, level) == RM_OK;
     case 1u:
         return lm_solid(light, (uint8_t)(channel + 1u), color) == RM_OK;
     case 2u:
@@ -1585,7 +1569,9 @@ static int lm_manual_color(rm_light_mgr_t *light, unsigned channel, uint32_t col
         second = lm_color_56(light, RM_CMD_ROBOT_COLOR, 4u, 0u, 0u, color);
         return first == RM_OK && second == RM_OK;
     case 3u:
-        return lm_color_56(light, RM_CMD_LIGHT_COLOR, 2u, 7u, 0x1fu, color) == RM_OK;
+        first = lm_color_2b(light, 2u, 7u, 0x1fu, color, 0u);
+        second = lm_color_56(light, RM_CMD_LIGHT_COLOR, 2u, 7u, 0x1fu, color);
+        return first == RM_OK && second == RM_OK;
     case 4u:
         first = lm_color_2b(light, 3u, 0u, 0u, color, light->module_color_variant);
         second = lm_color_2b(light, 3u, 1u, 1u, color, light->module_color_variant);
@@ -1608,9 +1594,36 @@ static void lm_select_and_run(rm_light_mgr_t *light)
         uint32_t best_prio = row[0].priority;
         uint32_t bit;
 
-        if (ch->enabled == 0u) {
+        if (ch->manual_set) {
+            uint8_t level = channel == 0u ? (uint8_t)lm_hp_percent(light) : 0u;
+
+            if (ch->tick == 0u && channel < 2u) {
+                lm_reset(light, (uint8_t)(channel + 1u));
+            }
+            if (!ch->manual_dispatched || ch->tick == 0u ||
+                level != ch->manual_level ||
+                (channel == 3u && ch->tick % RM_LIGHT_BLINK_INTERVAL == 0u)) {
+                ch->manual_dispatched = (uint8_t)lm_manual_color(
+                    light, channel, ch->manual_color, level);
+                ch->manual_level = level;
+            }
+            ch->manual_active = 1u;
+            lm_tick_advance(light, channel);
+            continue;
+        }
+        if (ch->manual_active) {
+            if (ch->enabled == 0u) {
+                if (channel < 2u) {
+                    lm_reset(light, (uint8_t)(channel + 1u));
+                }
+                (void)lm_manual_color(light, channel, RM_LIGHT_DARK, 0u);
+            }
             ch->manual_active = 0u;
             ch->manual_dispatched = 0u;
+            ch->changed = 0u;
+            ch->tick = 0u;
+        }
+        if (ch->enabled == 0u) {
             continue;
         }
         for (bit = 0u; bit < RM_LIGHT_EFFECT_BITS; bit++) {
@@ -1637,25 +1650,7 @@ static void lm_select_and_run(rm_light_mgr_t *light)
             ch->effect = best_fx;
             ch->priority = best_prio;
         }
-        /* Normal background effects yield to a manual color. Alerts and
-         * forced off keep their existing priority. */
-        if (ch->manual_set && (best_prio == 0u || best_fx == RM_LIGHT_FX_IDLE_LEVEL ||
-                              best_fx == RM_LIGHT_FX_SHOW_STEADY_CH1)) {
-            if (!ch->manual_active || ch->tick == 0u) {
-                ch->manual_dispatched = (uint8_t)lm_manual_color(
-                    light, channel, ch->manual_color);
-                ch->tick = ch->manual_dispatched ? 1u : 0u;
-            }
-            ch->manual_active = 1u;
-        } else {
-            if (ch->manual_active) {
-                ch->changed = 0u;
-                ch->tick = 0u;
-            }
-            ch->manual_active = 0u;
-            ch->manual_dispatched = 0u;
-            lm_run_effect(light, channel, ch->effect, best_color);
-        }
+        lm_run_effect(light, channel, ch->effect, best_color);
     }
 }
 
@@ -1836,6 +1831,14 @@ void rm_light_mgr_step(rm_light_mgr_t *light, uint64_t now_ms)
             now_ms >= light->shooter_glow_until[i]) {
             light->shooter_fx_mask &= ~RM_SHOOTER_FX_L2(i);
             light->shooter_glow_until[i] = 0u;
+        }
+    }
+    if (light->robot_color != (uint8_t)lm_robot_color(light)) {
+        lm_update_colors(light);
+        for (i = 0u; i < RM_LIGHT_CHANNELS; i++) {
+            if (!light->chan[i].manual_set) {
+                light->chan[i].tick = 0u;
+            }
         }
     }
     lm_process_pending(light);
@@ -2200,6 +2203,9 @@ uint32_t rm_light_api_effect(rm_light_mgr_t *light, uint32_t mask, int set)
 void rm_light_api_color(rm_light_mgr_t *light, unsigned channel,
                         uint32_t color, int set)
 {
+    if (light == NULL || channel >= RM_LIGHT_CHANNELS) {
+        return;
+    }
     (void)rm_mutex_lock(&light->lock);
     light->chan[channel].manual_color = color;
     light->chan[channel].manual_set = set != 0;

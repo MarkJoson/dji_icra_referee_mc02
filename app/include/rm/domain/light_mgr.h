@@ -75,7 +75,8 @@ extern "C" {
 
 /* Full-brightness RGB words packed 0xRRGGBB00 (module_mon uses these too). */
 #define RM_LIGHT_RGB_RED 0xff000000u
-#define RM_LIGHT_RGB_GREEN 0x0000ff00u
+#define RM_LIGHT_RGB_BLUE 0x0000ff00u
+#define RM_LIGHT_RGB_GREEN RM_LIGHT_RGB_BLUE /* Legacy name for this word. */
 
 /* Effect ids: one per golden light_manager_* mode function. */
 typedef enum rm_light_effect {

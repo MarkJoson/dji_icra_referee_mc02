@@ -239,8 +239,10 @@ static rm_err_t rm_linux_serial_open(rm_hal_t *hal, rm_serial_id_t id,
     }
     serial->fd = open(path, O_RDWR | O_NOCTTY | O_NONBLOCK);
     if (serial->fd < 0) {
+        rm_err_t result = errno == ENOENT ? RM_ERR_NOENT : RM_ERR_IO;
+
         free(serial);
-        return RM_ERR_IO;
+        return result;
     }
     if (rm_linux_serial_setup(serial->fd, baud, data_bits, parity,
                               stop_bits) != RM_OK) {

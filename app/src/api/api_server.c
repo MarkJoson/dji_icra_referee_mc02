@@ -11,9 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <time.h>
-#include <unistd.h>
 
 #include "cJSON.h"
 #include "mongoose.h"
@@ -41,7 +39,6 @@ struct rm_api_server {
     char error[32];
     uint64_t seq;
     uint64_t next_telemetry;
-    char session[32];
     struct {
         char key[65];
         double value;
@@ -157,8 +154,10 @@ static void ws_frame(rm_api_server_t *srv, struct mg_connection *target,
     }
     cJSON_AddItemToObject(root, "data", data);
     cJSON_AddStringToObject(root, "type", type);
-    cJSON_AddStringToObject(root, "session", srv->session);
-    cJSON_AddNumberToObject(root, "seq", (double)++srv->seq);
+    if (target == NULL) {
+        srv->seq++;
+    }
+    cJSON_AddNumberToObject(root, "seq", (double)srv->seq);
     cJSON_AddNumberToObject(root, "timestamp", (double)timestamp);
     json = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
@@ -211,16 +210,17 @@ static void api_connection_io(struct mg_connection *c, int ev, void *arg)
     if (ev == MG_EV_ACCEPT) {
         srv = c->fn_data;
         c->fn_data = NULL;
-        if (srv->connections >= API_MAX_CONNECTIONS) {
-            api_error(c, 503, "connection_limit");
-            return;
-        }
         peer = calloc(1u, sizeof(*peer));
         if (peer == NULL) {
             c->is_closing = 1;
             return;
         }
         c->fn_data = peer;
+        if (srv->connections >= API_MAX_CONNECTIONS) {
+            peer->deadline = mg_millis() + 1000u;
+            api_error(c, 503, "connection_limit");
+            return;
+        }
         peer->srv = srv;
         peer->deadline = mg_millis() + 10000u;
         srv->connections++;
@@ -234,6 +234,14 @@ static void api_connection_io(struct mg_connection *c, int ev, void *arg)
         return;
     }
     srv = peer->srv;
+    if (srv == NULL) {
+        if (ev == MG_EV_CLOSE) {
+            free(peer);
+        } else if (ev == MG_EV_POLL && mg_millis() >= peer->deadline) {
+            c->is_closing = 1;
+        }
+        return;
+    }
     if (ev == MG_EV_CLOSE) {
         srv->connections--;
         srv->clients -= peer->websocket;
@@ -306,22 +314,6 @@ rm_api_server_t *rm_api_server_create(const rm_api_server_cfg_t *cfg)
         return NULL;
     }
     srv->cfg = *cfg;
-    {
-        uint32_t random[2];
-        FILE *entropy = fopen(RM_CFG_PATH_URANDOM, "rb");
-        size_t count = 0u;
-
-        if (entropy != NULL) {
-            count = fread(random, sizeof(random), 1u, entropy);
-            (void)fclose(entropy);
-        }
-        if (count != 1u) {
-            random[0] = (uint32_t)rm_api_timestamp_ms();
-            random[1] = (uint32_t)mg_millis() ^ (uint32_t)getpid();
-        }
-        (void)snprintf(srv->session, sizeof(srv->session), "%08lx%08lx",
-                       (unsigned long)random[0], (unsigned long)random[1]);
-    }
     return srv;
 }
 
@@ -330,12 +322,10 @@ static int api_listen(rm_api_server_t *srv, uint16_t port)
     struct mg_connection *listener;
     char url[64];
 
-    (void)snprintf(url, sizeof(url), "http://%s:%u", srv->cfg.address, port);
+    (void)snprintf(url, sizeof(url), "http://%s:%u",
+                   srv->cfg.address != NULL ? srv->cfg.address : "0.0.0.0", port);
     listener = mg_http_listen(&srv->mgr, url, api_connection_io, srv);
-    if (listener == NULL ||
-        (srv->cfg.interface != NULL &&
-         setsockopt((int)(intptr_t)listener->fd, SOL_SOCKET, SO_BINDTODEVICE,
-                    srv->cfg.interface, strlen(srv->cfg.interface) + 1u) != 0)) {
+    if (listener == NULL) {
         (void)snprintf(srv->error, sizeof(srv->error), "Listen %u failed", port);
         return 0;
     }
@@ -380,7 +370,7 @@ void rm_api_server_stop(rm_api_server_t *srv)
     srv->running = 0;
 }
 
-void rm_api_server_poll(rm_api_server_t *srv)
+void rm_api_server_poll(rm_api_server_t *srv, int timeout_ms)
 {
     unsigned i;
     uint64_t now;
@@ -429,7 +419,7 @@ void rm_api_server_poll(rm_api_server_t *srv)
                      rm_api_timestamp_ms());
         }
     }
-    mg_mgr_poll(&srv->mgr, 0);
+    mg_mgr_poll(&srv->mgr, timeout_ms);
 }
 
 void rm_api_server_event(rm_api_server_t *srv, const char *type,
@@ -445,7 +435,9 @@ void rm_api_server_event(rm_api_server_t *srv, const char *type,
 
         cJSON_Delete(srv->hits[index]);
         srv->hits[index] = cJSON_Duplicate(data, true);
-        cJSON_AddNumberToObject(srv->hits[index], "timestamp", (double)timestamp);
+        if (srv->hits[index] != NULL) {
+            cJSON_AddNumberToObject(srv->hits[index], "timestamp", (double)timestamp);
+        }
     }
     if (srv->status.clients == 0u) {
         cJSON_Delete(data);
@@ -549,6 +541,11 @@ int rm_api_server_deduct(rm_api_server_t *srv, const char *key,
 {
     unsigned i;
 
+    if (key == NULL || key[0] == '\0') {
+        *after = rm_game_state_deduct_hp(srv->cfg.game_state,
+                                         (int32_t)(value + 0.5), before);
+        return 1;
+    }
     for (i = 0; i < RM_ARRAY_SIZE(srv->deductions); i++) {
         if (strcmp(key, srv->deductions[i].key) == 0) {
             *before = srv->deductions[i].before;

@@ -14,10 +14,9 @@
 #include "rm/api/api_mode.h"
 
 #include "rm/app/context.h"
-#include "rm/osal/osal.h"
 
 static volatile sig_atomic_t g_stop_flag;
-static volatile sig_atomic_t g_reboot_requested;
+static volatile sig_atomic_t g_lifecycle_action;
 
 static void on_signal(int signo)
 {
@@ -25,14 +24,12 @@ static void on_signal(int signo)
     g_stop_flag = 1;
 }
 
-/* Clean supervisor lifecycle hook: exit the loop, optionally reboot. */
+/* Apply the lifecycle request after the application threads stop. */
 static void on_lifecycle(void *user, int action)
 {
     (void)user;
+    g_lifecycle_action = action;
     g_stop_flag = 1;
-    if (action == 1) {
-        g_reboot_requested = 1;
-    }
 }
 
 int main(int argc, char **argv)
@@ -61,19 +58,17 @@ int main(int argc, char **argv)
         return 1;
     }
     while (!g_stop_flag && !(restart = rm_app_poll_api(app))) {
-        rm_sleep_ms(rm_api_mode_enabled() ? 10u : 100u);
     }
     (void)rm_app_stop(app);
     rm_app_destroy(app);
-    if (restart) {
-        execv("/proc/self/exe", argv);
-        perror("wifiapp_v2: restart");
-        return 1;
-    }
-    if (g_reboot_requested) {
+    if (g_lifecycle_action == RM_APP_LIFECYCLE_REBOOT) {
         int rc = system("reboot");
 
         (void)rc;
+    } else if (restart || g_lifecycle_action == RM_APP_LIFECYCLE_RESTART) {
+        execv("/proc/self/exe", argv);
+        perror("wifiapp_v2: restart");
+        return 1;
     }
     return 0;
 }

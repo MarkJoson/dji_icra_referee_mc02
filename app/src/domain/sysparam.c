@@ -33,7 +33,8 @@
 #define SP_OFF_NTP_IP 0x4cu
 #define SP_OFF_COREDUMP 0x50u
 
-#define SP_FACTORY_VENDOR_COMMITTED 0x07e50200u
+#define SP_FACTORY_OFF_STATE 2u
+#define SP_FACTORY_OFF_RESERVED 3u
 #define SP_SAVE_RETRIES 4
 
 struct rm_sysparam {
@@ -48,6 +49,7 @@ struct rm_sysparam {
     uint8_t dirty;
     uint8_t factory_pending;
     int pending_id;
+    int pending_color_override;
     int pending_type;
 };
 
@@ -122,11 +124,17 @@ static void sp_read_loader_param(rm_sysparam_t *sp)
     (void)close(fd);
 }
 
-static rm_err_t sp_write_factory(rm_sysparam_t *sp, uint32_t word)
+static rm_err_t sp_write_factory(rm_sysparam_t *sp, uint8_t pending)
 {
     uint8_t rec[RM_SYSPARAM_FACTORY_RECORD_SIZE];
+    ssize_t len = rm_kv_get(sp->kv, RM_CFG_PARAM_ID_FACTORY, rec, sizeof(rec));
 
-    rm_put_be32(rec, word);
+    if (len != (ssize_t)sizeof(rec) ||
+        rm_get_be16(rec) != RM_SYSPARAM_FACTORY_MAGIC) {
+        rec[SP_FACTORY_OFF_RESERVED] = 0u;
+    }
+    rm_put_be16(rec, RM_SYSPARAM_FACTORY_MAGIC);
+    rec[SP_FACTORY_OFF_STATE] = pending;
     return rm_kv_put(sp->kv, RM_CFG_PARAM_ID_FACTORY, rec, sizeof(rec));
 }
 
@@ -205,7 +213,6 @@ rm_err_t rm_sysparam_init(rm_sysparam_t *sp)
 {
     ssize_t len;
     uint8_t rec[RM_SYSPARAM_FACTORY_RECORD_SIZE];
-    uint32_t factory;
 
     if (sp == NULL) {
         return RM_ERR_PARAM;
@@ -230,17 +237,24 @@ rm_err_t rm_sysparam_init(rm_sysparam_t *sp)
         (void)rm_kv_put(sp->kv, RM_CFG_PARAM_ID_SYSPARAM, sp->block,
                         sizeof(sp->block));
     }
-    /* Device backups also store the committed state as 07 e5 02 00. */
+    /* The factory app stores a BE16 magic, a state byte and a reserved byte. */
     len = rm_kv_get(sp->kv, RM_CFG_PARAM_ID_FACTORY, rec, sizeof(rec));
-    factory = len == (ssize_t)sizeof(rec) ? rm_get_be32(rec) : 0u;
-    if (factory == RM_SYSPARAM_FACTORY_MAGIC || factory == SP_FACTORY_VENDOR_COMMITTED) {
-        sp->factory_pending = 0u;
+    if (len == (ssize_t)sizeof(rec) &&
+        rm_get_be16(rec) == RM_SYSPARAM_FACTORY_MAGIC) {
+        sp->factory_pending = rec[SP_FACTORY_OFF_STATE] == 1u ? 1u : 0u;
     } else {
-        sp->factory_pending = 1u;
-        (void)sp_write_factory(sp, RM_SYSPARAM_FACTORY_MAGIC);
+        /* Migrate the old v2 marker while retaining its boot-time meaning. */
+        sp->factory_pending = len != (ssize_t)sizeof(rec) ||
+                              rm_get_be32(rec) != RM_SYSPARAM_FACTORY_MAGIC;
+        (void)sp_write_factory(sp, sp->factory_pending);
     }
     (void)rm_mutex_unlock(&sp->lock);
     return RM_OK;
+}
+
+static uint8_t sp_robot_color(uint8_t robot_id)
+{
+    return robot_id <= 100u ? 1u : (robot_id < 0xc9u ? 2u : 0u);
 }
 
 static void sp_persisted_block(rm_sysparam_t *sp, uint8_t *block,
@@ -249,6 +263,9 @@ static void sp_persisted_block(rm_sysparam_t *sp, uint8_t *block,
     memcpy(block, sp->block, sizeof(sp->block));
     if (robot_id >= 0) {
         block[SP_OFF_ROBOT_ID] = (uint8_t)robot_id;
+        if (robot_id != sp->pending_id || !sp->pending_color_override) {
+            block[SP_OFF_ROBOT_COLOR] = sp_robot_color((uint8_t)robot_id);
+        }
     }
     if (robot_type >= 0) {
         block[SP_OFF_ROBOT_TYPE] = (uint8_t)robot_type;
@@ -281,6 +298,9 @@ rm_err_t rm_sysparam_stage_config(rm_sysparam_t *sp, uint32_t config_id,
         rc = rm_kv_put_atomic(sp->kv, RM_CFG_PARAM_ID_SYSPARAM, block, sizeof(block));
     }
     if (rc == RM_OK) {
+        if (robot_id != sp->pending_id) {
+            sp->pending_color_override = 0;
+        }
         sp->pending_id = robot_id == sp->block[SP_OFF_ROBOT_ID] ? -1 : robot_id;
         sp->pending_type = robot_type == sp->block[SP_OFF_ROBOT_TYPE] ? -1 : robot_type;
     }
@@ -328,6 +348,7 @@ void rm_sysparam_read(rm_sysparam_t *sp)
 {
     uint8_t active_id;
     uint8_t active_type;
+    uint8_t active_color;
 
     if (sp == NULL) {
         return;
@@ -335,11 +356,13 @@ void rm_sysparam_read(rm_sysparam_t *sp)
     (void)rm_mutex_lock(&sp->lock);
     active_id = sp->block[SP_OFF_ROBOT_ID];
     active_type = sp->block[SP_OFF_ROBOT_TYPE];
+    active_color = sp->block[SP_OFF_ROBOT_COLOR];
     memset(sp->block, 0, sizeof(sp->block));
     (void)rm_kv_get(sp->kv, RM_CFG_PARAM_ID_SYSPARAM, sp->block,
                     sizeof(sp->block));
     if (sp->pending_id >= 0) {
         sp->block[SP_OFF_ROBOT_ID] = active_id;
+        sp->block[SP_OFF_ROBOT_COLOR] = active_color;
     }
     if (sp->pending_type >= 0) {
         sp->block[SP_OFF_ROBOT_TYPE] = active_type;
@@ -430,6 +453,7 @@ void rm_sysparam_set_robot_type(rm_sysparam_t *sp, uint8_t robot_type)
     }
     (void)rm_mutex_lock(&sp->lock);
     sp->block[SP_OFF_ROBOT_TYPE] = robot_type;
+    sp->pending_type = -1;
     sp->dirty = 1u;
     (void)rm_mutex_unlock(&sp->lock);
 }
@@ -441,6 +465,7 @@ void rm_sysparam_set_robot_color(rm_sysparam_t *sp, uint8_t robot_color)
     }
     (void)rm_mutex_lock(&sp->lock);
     sp->block[SP_OFF_ROBOT_COLOR] = robot_color;
+    sp->pending_color_override = sp->pending_id >= 0;
     sp->dirty = 1u;
     (void)rm_mutex_unlock(&sp->lock);
 }
@@ -449,11 +474,11 @@ void rm_sysparam_set_robot_id(rm_sysparam_t *sp, uint8_t robot_id)
 {
     uint32_t robot_type;
     uint8_t lookup_id;
-    uint8_t color;
 
     if (sp == NULL) {
         return;
     }
+    (void)rm_mutex_lock(&sp->lock);
     robot_type = sp->block[SP_OFF_ROBOT_TYPE];
     if (robot_id < 0xc9u) {
         lookup_id = robot_id;
@@ -503,20 +528,18 @@ void rm_sysparam_set_robot_id(rm_sysparam_t *sp, uint8_t robot_id)
             break;
         }
     }
-    (void)rm_mutex_lock(&sp->lock);
     if (robot_type - 1u > 2u) {
         uint32_t mask = rm_get_be32(sp->block + SP_OFF_FUN_MASK);
 
         mask &= ~8u;
         rm_put_be32(sp->block + SP_OFF_FUN_MASK, mask);
     }
-    color = 1u;
-    if (robot_id > 100u) {
-        color = (uint8_t)((robot_id < 0xc9u) ? 2u : 0u);
-    }
     sp->block[SP_OFF_ROBOT_TYPE] = (uint8_t)robot_type;
-    sp->block[SP_OFF_ROBOT_COLOR] = color;
+    sp->block[SP_OFF_ROBOT_COLOR] = sp_robot_color(robot_id);
     sp->block[SP_OFF_ROBOT_ID] = robot_id;
+    sp->pending_id = -1;
+    sp->pending_color_override = 0;
+    sp->pending_type = -1;
     sp->dirty = 1u;
     (void)rm_mutex_unlock(&sp->lock);
 }
@@ -714,13 +737,7 @@ void rm_sysparam_set_factory_pending(rm_sysparam_t *sp, uint8_t pending)
     }
     (void)rm_mutex_lock(&sp->lock);
     sp->factory_pending = pending;
-    /*
-     * Golden robot_cfg_tab_commit() persists the committed marker word
-     * (0x7e5) regardless of the in-RAM state: 2 means "committed in this
-     * session", 0 means "committed on a previous boot".  sysparam_init()
-     * also rewrites the same marker when it first sees a pending record.
-     */
-    (void)sp_write_factory(sp, RM_SYSPARAM_FACTORY_MAGIC);
+    (void)sp_write_factory(sp, pending);
     (void)rm_mutex_unlock(&sp->lock);
 }
 
@@ -821,7 +838,7 @@ static const char *const k_module_names[0x21] = {
     "SpeedMon1","SpeedMon2","RFID",   "Camera",  "Locator", "PowerMgr",
     "CapMgr",   "ExtA0",   "ExtA1",   "ExtA2",   "ExtA3",   "ExtA4",
     "ExtA5",    "ExtA6",   "ExtB0",   "ExtB1",   "ExtB2",   "ExtC0",
-    "ExtC1",    "ExtC1",   "Server"
+    "ExtC1",    "ExtC2",   "Server"
 };
 
 const char *rm_module_name_str(uint32_t module_index)

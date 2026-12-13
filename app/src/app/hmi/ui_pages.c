@@ -68,6 +68,7 @@
 #define PAGES_CAP_STALE_MS 3000u
 #define PAGES_RFID_WRITE_DELAY_MS 500u
 #define PAGES_READ_VERSION_WINDOW_MS 500u
+#define PAGES_WIFI_CONNECT_TIMEOUT_MS 10000u
 
 /* Golden game setup lists (extracted from wifiapp.elf .rodata):
  *   0x446a48 max HP      100,150,200,250,300,350,500,600,-1
@@ -89,11 +90,51 @@ static const int16_t k_heat42_values[] = {200, 300, 400, -1};
 static const uint8_t k_read_version_type_map[PAGES_READ_VERSION_TYPES] = {
     1u, 2u, 0x0fu, 3u, 4u, 5u, 6u, 0x0eu, 0x10u, 0x20u, 0x21u, 0x22u
 };
-static const char *const k_read_version_names[PAGES_READ_VERSION_TYPES] = {
-    "Main Control", "Armor Module", "Power Manager", "Shooter Setup",
-    "RFID Module", "Light Indicator", "Video Transmitter",
-    "Locating Module", "Capacitance", "Ext Module A", "Ext Module B",
-    "Ext Module C"
+static const rm_ui_text_id_t k_read_version_names[PAGES_READ_VERSION_TYPES] = {
+    RM_UI_TEXT_VERSION_MAIN, RM_UI_TEXT_VERSION_ARMOR, RM_UI_TEXT_VERSION_POWER,
+    RM_UI_TEXT_VERSION_SHOOTER, RM_UI_TEXT_VERSION_RFID, RM_UI_TEXT_VERSION_LIGHT,
+    RM_UI_TEXT_VERSION_VTM, RM_UI_TEXT_VERSION_LOCATION, RM_UI_TEXT_VERSION_CAP,
+    RM_UI_TEXT_VERSION_EXT_A, RM_UI_TEXT_VERSION_EXT_B, RM_UI_TEXT_VERSION_EXT_C
+};
+static const rm_ui_text_id_t k_robot_type_names[] = {
+    RM_UI_TEXT_ROBOT_STANDARD, RM_UI_TEXT_ROBOT_HERO, RM_UI_TEXT_ROBOT_ENGINEER,
+    RM_UI_TEXT_ROBOT_SENTRY, RM_UI_TEXT_ROBOT_AERIAL, RM_UI_TEXT_ROBOT_DART,
+    RM_UI_TEXT_ROBOT_RADAR, RM_UI_TEXT_ROBOT_BASE, RM_UI_TEXT_ROBOT_OUTPOST,
+    RM_UI_TEXT_ROBOT_TYPE_10, RM_UI_TEXT_ROBOT_TYPE_11, RM_UI_TEXT_ROBOT_TYPE_12
+};
+static const rm_ui_text_id_t k_module_names[] = {
+    RM_UI_TEXT_ARMOR_ID_RESET, RM_UI_TEXT_SPEED_MON_ID_RESET,
+    RM_UI_TEXT_COMPASS_CALIBRATION, RM_UI_TEXT_CAP_MEASURE_TITLE
+};
+static const rm_ui_text_id_t k_game_names[] = {
+    RM_UI_TEXT_GAME_RESET_HP, RM_UI_TEXT_GAME_MAX_HP, RM_UI_TEXT_GAME_MAX_POWER,
+    RM_UI_TEXT_GAME_MAX_SPEED_17, RM_UI_TEXT_GAME_MAX_SPEED_42,
+    RM_UI_TEXT_GAME_MAX_HEAT_17, RM_UI_TEXT_GAME_MAX_HEAT_42
+};
+static const rm_ui_text_id_t k_wifi_names[] = {
+    RM_UI_TEXT_WIFI_SCAN_MENU, RM_UI_TEXT_WIFI_FORGET_SSID,
+    RM_UI_TEXT_WIFI_CONNECTION_INFO
+};
+static const rm_ui_text_id_t k_debug_names[] = {
+    RM_UI_TEXT_DEBUG_MODULE_STATUS, RM_UI_TEXT_DEBUG_OTHER_MODULE_SETTINGS,
+    RM_UI_TEXT_DEBUG_MOBILE_BARREL, RM_UI_TEXT_DEBUG_OFFLINE_DETECTION,
+    RM_UI_TEXT_DEBUG_OFFLINE_MODE, RM_UI_TEXT_DEBUG_LIGHT,
+    RM_UI_TEXT_DEBUG_BULLET_TEST, RM_UI_TEXT_EXT_MON_INQUIRE,
+    RM_UI_TEXT_DEBUG_BASE_SHIELD
+};
+static const rm_ui_text_id_t k_game_debug_names[] = {
+    RM_UI_TEXT_DEBUG_MODULE_STATUS, RM_UI_TEXT_DEBUG_MOBILE_BARREL,
+    RM_UI_TEXT_EXT_MON_INQUIRE, RM_UI_TEXT_DEBUG_BASE_SHIELD
+};
+static const rm_ui_text_id_t k_ext_module_names[] = {
+    RM_UI_TEXT_MODULE_ARMOR_ID, RM_UI_TEXT_MODULE_SPEED_MON, RM_UI_TEXT_MODULE_RFID
+};
+static const rm_ui_text_id_t k_shooter_names[] = {
+    RM_UI_TEXT_COMPASS_CALIBRATION, RM_UI_TEXT_SPEED_MON_ID_RESET
+};
+static const rm_ui_text_id_t k_cap_names[] = {
+    RM_UI_TEXT_CAP_MEASURE_START, RM_UI_TEXT_CAP_MEASURE_STOP,
+    RM_UI_TEXT_CAP_MEASURE_INFO
 };
 
 /* Golden RFID team-row mapping: {id, area} for the 8-byte 0x1605 record. */
@@ -110,11 +151,11 @@ static const char *const k_rfid_team_names[13] = {
 
 typedef enum page_kind {
     PG_GENERIC = 0,
-    PG_REALTIME,
     PG_ROBOT_ID_RED,
     PG_ROBOT_ID_BLUE,
     PG_ROBOT_ID_NEUTRAL,
     PG_ROBOT_TYPE,
+    PG_MODULE_SETUP,
     PG_ARMOR_ID,
     PG_SHOOTER,
     PG_CAP,
@@ -128,7 +169,6 @@ typedef enum page_kind {
     PG_DEBUG,
     PG_DEBUG_GAME,
     PG_MODULE_ERROR,
-    PG_EXT_MODULE,
     PG_EXT_MON,
     PG_EXT_INFO,
     PG_READ_VERSION,
@@ -150,6 +190,8 @@ typedef struct page_ctx {
     int query_sent;
     int light_on;
     int bullet_test;
+    int module_detection;
+    int base_shield_open;
     int rfid_done_pending;
     uint64_t rfid_done_ms;
     /* Developer RFID write: wait for the dismissible UiTips to end. */
@@ -188,10 +230,14 @@ struct rm_ui_pages {
     rm_ui_list_page_t *api_page;
     rm_ui_list_page_t *game_wifi_page;
     rm_ui_list_page_t *game_debug_page;
-    rm_ui_list_page_t *real_time_page;
+    rm_ui_page_t real_time_page;
     rm_ui_list_page_t *robot_id_menu;
     rm_ui_list_page_t *robot_type_menu;
     rm_ui_list_page_t *module_menu;
+    rm_ui_list_page_t *armor_menu;
+    rm_ui_list_page_t *shooter_menu;
+    rm_ui_list_page_t *cap_menu;
+    rm_ui_list_page_t *ext_module_menu;
     rm_ui_list_page_t *game_menu;
     rm_ui_list_page_t *wifi_menu;
     rm_ui_list_page_t *language_menu;
@@ -206,12 +252,17 @@ struct rm_ui_pages {
     rm_ui_list_page_t *version_app_page;
     rm_ui_list_page_t *wifi_scan_page;
     rm_ui_list_page_t *wifi_info_page;
+    char wifi_requested_ssid[31];
+    uint64_t wifi_connect_deadline_ms;
+    int wifi_remember_requested;
+    int wifi_return_pending;
     rm_ui_list_page_t *rfid_write_page;
     rm_ui_list_page_t *rfid_digit_page;
     rm_ui_list_page_t *game_opt_pages[PAGES_GAME_OPT_MAX];
     unsigned game_opt_count;
 
     rm_scroll_text_t fault_scroll;
+    rm_scroll_text_t realtime_buff;
     char fault_text[128];
     uint8_t fault_index;
     int fault_dir;
@@ -225,7 +276,6 @@ struct rm_ui_pages {
     int developer_enabled;
     int game_area;
     int game_tree_built;
-    uint64_t last_ms;
     uint64_t now_ms;
     uint32_t refresh_ticks;
 
@@ -236,7 +286,7 @@ struct rm_ui_pages {
     uint8_t speed_attr;
     int speed_valid;
     /* Golden menu_get_speed_info_handle(): one pair per source. */
-    float speed_src_a[3]; /* 0 chassis0, 1 chassis1, 2 type 2 */
+    float speed_src_a[3]; /* 0 chassis 17 mm, 1 chassis 42 mm, 2 external 17 mm */
     float speed_src_b[3];
     uint8_t speed_src_valid[3];
     float angle;
@@ -301,8 +351,7 @@ static const char *pages_str(rm_ui_pages_t *pages, rm_ui_text_id_t id)
 /* Deterministic clock: rm_hmi_step() feeds its timestamp here. */
 static uint64_t pages_now(const rm_ui_pages_t *pages)
 {
-    return pages != NULL && pages->now_ms != 0u ? pages->now_ms
-                                                : rm_now_ms();
+    return pages->now_ms;
 }
 
 void rm_ui_pages_set_now(rm_ui_pages_t *pages, uint64_t now_ms)
@@ -345,6 +394,9 @@ static void pages_fire_coredump_test(rm_ui_pages_t *pages, page_ctx_t *ctx)
  * pending actions are fired by rm_ui_pages_tip_finished(); the deadline
  * checks below exist only as a fallback for page sets with no tip sink.
  */
+static void pages_poll_wifi_connection(rm_ui_pages_t *pages);
+static unsigned pages_sync_realtime_count(rm_ui_pages_t *pages);
+
 void rm_ui_pages_tick(rm_ui_pages_t *pages, uint64_t now_ms)
 {
     unsigned i;
@@ -353,6 +405,8 @@ void rm_ui_pages_tick(rm_ui_pages_t *pages, uint64_t now_ms)
         return;
     }
     pages->now_ms = now_ms;
+    (void)pages_sync_realtime_count(pages);
+    pages_poll_wifi_connection(pages);
     for (i = 0u; i < pages->ctx_count; i++) {
         page_ctx_t *ctx = pages->ctxs[i];
 
@@ -388,6 +442,12 @@ void rm_ui_pages_tip_finished(rm_ui_pages_t *pages)
 
     if (pages == NULL) {
         return;
+    }
+    if (pages->wifi_return_pending) {
+        pages->wifi_return_pending = 0;
+        if (rm_ui_nav_current(pages->nav) == &pages->wifi_scan_page->page) {
+            (void)rm_ui_nav_key(pages->nav, RM_UI_KEY_ESC);
+        }
     }
     for (i = 0u; i < pages->ctx_count; i++) {
         page_ctx_t *ctx = pages->ctxs[i];
@@ -485,6 +545,16 @@ static void list_add_text(rm_ui_list_page_t *list, const char *text)
 {
     (void)rm_ui_list_add(list, text, RM_UI_ITEM_TEXT, 0, 0, 0, 0);
     list_sync_line(list, text);
+}
+
+static void pages_add_labels(rm_ui_pages_t *pages, rm_ui_list_page_t *list,
+                             const rm_ui_text_id_t *ids, unsigned count)
+{
+    unsigned i;
+
+    for (i = 0u; i < count; i++) {
+        list_add_text(list, pages_str(pages, ids[i]));
+    }
 }
 
 static void list_add_checkbox(rm_ui_list_page_t *list, const char *text,
@@ -929,10 +999,11 @@ static void pages_draw_faults(rm_ui_pages_t *pages, rm_canvas_t *canvas,
     }
     if (pages->fault_scroll.active &&
         strcmp(pages->fault_scroll.text, pages->fault_text) == 0) {
-        (void)rm_scroll_text_refresh(&pages->fault_scroll, canvas, pages->last_ms);
+        (void)rm_scroll_text_refresh(&pages->fault_scroll, canvas, pages->now_ms);
     } else {
         rm_scroll_text_set(&pages->fault_scroll, canvas, 0, 52, RM_UI_WIDTH,
                            2, 100, "%s", pages->fault_text);
+        pages->fault_scroll.last_ms = pages->now_ms;
     }
 }
 
@@ -977,13 +1048,270 @@ void rm_ui_pages_draw_main(rm_ui_page_t *page, rm_canvas_t *canvas,
     rm_ui_page_clean_event(page, 3u);
 }
 
-/* ------------------------------------------------------------------ */
-/* Robot ID / robot type                                               */
-/* ------------------------------------------------------------------ */
-
 static const uint8_t k_robot_type_map[12] = {
     1u, 2u, 3u, 4u, 5u, 6u, 7u, 0x80u, 8u, 0x41u, 0x42u, 0x43u
 };
+
+/* ------------------------------------------------------------------ */
+/* Real-time data                                                     */
+/* ------------------------------------------------------------------ */
+
+static unsigned pages_sync_realtime_count(rm_ui_pages_t *pages)
+{
+    rm_sysparam_t *sp = pages->cfg.sysparam;
+    uint8_t type = sp != NULL ? rm_sysparam_get_robot_type(sp) : 0u;
+    int extended = sp != NULL && (rm_sysparam_get_fun_mask(sp) & 8u) != 0u &&
+                   ((type >= 1u && type <= 3u) || type == 5u);
+    uint8_t count = extended ? 4u : 3u;
+
+    /* The original fourth screen follows get_ext_speed_mon_en(). */
+    pages->real_time_page.child_count = count;
+    pages->real_time_page.line_count = count;
+    if (pages->real_time_page.selected > count) {
+        pages->real_time_page.selected = 1u;
+    }
+    return count;
+}
+
+static void pages_realtime_move(rm_ui_page_t *page, rm_ui_action_t action,
+                                void *user)
+{
+    rm_ui_pages_t *pages = (rm_ui_pages_t *)user;
+    unsigned count = pages_sync_realtime_count(pages);
+
+    if (action == RM_UI_ACT_SHORT_UP || action == RM_UI_ACT_LONG_UP) {
+        page->selected = (uint8_t)(page->selected <= 1u || page->selected > count
+                                       ? count : page->selected - 1u);
+    } else {
+        page->selected = (uint8_t)(page->selected >= count
+                                       ? 1u : page->selected + 1u);
+    }
+    page->flags |= 1u;
+}
+
+static void pages_realtime_enter(rm_ui_page_t *page, rm_ui_action_t action,
+                                 void *user)
+{
+    RM_UNUSED(action);
+    RM_UNUSED(user);
+    rm_ui_page_set_event(page, 1u);
+}
+
+static void realtime_line(rm_canvas_t *canvas, int y, const char *fmt, ...)
+{
+    char text[128];
+    va_list args;
+
+    va_start(args, fmt);
+    (void)vsnprintf(text, sizeof(text), fmt, args);
+    va_end(args);
+    (void)rm_canvas_gb_line(canvas, 2, y, text, 0, RM_UI_WIDTH - 1);
+}
+
+static const char *realtime_robot_type(rm_ui_pages_t *pages, uint8_t type)
+{
+    unsigned i;
+
+    for (i = 0u; i < RM_ARRAY_SIZE(k_robot_type_map); i++) {
+        if (type == k_robot_type_map[i]) {
+            const char *name = pages_str(pages, k_robot_type_names[i]);
+
+            return strncmp(name, "Robot  ", 7u) == 0 ? name + 7 : name;
+        }
+    }
+    return "--";
+}
+
+static void realtime_speed(rm_ui_pages_t *pages, rm_canvas_t *canvas,
+                           unsigned source, int y, int compact)
+{
+    int zh = rm_ui_i18n_lang(pages->i18n) == RM_UI_LANG_ZH;
+    const char *speed_label = zh ? "\xcb\xd9\xb6\xc8" : "Speed";
+    const char *heat_label = zh ? "\xc8\xc8\xc1\xbf" : "Heat";
+    const char *rate_label = zh ? "\xc6\xb5\xc2\xca" : "Rate";
+    float limit = pages_cur_speed(pages, source);
+    float heat = rm_game_state_get_shoot_heat(pages->cfg.game_state, source);
+    float heat_limit = rm_game_state_get_shoot_heat_threshold(pages->cfg.game_state, source);
+    int valid = pages->speed_src_valid[source];
+    if (compact && valid) {
+        realtime_line(canvas, y, "%s %.1f/%.0f %.1fHz", speed_label,
+                      (double)pages->speed_src_a[source], (double)limit,
+                      (double)pages->speed_src_b[source]);
+    } else if (valid) {
+        realtime_line(canvas, y, "%s %.1f/%.0f m/s", speed_label,
+                      (double)pages->speed_src_a[source], (double)limit);
+        realtime_line(canvas, y + 24, "%s %.1f Hz", rate_label,
+                      (double)pages->speed_src_b[source]);
+    } else {
+        realtime_line(canvas, y, "%s --/%.0f", speed_label, (double)limit);
+        if (!compact) {
+            realtime_line(canvas, y + 24, "%s --", rate_label);
+        }
+    }
+    if (!compact) {
+        realtime_line(canvas, y + 12, "%s %.0f/%.0f", heat_label,
+                      (double)heat, (double)heat_limit);
+    }
+}
+
+static void realtime_robot(rm_ui_pages_t *pages, rm_canvas_t *canvas)
+{
+    rm_sysparam_t *sp = pages->cfg.sysparam;
+    const char *type = realtime_robot_type(pages, sp != NULL ? rm_sysparam_get_robot_type(sp) : 0u);
+    unsigned id = sp != NULL ? rm_sysparam_get_robot_id(sp) : 0u;
+    uint8_t color = rm_sysparam_get_robot_color(sp);
+    const char *team = color == 1u ? pages_str(pages, RM_UI_TEXT_ROBOT_RED) :
+                       color == 2u ? pages_str(pages, RM_UI_TEXT_ROBOT_BLUE) : "";
+    char identity[48];
+    int32_t hp = 0;
+    int32_t max_hp = 0;
+    rm_api_status_t status = pages->cfg.api_status != NULL
+                                ? pages->cfg.api_status(pages->cfg.user)
+                                : (rm_api_status_t){0};
+
+    if (snprintf(identity, sizeof(identity), "%s%s#%u %s", team,
+                 team[0] != '\0' ? " " : "", id, type) > (RM_UI_WIDTH - 2) / 6) {
+        (void)snprintf(identity, sizeof(identity), "%c#%u %s", color == 2u ? 'B' : 'R', id, type);
+    }
+    if (pages->cfg.game_state != NULL) {
+        rm_game_state_get_hp(pages->cfg.game_state, &hp, &max_hp);
+    }
+    if (status.enabled) {
+        const char *ip = status.usb == RM_API_USB_UP ? RM_CFG_API_USB_ADDR : "--";
+        float heat = rm_game_state_get_shoot_heat(pages->cfg.game_state, 0u);
+        float heat_limit = rm_game_state_get_shoot_heat_threshold(pages->cfg.game_state, 0u);
+        char health[32];
+        char combined[64];
+
+        (void)snprintf(health, sizeof(health), "HP%ld/%ld", (long)hp, (long)max_hp);
+        if (snprintf(combined, sizeof(combined), "%s H%.0f/%.0f", health,
+                     (double)heat, (double)heat_limit) <= (RM_UI_WIDTH - 2) / 6) {
+            realtime_line(canvas, 0, "IP %s", ip);
+            realtime_line(canvas, 12, "HTTP %u / WS %u", RM_CFG_HTTP_API_PORT, RM_CFG_WS_API_PORT);
+            realtime_line(canvas, 24, "%s", identity);
+            realtime_speed(pages, canvas, 0u, 36, 1);
+            realtime_line(canvas, 48, "%s", combined);
+        } else {
+            realtime_line(canvas, 0, "%s:%u", ip, RM_CFG_HTTP_API_PORT);
+            realtime_line(canvas, 12, "%s", identity);
+            realtime_speed(pages, canvas, 0u, 24, 1);
+            realtime_line(canvas, 36, "%s WS %u", health, RM_CFG_WS_API_PORT);
+            realtime_line(canvas, 48, "H%.0f/%.0f", (double)heat, (double)heat_limit);
+        }
+    } else {
+        realtime_line(canvas, 0, "%s", identity);
+        realtime_speed(pages, canvas, 0u, 12, 0);
+        realtime_line(canvas, 48, "HP %ld/%ld", (long)hp, (long)max_hp);
+    }
+}
+
+static void realtime_location(rm_ui_pages_t *pages, rm_canvas_t *canvas)
+{
+    uint32_t version = pages->cfg.sysparam != NULL
+                           ? rm_sysparam_get_app_version(pages->cfg.sysparam) : 0u;
+
+    if (pages->uwb_valid) {
+        realtime_line(canvas, 0, "UWB %.1f,%.1f S%u", (double)pages->uwb_x,
+                      (double)pages->uwb_y, (unsigned)pages->uwb_status);
+    } else {
+        realtime_line(canvas, 0, "UWB --");
+    }
+    realtime_speed(pages, canvas, 1u, 12, 0);
+    if (pages->cfg.camera != NULL) {
+        realtime_line(canvas, 48, "CH %u/%u Ver:%u.%u",
+                      (unsigned)rm_camera_get_cur_channel(pages->cfg.camera),
+                      (unsigned)rm_camera_get_setted_channel(pages->cfg.camera),
+                      (unsigned)(version >> 24), (unsigned)((version >> 16) & 0xffu));
+    } else {
+        realtime_line(canvas, 48, "CH -- Ver:%u.%u", (unsigned)(version >> 24),
+                      (unsigned)((version >> 16) & 0xffu));
+    }
+}
+
+static void realtime_power_network(rm_ui_pages_t *pages, rm_canvas_t *canvas)
+{
+    rm_power_shooter_t *power = pages->cfg.power;
+    int zh = rm_ui_i18n_lang(pages->i18n) == RM_UI_LANG_ZH;
+    const char *power_label = zh ? "\xb9\xa6\xc2\xca" : "Power";
+    const char *buffer_label = zh ? "\xbb\xba\xb3\xe5" : "Buffer";
+    const char *angle_label = zh ? "\xbd\xc7\xb6\xc8" : "Angle";
+    const char *buff = pages->buff_text[0] != '\0' ? pages->buff_text : "--";
+    uint8_t ip[4];
+    char line[128];
+
+    if (power != NULL) {
+        realtime_line(canvas, 0, "%s %.1f/%dW", power_label,
+                      (double)rm_power_get_power(power), rm_power_get_threshold(power));
+        realtime_line(canvas, 12, "%s %.1fJ", buffer_label,
+                      (double)rm_power_get_powerbuffer(power));
+    } else {
+        realtime_line(canvas, 0, "%s --", power_label);
+        realtime_line(canvas, 12, "%s --", buffer_label);
+    }
+    if (pages->cfg.wifi_get_ip != NULL && pages->cfg.wifi_get_ip(pages->cfg.user, ip) == 0 &&
+        (ip[0] | ip[1] | ip[2] | ip[3]) != 0u) {
+        realtime_line(canvas, 24, "WiFi %u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+    } else {
+        realtime_line(canvas, 24, "WiFi --");
+    }
+    if (pages->angle_valid) {
+        realtime_line(canvas, 36, "%s %.2f", angle_label, (double)pages->angle);
+    } else {
+        realtime_line(canvas, 36, "%s --", angle_label);
+    }
+    (void)snprintf(line, sizeof(line), "%s: %.120s", zh ? "\xd4\xf6\xd2\xe6" : "Buff", buff);
+    if (!pages->realtime_buff.active || strcmp(pages->realtime_buff.text, line) != 0) {
+        rm_canvas_fill_rect(canvas, 0, 48, RM_UI_WIDTH - 1, RM_UI_HEIGHT - 1, 0);
+        rm_scroll_text_set(&pages->realtime_buff, canvas, 2, 48,
+                           RM_UI_WIDTH - 2, 0, 30, "%s", line);
+    } else {
+        (void)rm_scroll_text_refresh(&pages->realtime_buff, canvas, pages_now(pages));
+    }
+}
+
+static void pages_draw_realtime(rm_ui_page_t *page, rm_canvas_t *canvas,
+                                void *user)
+{
+    rm_ui_pages_t *pages = (rm_ui_pages_t *)user;
+    (void)pages_sync_realtime_count(pages);
+    if (page->selected == 0u) {
+        page->selected = 1u;
+    }
+    if (page->selected == 3u) {
+        if (rm_ui_page_get_event(page, 0x10u) != 0u) {
+            rm_scroll_text_clear(&pages->realtime_buff);
+        }
+        rm_canvas_fill_rect(canvas, 0, 0, RM_UI_WIDTH - 1, 47, 0);
+        realtime_power_network(pages, canvas);
+    } else {
+        rm_canvas_clear(canvas, 0);
+        rm_scroll_text_clear(&pages->realtime_buff);
+        if (page->selected == 1u) {
+            realtime_robot(pages, canvas);
+        } else if (page->selected == 2u) {
+            realtime_location(pages, canvas);
+        } else {
+            int zh = rm_ui_i18n_lang(pages->i18n) == RM_UI_LANG_ZH;
+
+            realtime_line(canvas, 0, "%s", zh ? "\xc0\xa9\xd5\xb9\xb2\xe2\xcb\xd9" : "External speed");
+            realtime_speed(pages, canvas, 2u, 12, 0);
+        }
+    }
+    rm_ui_page_clean_event(page, 0x10u);
+}
+
+static const rm_ui_page_ops_t k_realtime_ops = {
+    .draw = pages_draw_realtime,
+    .short_enter = pages_realtime_enter,
+    .short_up = pages_realtime_move,
+    .short_down = pages_realtime_move,
+    .long_up = pages_realtime_move,
+    .long_down = pages_realtime_move,
+};
+
+/* ------------------------------------------------------------------ */
+/* Robot ID / robot type                                               */
+/* ------------------------------------------------------------------ */
 
 static void pages_identity_finish(rm_ui_pages_t *pages)
 {
@@ -1062,22 +1390,32 @@ static void pages_apply_robot_type(rm_ui_pages_t *pages, unsigned line)
 static void pages_armor_action(rm_ui_pages_t *pages, unsigned line)
 {
     uint8_t payload;
+    unsigned module;
 
-    pages_note_action(pages, UI_PAGE_ARMOR);
-    if (line == 11u) { /* Armor ID Reset */
-        if (pages->cfg.armor != NULL) {
-            rm_armor_reset_cfg(pages->cfg.armor);
-        }
-        pages_tip_id(pages, RM_UI_TEXT_TIPS_SETUP_SUCCESS, 1000u, 1);
+    if (line < 1u || line > 11u) {
         return;
     }
-    payload = (uint8_t)(line - 1u); /* Armor ID 0..9 */
+    if (line == 1u && pages->cfg.errno_db != NULL &&
+        (rm_errno_db_fault_mask(pages->cfg.errno_db) & 0x7feu) != 0u) {
+        for (module = 1u; module <= 10u; module++) {
+            if (rm_errno_db_get(pages->cfg.errno_db, module) == 0x52u) {
+                break;
+            }
+        }
+        if (module > 10u) {
+            pages_tip_id(pages, RM_UI_TEXT_TIPS_ARMOR_CONFLICT, 2000u, 1);
+            return;
+        }
+    }
+    pages_note_action(pages, UI_PAGE_ARMOR);
+    payload = (uint8_t)(line == 1u ? 0xffu : line - 2u);
     pages_send(pages, RM_PROTO_VERSION_V1, 0x1005u, 2u, 7u, 0x1fu, 1u,
                0u, 0u, &payload, 1u);
     if (pages->cfg.armor != NULL) {
         rm_armon_set_autoid_state(pages->cfg.armor, RM_ARMOR_AUTOID_RETRY);
     }
-    pages_tip_id(pages, RM_UI_TEXT_TIPS_SETUP_SUCCESS, 2000u, 1);
+    pages_tip_id(pages, RM_UI_TEXT_TIPS_ARMOR_ID_RESET,
+                 line == 1u ? 5000u : 2000u, 1);
 }
 
 static void pages_shooter_action(rm_ui_pages_t *pages, unsigned line,
@@ -1103,14 +1441,14 @@ static void pages_shooter_action(rm_ui_pages_t *pages, unsigned line,
         pages_send(pages, RM_PROTO_VERSION_V1, 0x1203u, 3u, 7u, 0x1fu, 2u,
                    500u, 1u, &payload, 1u);
         pages->calib_pending = 1;
-        pages_tip(pages, "Calibrate compass", 5000u, 1);
+        pages_tip_id(pages, RM_UI_TEXT_TIPS_COMPASS_CALIBRATING, 5000u, 1);
         break;
     case 2u:
         payload = 0xffu;
         pages_send(pages, RM_PROTO_VERSION_V1, 0x1206u, 3u, 7u, 0x1fu, 2u,
                    500u, 1u, &payload, 1u);
         pages->calib_pending = 0;
-        pages_tip(pages, "Speed Mon ID Reset", 7000u, 0);
+        pages_tip_id(pages, RM_UI_TEXT_TIPS_SPEED_MON_RESET, 7000u, 0);
         break;
     default:
         break;
@@ -1131,7 +1469,6 @@ static void pages_cap_action(rm_ui_pages_t *pages, unsigned line)
         rm_put_be32(payload + 4u, 0xc8000000u);
         pages_send(pages, RM_PROTO_VERSION_V0, 0x1a03u, 0x10u, 0u, 0u, 1u,
                    0u, 0u, payload, sizeof(payload));
-        pages_tip_id(pages, RM_UI_TEXT_TIPS_COMMAND_SENT, 500u, 1);
         if (pages->cap_info_page != NULL) {
             (void)rm_ui_nav_set_current(pages->nav,
                                         &pages->cap_info_page->page);
@@ -1139,7 +1476,6 @@ static void pages_cap_action(rm_ui_pages_t *pages, unsigned line)
     } else if (line == 2u) {
         pages_send(pages, RM_PROTO_VERSION_V0, 0x1a05u, 0x10u, 0u, 0u, 1u,
                    0u, 0u, NULL, 0u);
-        pages_tip_id(pages, RM_UI_TEXT_TIPS_COMMAND_SENT, 500u, 1);
         if (pages->cap_info_page != NULL) {
             (void)rm_ui_nav_set_current(pages->nav,
                                         &pages->cap_info_page->page);
@@ -1289,59 +1625,75 @@ static void pages_wifi_action(rm_ui_pages_t *pages, unsigned line)
 {
     pages_note_action(pages, UI_PAGE_WIFI + (int)line);
     switch (line) {
-    case 1u: /* scan */
+    case 1u:
         if (pages->cfg.wifi_scan_start != NULL) {
             pages->cfg.wifi_scan_start(pages->cfg.user);
         }
         if (pages->cfg.wifi_scan_status != NULL &&
             pages->cfg.wifi_scan_status(pages->cfg.user) == 2 &&
             pages->wifi_scan_page != NULL) {
-            (void)rm_ui_nav_set_current(pages->nav,
-                                        &pages->wifi_scan_page->page);
-            pages_tip_id(pages, RM_UI_TEXT_TIPS_COMMAND_SENT, 500u, 0);
+            (void)rm_ui_nav_set_current(pages->nav, &pages->wifi_scan_page->page);
         } else {
-            pages_tip(pages, "WiFi scan timeout", 1000u, 0);
+            pages_tip_id(pages, RM_UI_TEXT_TIPS_WIFI_SCAN_TIMEOUT, 1000u, 0);
         }
         break;
-    case 2u: /* forget */
+    case 2u:
         if (pages->cfg.sysparam != NULL) {
             rm_sysparam_set_remember_ssid(pages->cfg.sysparam,
                                           RM_SYSPARAM_DEFAULT_SSID);
-            (void)rm_sysparam_save(pages->cfg.sysparam);
         }
         if (pages->cfg.wifi_connect_type != NULL) {
             pages->cfg.wifi_connect_type(pages->cfg.user, 0u);
         }
-        pages_tip(pages, "Forget SSID success", 1000u, 1);
-        break;
-    case 4u: /* connect game AP: verify the resulting SSID */
-    case 5u: { /* connect ready AP */
-        const char *want = line == 4u ? "RM-GAME-AREA" : "RM-READY-AREA";
-        const char *cur = NULL;
-
-        if (pages->cfg.wifi_connect_type != NULL) {
-            pages->cfg.wifi_connect_type(pages->cfg.user,
-                                         line == 4u ? 1u : 2u);
-        }
-        if (pages->cfg.wifi_cur_ssid != NULL) {
-            cur = pages->cfg.wifi_cur_ssid(pages->cfg.user);
-        }
-        /*
-         * Golden ui_page_wifi_setup_cb(): compare WIFI_GetCurSsid() with
-         * the expected game/ready SSID.  An empty current SSID falls
-         * through to success; only a non-empty mismatch reports a
-         * timeout.
-         */
-        if (cur == NULL || cur[0] == '\0' || strcmp(cur, want) == 0) {
-            pages_tip(pages, "WiFi connect success", 1000u, 1);
-        } else {
-            pages_tip(pages, "WiFi connect timeout", 1000u, 1);
+        if (pages->cfg.sysparam != NULL &&
+            rm_sysparam_save(pages->cfg.sysparam) == RM_OK) {
+            pages_tip_id(pages, RM_UI_TEXT_TIPS_WIFI_FORGET, 1000u, 1);
         }
         break;
-    }
     default:
         break;
     }
+}
+
+static void pages_wifi_result(rm_ui_pages_t *pages, rm_ui_text_id_t result)
+{
+    if (rm_ui_nav_current(pages->nav) != &pages->wifi_scan_page->page) {
+        return;
+    }
+    pages->wifi_return_pending = 1;
+    pages_tip_id(pages, result, 1000u, 1);
+    if (pages->cfg.tips == NULL) {
+        rm_ui_pages_tip_finished(pages);
+    }
+}
+
+static void pages_poll_wifi_connection(rm_ui_pages_t *pages)
+{
+    const char *current;
+    int matched;
+    rm_ui_text_id_t result;
+
+    if (pages->wifi_connect_deadline_ms == 0u) {
+        return;
+    }
+    current = pages->cfg.wifi_cur_ssid != NULL
+                  ? pages->cfg.wifi_cur_ssid(pages->cfg.user) : NULL;
+    matched = current != NULL && strcmp(current, pages->wifi_requested_ssid) == 0;
+    if (!matched && pages->now_ms < pages->wifi_connect_deadline_ms) {
+        return;
+    }
+
+    pages->wifi_connect_deadline_ms = 0u;
+    result = matched ? RM_UI_TEXT_TIPS_WIFI_CONNECT_SUCCESS
+                     : RM_UI_TEXT_TIPS_WIFI_CONNECT_TIMEOUT;
+    if (pages->wifi_remember_requested && pages->cfg.sysparam != NULL) {
+        rm_sysparam_set_remember_ssid(pages->cfg.sysparam,
+                                      pages->wifi_requested_ssid);
+        if (rm_sysparam_save(pages->cfg.sysparam) == RM_OK && matched) {
+            result = RM_UI_TEXT_TIPS_WIFI_REMEMBER;
+        }
+    }
+    pages_wifi_result(pages, result);
 }
 
 static void pages_wifi_scan_action(rm_ui_pages_t *pages, unsigned line,
@@ -1349,28 +1701,38 @@ static void pages_wifi_scan_action(rm_ui_pages_t *pages, unsigned line,
 {
     const char *ssid;
 
-    if (pages->cfg.wifi_scan_ssid == NULL) {
+    if (pages->cfg.wifi_scan_ssid == NULL || line == 0u ||
+        pages->wifi_connect_deadline_ms != 0u) {
         return;
     }
     ssid = pages->cfg.wifi_scan_ssid(pages->cfg.user, line - 1u);
     if (ssid == NULL || ssid[0] == '\0') {
         return;
     }
+    if (strlen(ssid) >= sizeof(pages->wifi_requested_ssid)) {
+        pages_wifi_result(pages, RM_UI_TEXT_TIPS_WIFI_INVALID_SSID);
+        return;
+    }
+    if (pages->cfg.wifi_connect_ssid == NULL) {
+        return;
+    }
     pages_note_action(pages, action == RM_UI_ACT_LONG_ENTER
                                 ? UI_PAGE_WIFI_SCAN + UI_ACT_LONG_VARIANT
                                 : UI_PAGE_WIFI_SCAN);
-    if (action == RM_UI_ACT_LONG_ENTER) {
-        if (pages->cfg.sysparam != NULL) {
-            rm_sysparam_set_remember_ssid(pages->cfg.sysparam, ssid);
-            (void)rm_sysparam_save(pages->cfg.sysparam);
-        }
-        pages_tip(pages, "Remember SSID success", 1000u, 1);
-    } else {
-        if (pages->cfg.wifi_connect_ssid != NULL) {
-            pages->cfg.wifi_connect_ssid(pages->cfg.user, ssid);
-        }
-        pages_tip(pages, "WiFi connect success", 1000u, 1);
+    (void)snprintf(pages->wifi_requested_ssid, sizeof(pages->wifi_requested_ssid),
+                   "%s", ssid);
+    pages->wifi_remember_requested = action == RM_UI_ACT_LONG_ENTER;
+    pages->cfg.wifi_connect_ssid(pages->cfg.user, pages->wifi_requested_ssid);
+    if (pages->cfg.game_state != NULL) {
+        rm_game_state_set_area(pages->cfg.game_state, 7u);
     }
+    if (pages->cfg.sysparam != NULL && rm_sysparam_get_fun_en(pages->cfg.sysparam, 0u)) {
+        rm_sysparam_set_fun_en(pages->cfg.sysparam, 0u, 0);
+        (void)rm_sysparam_save(pages->cfg.sysparam);
+    }
+    pages->wifi_connect_deadline_ms = pages_now(pages) + PAGES_WIFI_CONNECT_TIMEOUT_MS;
+    pages_tip_id(pages, RM_UI_TEXT_MAIN_WIFI_CONNECTING, PAGES_WIFI_CONNECT_TIMEOUT_MS, 0);
+    pages_poll_wifi_connection(pages);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1401,118 +1763,76 @@ static void pages_module_error_action(rm_ui_pages_t *pages,
 static void pages_debug_action(rm_ui_pages_t *pages, page_ctx_t *ctx,
                                unsigned line, int game_variant)
 {
-    uint8_t payload[3];
+    uint8_t payload[3] = {0};
+    rm_sysparam_t *sp = pages->cfg.sysparam;
 
     pages_note_action(pages, UI_PAGE_DEBUG + (int)line);
     if (game_variant) {
-        switch (line) {
-        case 3u: { /* function enable mask */
-            if (pages->cfg.sysparam != NULL) {
-                int enabled =
-                    rm_sysparam_get_fun_en(pages->cfg.sysparam, 0u);
-
-                rm_sysparam_set_fun_en(pages->cfg.sysparam, 0u, !enabled);
-                (void)rm_sysparam_save(pages->cfg.sysparam);
-                if (!enabled && pages->cfg.enter_offline_mode != NULL) {
-                    pages->cfg.enter_offline_mode(pages->cfg.user);
-                }
-            }
-            break;
+        if (line == 2u) {
+            line = 3u;
+        } else if (line == 4u) {
+            line = 9u;
+        } else {
+            return;
         }
-        case 4u: /* base shield */
-            memset(payload, 0, sizeof(payload));
-            payload[0] = 1u;
-            pages_send(pages, RM_PROTO_VERSION_V0, 0x2003u, 0x93u, 0u, 0u,
-                       1u, 0u, 0u, payload, 3u);
-            pages_tip(pages, "Base shield toggled", 2000u, 1);
-            break;
-        default:
-            break;
-        }
-        return;
     }
     switch (line) {
-    case 4u: { /* function enable mask */
-        if (pages->cfg.sysparam != NULL) {
-            int enabled = rm_sysparam_get_fun_en(pages->cfg.sysparam, 0u);
-
-            rm_sysparam_set_fun_en(pages->cfg.sysparam, 0u, !enabled);
-            (void)rm_sysparam_save(pages->cfg.sysparam);
-            if (!enabled && pages->cfg.enter_offline_mode != NULL) {
-                pages->cfg.enter_offline_mode(pages->cfg.user);
-            }
-        }
-        break;
-    }
-    case 5u: { /* module detection */
-        if (pages->cfg.sysparam != NULL) {
-            uint32_t mask = rm_sysparam_get_fun_mask(pages->cfg.sysparam);
-
-            rm_sysparam_set_fun_mask(pages->cfg.sysparam,
-                                     (mask ^ 0x08u) & 0xffffffffu);
-            (void)rm_sysparam_save(pages->cfg.sysparam);
+    case 3u: /* Mobile barrel option. */
+        if (sp != NULL) {
+            rm_sysparam_set_fun_mask(sp, rm_sysparam_get_fun_mask(sp) ^ 0x08u);
+            (void)rm_sysparam_save(sp);
         }
         if (pages->cfg.robot_cfg != NULL) {
             rm_robot_cfg_set_valid(pages->cfg.robot_cfg, 0u);
         }
+        break;
+    case 4u: /* Offline module detection. */
+        ctx->module_detection = !ctx->module_detection;
         if (pages->cfg.game_state != NULL) {
-            uint8_t cfg_bytes[6];
+            if (ctx->module_detection && pages->cfg.robot_cfg != NULL) {
+                uint8_t cfg_bytes[6];
 
-            memset(cfg_bytes, 0, sizeof(cfg_bytes));
-            if (pages->cfg.robot_cfg != NULL) {
                 rm_robot_cfg_get_module_num(pages->cfg.robot_cfg, cfg_bytes);
                 rm_game_state_module_in_use_update(pages->cfg.game_state,
                                                    cfg_bytes);
             } else {
-                rm_game_state_set_module_in_use(pages->cfg.game_state, 0u,
-                                                0u);
+                rm_game_state_set_module_in_use(pages->cfg.game_state, 0u, 0u);
             }
         }
         break;
-    }
-    case 6u: /* light off / on */
+    case 5u: /* Offline mode. */
+        if (sp != NULL) {
+            int enabled = !rm_sysparam_get_fun_en(sp, 0u);
+
+            rm_sysparam_set_fun_en(sp, 0u, enabled);
+            (void)rm_sysparam_save(sp);
+            if (enabled && pages->cfg.enter_offline_mode != NULL) {
+                pages->cfg.enter_offline_mode(pages->cfg.user);
+            }
+        }
+        break;
+    case 6u:
         ctx->light_on = !ctx->light_on;
         if (pages->cfg.light_on != NULL) {
             pages->cfg.light_on(pages->cfg.user, ctx->light_on);
         }
-        pages_tip(pages, ctx->light_on ? "Light on" : "Light off", 500u, 0);
         break;
-    case 7u: /* bullet test */
+    case 7u:
         ctx->bullet_test = !ctx->bullet_test;
         if (pages->cfg.bullet_test != NULL) {
             pages->cfg.bullet_test(pages->cfg.user, ctx->bullet_test);
         }
-        pages_tip(pages, ctx->bullet_test ? "Bullet test on"
-                                          : "Bullet test off",
-                  500u, 0);
         break;
-    case 8u: /* base shield */
-        memset(payload, 0, sizeof(payload));
-        payload[0] = 1u;
-        pages_send(pages, RM_PROTO_VERSION_V0, 0x2003u, 0x93u, 0u, 0u, 1u,
-                   0u, 0u, payload, 3u);
-        pages_tip(pages, "Base shield toggled", 2000u, 1);
+    case 9u:
+        ctx->base_shield_open = !ctx->base_shield_open;
+        payload[0] = ctx->base_shield_open ? 1u : 2u;
+        pages_send(pages, RM_PROTO_VERSION_V0, 0x2003u, 0x93u, 0u, 0u,
+                   1u, 0u, 0u, payload, sizeof(payload));
+        pages_tip(pages, ctx->base_shield_open ? "Base shield on"
+                                                 : "Base shield off", 2000u, 1);
         break;
     default:
         break;
-    }
-}
-
-static void pages_ext_module_action(rm_ui_pages_t *pages, unsigned line)
-{
-    uint8_t payload[3];
-
-    pages_note_action(pages, UI_PAGE_EXT_MODULE + (int)line);
-    if (line == 4u) {
-        memset(payload, 0, sizeof(payload));
-        payload[0] = 1u;
-        pages_send(pages, RM_PROTO_VERSION_V0, 0x2003u, 0x93u, 0u, 0u, 1u,
-                   0u, 0u, payload, 3u);
-        pages_tip(pages, "Ext module enabled", 1000u, 1);
-    } else if (line == 5u) {
-        pages_send(pages, RM_PROTO_VERSION_V1, 0x39a0u, 0xffu, 7u, 0x1fu,
-                   1u, 0u, 0u, NULL, 0u);
-        pages_tip_id(pages, RM_UI_TEXT_TIPS_COMMAND_SENT, 500u, 0);
     }
 }
 
@@ -1821,22 +2141,7 @@ static void pages_custom_draw(rm_ui_page_t *page, rm_canvas_t *canvas,
         return;
     }
     pages_refresh_custom(ctx);
-    if (ctx->kind == PG_REALTIME && ctx->pages->cfg.api_status != NULL) {
-        rm_ui_pages_cfg_t *cfg = &ctx->pages->cfg;
-        rm_api_status_t status = cfg->api_status(cfg->user);
-        char line[24];
-
-        rm_canvas_clear(canvas, 0);
-        (void)snprintf(line, sizeof(line), "IP %s", status.usb == RM_API_USB_UP
-                       ? RM_CFG_API_USB_ADDR : "--");
-        (void)rm_canvas_gb_line(canvas, 2, 0, line, 0, RM_UI_WIDTH - 1);
-        (void)snprintf(line, sizeof(line), "HTTP %u / WS %u",
-                       RM_CFG_HTTP_API_PORT, RM_CFG_WS_API_PORT);
-        (void)rm_canvas_gb_line(canvas, 2, 12, line, 0, RM_UI_WIDTH - 1);
-        rm_ui_list_draw_rows(list, canvas, 24);
-    } else {
-        rm_ui_list_draw(page, canvas, list);
-    }
+    rm_ui_list_draw(page, canvas, list);
 }
 
 static void pages_execute(page_ctx_t *ctx, unsigned line,
@@ -1859,67 +2164,74 @@ static void pages_execute(page_ctx_t *ctx, unsigned line,
             pages_apply_robot_type(pages, line);
         }
         break;
+    case PG_MODULE_SETUP:
+        if (action == RM_UI_ACT_SHORT_ENTER) {
+            if (line == 1u) {
+                pages_armor_action(pages, 1u);
+            } else if (line == 2u || line == 3u) {
+                pages_shooter_action(pages, line == 2u ? 2u : 1u, action);
+            }
+        }
+        break;
     case PG_ARMOR_ID:
-        pages_armor_action(pages, line);
+        if (action == RM_UI_ACT_SHORT_ENTER) {
+            pages_armor_action(pages, line);
+        }
         break;
     case PG_SHOOTER:
         pages_shooter_action(pages, line, action);
         break;
     case PG_CAP:
-        pages_cap_action(pages, line);
+        if (action == RM_UI_ACT_SHORT_ENTER) {
+            pages_cap_action(pages, line);
+        }
         break;
     case PG_GAME:
-        if (line == 1u && pages->cfg.game_state != NULL) {
-            int max_hp = (int)rm_game_state_get_max_hp(pages->cfg.game_state);
+        if (action == RM_UI_ACT_SHORT_ENTER && line == 1u &&
+            pages->cfg.game_state != NULL) {
+            int max_hp = rm_game_state_get_max_hp(pages->cfg.game_state);
 
             rm_game_state_set_cur_hp(pages->cfg.game_state, max_hp);
             pages_note_action(pages, UI_PAGE_GAME + UI_ACT_GAME_CUSTOM);
-            if (pages->cfg.robot_cfg != NULL) {
-                rm_robot_health_cfg_t health;
-
-                memset(&health, 0, sizeof(health));
-                rm_robot_cfg_get_health(pages->cfg.robot_cfg, &health);
-                health.cur_hp = (uint16_t)max_hp;
-                health.max_hp = (uint16_t)max_hp;
-                rm_robot_cfg_set_health(pages->cfg.robot_cfg, &health);
-                (void)rm_robot_cfg_save_local(pages->cfg.robot_cfg);
-            }
-            pages_tip_id(pages, RM_UI_TEXT_TIPS_SETUP_SUCCESS, 1000u, 1);
+            pages_tip_id(pages, RM_UI_TEXT_TIPS_RESET_HP_SUCCESS, 1000u, 1);
         }
         break;
     case PG_GAME_OPT:
-        pages_game_apply(pages, ctx->arg, line - 1u);
+        if (action == RM_UI_ACT_SHORT_ENTER) {
+            pages_game_apply(pages, ctx->arg, line - 1u);
+        }
         break;
     case PG_WIFI:
-        pages_wifi_action(pages, line);
+        if (action == RM_UI_ACT_SHORT_ENTER && line <= ctx->list->count &&
+            ctx->arg == 0) {
+            pages_wifi_action(pages, line);
+        }
         break;
     case PG_WIFI_SCAN:
         pages_wifi_scan_action(pages, line, action);
         break;
     case PG_LANGUAGE:
-        if (line == 1u || line == 2u) {
+        if (action == RM_UI_ACT_SHORT_ENTER && (line == 1u || line == 2u)) {
             if (pages->cfg.sysparam != NULL) {
-                rm_sysparam_set_fun_en(pages->cfg.sysparam, 2u,
-                                       line == 1u ? 0 : 1);
+                rm_sysparam_set_fun_en(pages->cfg.sysparam, 2u, line == 2u);
                 (void)rm_sysparam_save(pages->cfg.sysparam);
             }
-            rm_ui_i18n_language_update(pages->i18n, line == 1u ? 0 : 1);
+            rm_ui_i18n_language_update(pages->i18n, line == 2u);
             rm_ui_pages_relabel(pages);
             pages_note_action(pages, UI_PAGE_CUSTOM_0 + (int)line);
-            pages_tip_id(pages, RM_UI_TEXT_TIPS_SETUP_SUCCESS, 2u, 0);
+            pages_tip_id(pages, RM_UI_TEXT_TIPS_SETUP_SUCCESS, 2000u, 0);
         }
         break;
     case PG_DEBUG:
-        pages_debug_action(pages, ctx, line, 0);
-        break;
     case PG_DEBUG_GAME:
-        pages_debug_action(pages, ctx, line, 1);
+        if (action == RM_UI_ACT_SHORT_ENTER && line <= ctx->list->count) {
+            pages_debug_action(pages, ctx, line, ctx->kind == PG_DEBUG_GAME);
+        }
         break;
     case PG_MODULE_ERROR:
-        pages_module_error_action(pages, ctx, line);
-        break;
-    case PG_EXT_MODULE:
-        pages_ext_module_action(pages, line);
+        if (action == RM_UI_ACT_SHORT_ENTER) {
+            pages_module_error_action(pages, ctx, line);
+        }
         break;
     case PG_EXT_MON:
         if (line == 1u) {
@@ -2199,44 +2511,6 @@ static void pages_refresh_custom(page_ctx_t *ctx)
     unsigned i;
 
     switch (ctx->kind) {
-    case PG_REALTIME:
-        list_clear(list);
-        if (pages->speed_src_valid[0] || pages->speed_src_valid[1] ||
-            pages->speed_src_valid[2]) {
-            /* Per-source pairs stay separate (chassis0/chassis1/type2). */
-            (void)snprintf(text, sizeof(text),
-                           "C0:%.1f,%.1f C1:%.1f,%.1f T2:%.1f,%.1f",
-                           (double)pages->speed_src_a[0],
-                           (double)pages->speed_src_b[0],
-                           (double)pages->speed_src_a[1],
-                           (double)pages->speed_src_b[1],
-                           (double)pages->speed_src_a[2],
-                           (double)pages->speed_src_b[2]);
-        } else {
-            (void)snprintf(text, sizeof(text), "Speed: n/a");
-        }
-        list_add_text(list, text);
-        if (pages->angle_valid) {
-            (void)snprintf(text, sizeof(text), "Angle: %.2f",
-                           (double)pages->angle);
-        } else {
-            (void)snprintf(text, sizeof(text), "Angle: n/a");
-        }
-        list_add_text(list, text);
-        if (pages->uwb_valid) {
-            (void)snprintf(text, sizeof(text), "UWB: %.1f,%.1f S%u",
-                           (double)pages->uwb_x, (double)pages->uwb_y,
-                           (unsigned)pages->uwb_status);
-        } else {
-            (void)snprintf(text, sizeof(text), "UWB: n/a");
-        }
-        list_add_text(list, text);
-        (void)snprintf(text, sizeof(text), "Buff: %.34s",
-                       pages->buff_text[0] != '\0' ? pages->buff_text
-                                                   : "n/a");
-        list_add_text(list, text);
-        list_keep_selection(list);
-        break;
     case PG_CAP_INFO: {
         int energy;
         unsigned time_s;
@@ -2304,31 +2578,6 @@ static void pages_refresh_custom(page_ctx_t *ctx)
         list_keep_selection(list);
         break;
     }
-    case PG_GAME: {
-        int max_hp = pages_cur_max_hp(pages);
-        int threshold = pages->cfg.power != NULL
-                            ? rm_power_get_threshold(pages->cfg.power)
-                            : 0;
-
-        list_set_label(list, 0u, "Reset     HP");
-        (void)snprintf(text, sizeof(text), "MaxHP:     %d", max_hp);
-        list_set_label(list, 1u, text);
-        (void)snprintf(text, sizeof(text), "MaxPower:  %d", threshold);
-        list_set_label(list, 2u, text);
-        (void)snprintf(text, sizeof(text), "MaxSpeed0: %.1f",
-                       (double)pages_cur_speed(pages, 0u));
-        list_set_label(list, 3u, text);
-        (void)snprintf(text, sizeof(text), "MaxSpeed1: %.1f",
-                       (double)pages_cur_speed(pages, 1u));
-        list_set_label(list, 4u, text);
-        (void)snprintf(text, sizeof(text), "MaxHeat0:  %u",
-                       (unsigned)pages_cur_heat(pages, 0u));
-        list_set_label(list, 5u, text);
-        (void)snprintf(text, sizeof(text), "MaxHeat1:  %u",
-                       (unsigned)pages_cur_heat(pages, 1u));
-        list_set_label(list, 6u, text);
-        break;
-    }
     case PG_GAME_OPT:
         pages_rebuild_game_opt(ctx);
         break;
@@ -2344,11 +2593,11 @@ static void pages_refresh_custom(page_ctx_t *ctx)
 
                 (void)snprintf(text, sizeof(text), "%u: %.32s", i + 1u,
                                ssid != NULL ? ssid : "");
+                if (ssid == NULL || ssid[0] == '\0') {
+                    break;
+                }
                 list_add_text(list, text);
             }
-        }
-        if (list->count == 0u) {
-            list_add_text(list, "No network");
         }
         list_keep_selection(list);
         break;
@@ -2392,25 +2641,18 @@ static void pages_refresh_custom(page_ctx_t *ctx)
     }
     case PG_DEBUG:
         if (pages->cfg.sysparam != NULL) {
-            list->items[3].checked =
-                (uint8_t)(rm_sysparam_get_fun_en(pages->cfg.sysparam, 0u)
-                              ? 1u
-                              : 0u);
-            list->items[4].checked =
-                (uint8_t)((rm_sysparam_get_fun_mask(pages->cfg.sysparam) &
-                           0x08u)
-                              ? 1u
-                              : 0u);
+            list->items[2].checked =
+                (rm_sysparam_get_fun_mask(pages->cfg.sysparam) & 0x08u) != 0u;
+            list->items[4].checked = rm_sysparam_get_fun_en(pages->cfg.sysparam, 0u);
         }
-        list->items[5].checked = (uint8_t)(ctx->light_on ? 1u : 0u);
-        list->items[6].checked = (uint8_t)(ctx->bullet_test ? 1u : 0u);
+        list->items[3].checked = (uint8_t)ctx->module_detection;
+        list->items[5].checked = (uint8_t)ctx->light_on;
+        list->items[6].checked = (uint8_t)ctx->bullet_test;
         break;
     case PG_DEBUG_GAME:
         if (pages->cfg.sysparam != NULL) {
-            list->items[2].checked =
-                (uint8_t)(rm_sysparam_get_fun_en(pages->cfg.sysparam, 0u)
-                              ? 1u
-                              : 0u);
+            list->items[1].checked =
+                (rm_sysparam_get_fun_mask(pages->cfg.sysparam) & 0x08u) != 0u;
         }
         break;
     case PG_MODULE_ERROR:
@@ -2465,8 +2707,8 @@ static void pages_refresh_custom(page_ctx_t *ctx)
         results = pages->ext_count;
         list_clear(list);
         list_add_text(list, pages->ext_display_version
-                               ? "Inquire  (version)"
-                               : "Inquire  (name)");
+                               ? pages_str(pages, RM_UI_TEXT_EXT_DISPLAY_SN)
+                               : pages_str(pages, RM_UI_TEXT_EXT_DISPLAY_VERSION));
         for (i = 0u; i < results && i < PAGES_EXT_MAX; i++) {
             if (pages->ext[i].used == 0u) {
                 continue;
@@ -2498,7 +2740,7 @@ static void pages_refresh_custom(page_ctx_t *ctx)
         /* Golden scrollable list: 12 module-type rows. */
         list_clear(list);
         for (i = 0u; i < PAGES_READ_VERSION_TYPES; i++) {
-            list_add_text(list, k_read_version_names[i]);
+            list_add_text(list, pages_str(pages, k_read_version_names[i]));
         }
         list_keep_selection(list);
         break;
@@ -2568,7 +2810,7 @@ static void pages_refresh_custom(page_ctx_t *ctx)
             (void)pages->cfg.wifi_get_mac(pages->cfg.user, mac);
         }
         (void)snprintf(text, sizeof(text),
-                       "MAC %02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1],
+                       "MAC%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1],
                        mac[2], mac[3], mac[4], mac[5]);
         list_add_text(list, text);
         list_keep_selection(list);
@@ -2625,7 +2867,8 @@ static void pages_refresh_custom(page_ctx_t *ctx)
         list_set_label(list, 3u, text);
         break;
     }
-    case PG_EXT_MODULE:
+    case PG_MODULE_SETUP:
+    case PG_GAME:
     case PG_ARMOR_ID:
     case PG_SHOOTER:
     case PG_CAP:
@@ -2640,6 +2883,41 @@ static void pages_refresh_custom(page_ctx_t *ctx)
 /* ------------------------------------------------------------------ */
 /* Language relabel                                                    */
 /* ------------------------------------------------------------------ */
+
+static void pages_robot_id_label(rm_ui_pages_t *pages, page_kind_t kind,
+                                 unsigned number, char *label, size_t size)
+{
+    static const rm_ui_text_id_t role[] = {
+        RM_UI_TEXT_ROBOT_HERO, RM_UI_TEXT_ROBOT_ENGINEER,
+        RM_UI_TEXT_ROBOT_STANDARD, RM_UI_TEXT_ROBOT_STANDARD,
+        RM_UI_TEXT_ROBOT_STANDARD, RM_UI_TEXT_ROBOT_AERIAL, RM_UI_TEXT_ROBOT_SENTRY,
+        RM_UI_TEXT_ROBOT_DART, RM_UI_TEXT_ROBOT_RADAR, RM_UI_TEXT_ROBOT_BASE,
+        RM_UI_TEXT_ROBOT_OUTPOST
+    };
+    const char *team;
+    const char *type;
+
+    if (kind == PG_ROBOT_ID_NEUTRAL) {
+        team = rm_ui_i18n_lang(pages->i18n) == RM_UI_LANG_ZH
+                   ? "\xd6\xd0\xc1\xa2" : "Neutral";
+        (void)snprintf(label, size, "%s %u", team, number);
+        return;
+    }
+    team = pages_str(pages, kind == PG_ROBOT_ID_RED
+                                ? RM_UI_TEXT_ROBOT_RED : RM_UI_TEXT_ROBOT_BLUE);
+    if (rm_ui_i18n_lang(pages->i18n) == RM_UI_LANG_ZH) {
+        team = kind == PG_ROBOT_ID_RED ? "\xba\xec" : "\xc0\xb6";
+    }
+    if (number <= RM_ARRAY_SIZE(role)) {
+        type = pages_str(pages, role[number - 1u]);
+        if (rm_ui_i18n_lang(pages->i18n) == RM_UI_LANG_EN && strncmp(type, "Robot  ", 7u) == 0) {
+            type += 7u;
+        }
+        (void)snprintf(label, size, "%s%-5u%s", team, number, type);
+    } else {
+        (void)snprintf(label, size, "%s%u", team, number);
+    }
+}
 
 static void pages_relabel_list(rm_ui_pages_t *pages, rm_ui_list_page_t *list,
                                const rm_ui_text_id_t *ids, unsigned count)
@@ -2667,10 +2945,6 @@ void rm_ui_pages_relabel(rm_ui_pages_t *pages)
         RM_UI_TEXT_ROBOT_RED, RM_UI_TEXT_ROBOT_BLUE,
         RM_UI_TEXT_ROBOT_NEUTRAL
     };
-    static const rm_ui_text_id_t k_module_ids[] = {
-        RM_UI_TEXT_ARMOR_ID_SETUP, RM_UI_TEXT_SHOOTER_SETUP,
-        RM_UI_TEXT_RFID_SETUP, RM_UI_TEXT_CAP_MEASURE_TITLE
-    };
     static const rm_ui_text_id_t k_developer_ids[] = {
         RM_UI_TEXT_RFID_WRITE_SETUP, RM_UI_TEXT_VTM_COUNTRY_CODE_TITLE,
         RM_UI_TEXT_SPECIAL_MODE_TITLE, RM_UI_TEXT_COREDUMP_TITLE
@@ -2687,19 +2961,64 @@ void rm_ui_pages_relabel(rm_ui_pages_t *pages)
                            8u : RM_ARRAY_SIZE(k_function_ids));
     pages_relabel_list(pages, pages->robot_id_menu, k_robot_id_ids,
                        RM_ARRAY_SIZE(k_robot_id_ids));
-    pages_relabel_list(pages, pages->module_menu, k_module_ids,
-                       RM_ARRAY_SIZE(k_module_ids));
+    {
+        unsigned team;
+
+        for (team = 0u; team < RM_ARRAY_SIZE(k_robot_id_ids); team++) {
+            rm_ui_page_t *child = pages->robot_id_menu->page.child_short[team];
+            rm_ui_list_page_t *list;
+            page_ctx_t *ctx;
+            unsigned i;
+
+            if (child == NULL) {
+                continue;
+            }
+            list = child->user;
+            ctx = list->user;
+            for (i = 0u; i < list->count; i++) {
+                char label[32];
+
+                pages_robot_id_label(pages, ctx->kind, i + 1u, label, sizeof(label));
+                list_set_label(list, i, label);
+            }
+        }
+    }
+    pages_relabel_list(pages, pages->module_menu, k_module_names,
+                       RM_ARRAY_SIZE(k_module_names));
+    pages_relabel_list(pages, pages->game_menu, k_game_names,
+                       RM_ARRAY_SIZE(k_game_names));
+    pages_relabel_list(pages, pages->wifi_menu, k_wifi_names,
+                       RM_ARRAY_SIZE(k_wifi_names));
+    pages_relabel_list(pages, pages->debug_menu, k_debug_names,
+                       RM_ARRAY_SIZE(k_debug_names));
+    pages_relabel_list(pages, pages->game_debug_page, k_game_debug_names,
+                       RM_ARRAY_SIZE(k_game_debug_names));
+    pages_relabel_list(pages, pages->ext_module_menu, k_ext_module_names,
+                       RM_ARRAY_SIZE(k_ext_module_names));
+    pages_relabel_list(pages, pages->cap_menu, k_cap_names, RM_ARRAY_SIZE(k_cap_names));
+    pages_relabel_list(pages, pages->shooter_menu, k_shooter_names,
+                       RM_ARRAY_SIZE(k_shooter_names));
+    pages_relabel_list(pages, pages->read_version_page, k_read_version_names,
+                       RM_ARRAY_SIZE(k_read_version_names));
+    list_set_label(pages->game_wifi_page, 0u,
+                   pages_str(pages, RM_UI_TEXT_WIFI_CONNECTION_INFO));
     pages_relabel_list(pages, pages->developer_page, k_developer_ids,
                        RM_ARRAY_SIZE(k_developer_ids));
     pages_relabel_list(pages, pages->language_menu, k_language_ids,
                        RM_ARRAY_SIZE(k_language_ids));
-    if (pages->robot_type_menu != NULL) {
-        list_set_label(pages->robot_type_menu, 9u,
-                       pages_str(pages, RM_UI_TEXT_ROBOT_TYPE_10));
-        list_set_label(pages->robot_type_menu, 10u,
-                       pages_str(pages, RM_UI_TEXT_ROBOT_TYPE_11));
-        list_set_label(pages->robot_type_menu, 11u,
-                       pages_str(pages, RM_UI_TEXT_ROBOT_TYPE_12));
+    pages_relabel_list(pages, pages->robot_type_menu, k_robot_type_names,
+                       RM_ARRAY_SIZE(k_robot_type_names));
+    if (pages->armor_menu != NULL) {
+        unsigned i;
+
+        list_set_label(pages->armor_menu, 0u, pages_str(pages, RM_UI_TEXT_ARMOR_ID_RESET));
+        for (i = 0u; i < 10u; i++) {
+            char label[32];
+
+            (void)snprintf(label, sizeof(label), "%s:%u",
+                           pages_str(pages, RM_UI_TEXT_ARMOR_ID), i);
+            list_set_label(pages->armor_menu, i + 1u, label);
+        }
     }
     if (pages->api_page != NULL) {
         const char *api_label = pages_str(pages, RM_UI_TEXT_API_MODE);
@@ -2718,10 +3037,6 @@ void rm_ui_pages_relabel(rm_ui_pages_t *pages)
         pages_relabel_list(pages, pages->game_function_page,
                            k_game_function_ids,
                            RM_ARRAY_SIZE(k_game_function_ids));
-    }
-    if (pages->game_debug_page != NULL) {
-        list_set_label(pages->game_debug_page, 2u,
-                       pages_str(pages, RM_UI_TEXT_DEBUG_OPTIONS));
     }
 }
 
@@ -2785,25 +3100,17 @@ int rm_ui_pages_handle_hmi_data_meta(rm_ui_pages_t *pages, uint32_t topic,
         if (payload_len >= 9u) {
             uint8_t kind = p[0];
             uint8_t attr = (uint8_t)(frame[9] & 0x1fu);
-            unsigned src = 3u;
 
             pages->speed_kind = kind;
             pages->speed_attr = attr;
             /*
-             * Golden menu_get_speed_info_handle(): kind 1 keeps one pair
-             * per sender attribute (chassis0 attr 0, chassis1 otherwise);
-             * kind 2 keeps its own pair.  Samples never collapse into a
-             * single chassis pair.
+             * Use the sender channel, as the module monitor does for the
+             * same report, so speed and referee limits share an index.
              */
-            if (kind == 1u) {
-                src = attr == 0u ? 0u : 1u;
-            } else if (kind == 2u) {
-                src = 2u;
-            }
-            if (src < 3u) {
-                pages->speed_src_a[src] = rm_get_le_f32(p + 1u);
-                pages->speed_src_b[src] = rm_get_le_f32(p + 5u);
-                pages->speed_src_valid[src] = 1u;
+            if (attr < RM_GAME_SHOOTER_COUNT && (kind == 1u || kind == 2u)) {
+                pages->speed_src_a[attr] = rm_get_le_f32(p + 1u);
+                pages->speed_src_b[attr] = rm_get_le_f32(p + 5u);
+                pages->speed_src_valid[attr] = 1u;
             }
             pages->speed_a = rm_get_le_f32(p + 1u);
             pages->speed_b = rm_get_le_f32(p + 5u);
@@ -2848,21 +3155,26 @@ int rm_ui_pages_handle_hmi_data_meta(rm_ui_pages_t *pages, uint32_t topic,
         }
         return 1;
     case 0x1416u: {
-        unsigned count = p[0];
+        unsigned count;
         unsigned i;
         size_t used = 0u;
 
+        if (payload_len == 0u) {
+            return 1;
+        }
+        count = p[0];
         if (count > 8u) {
             count = 8u;
         }
+        if (payload_len < 1u + count * 0x10u) {
+            return 1;
+        }
         pages->buff_text[0] = '\0';
         for (i = 0u; i < count; i++) {
-            char item[17];
             int written = snprintf(pages->buff_text + used,
                                    sizeof(pages->buff_text) - used,
                                    "%u.%.15s ", i + 1u,
                                    (const char *)(p + 1u + i * 0x10u));
-            (void)item;
             if (written < 0) {
                 break;
             }
@@ -2993,11 +3305,11 @@ int rm_ui_pages_handle_hmi_data_meta(rm_ui_pages_t *pages, uint32_t topic,
             pages->calib_ack_valid = 1;
             switch (p[0]) {
             case 1u:
-                pages_tip(pages, "Calibrate Success", 1000u, 1);
+                pages_tip_id(pages, RM_UI_TEXT_TIPS_COMPASS_SUCCESS, 1000u, 1);
                 pages->calib_pending = 0;
                 break;
             case 2u:
-                pages_tip(pages, "Calibrate Failed", 1000u, 1);
+                pages_tip_id(pages, RM_UI_TEXT_TIPS_COMPASS_FAILURE, 1000u, 1);
                 pages->calib_pending = 0;
                 break;
             case 3u:
@@ -3056,7 +3368,7 @@ static rm_ui_list_page_t *make_robot_id_list(rm_ui_pages_t *pages,
         return NULL;
     }
     for (i = 1; i <= max_id; i++) {
-        (void)snprintf(item, sizeof(item), "ID %d", i);
+        pages_robot_id_label(pages, kind, (unsigned)i, item, sizeof(item));
         list_add_text(list, item);
     }
     return list;
@@ -3105,12 +3417,52 @@ int rm_ui_pages_in_game_area(const rm_ui_pages_t *pages)
     return pages->game_area;
 }
 
+static void pages_limit_debug_menu(rm_ui_pages_t *pages, rm_ui_list_page_t *menu,
+                                   unsigned base_count)
+{
+    unsigned type = pages->cfg.sysparam != NULL
+                        ? rm_sysparam_get_robot_type(pages->cfg.sysparam) : 0u;
+    unsigned count = base_count + (type == 8u ? 1u : type == 0x80u ? 2u : 0u);
+
+    menu->count = (uint8_t)count;
+    menu->page.child_count = (uint8_t)count;
+    menu->page.line_count = (uint8_t)count;
+    list_keep_selection(menu);
+}
+
+static void pages_select_function_tree(rm_ui_pages_t *pages, int game_area)
+{
+    rm_ui_page_t *function;
+    unsigned i;
+
+    pages->game_area = game_area != 0;
+    if (pages->game_function_page == NULL) {
+        return;
+    }
+    function = game_area ? &pages->game_function_page->page : &pages->function_page->page;
+    pages->main_page.child_long_pages[0] = function;
+    for (i = 0u; i < 4u; i++) {
+        pages->real_time_page.child_long_pages[i] = function;
+    }
+    (void)snprintf(pages->function_page->page.name, sizeof(pages->function_page->page.name),
+                   "%s", game_area ? "FunctionPageFull" : "FunctionPage");
+    (void)snprintf(pages->game_function_page->page.name, sizeof(pages->game_function_page->page.name),
+                   "%s", game_area ? "FunctionPage" : "FunctionPageGame");
+    (void)snprintf(pages->wifi_menu->page.name, sizeof(pages->wifi_menu->page.name),
+                   "%s", game_area ? "WIFISetupPageFull" : "WIFISetupPage");
+    (void)snprintf(pages->game_wifi_page->page.name, sizeof(pages->game_wifi_page->page.name),
+                   "%s", game_area ? "WIFISetupPage" : "WIFISetupPageGame");
+    (void)snprintf(pages->debug_menu->page.name, sizeof(pages->debug_menu->page.name),
+                   "%s", game_area ? "DebugOptionPageFull" : "DebugOptionPage");
+    (void)snprintf(pages->game_debug_page->page.name, sizeof(pages->game_debug_page->page.name),
+                   "%s", game_area ? "DebugOptionPage" : "DebugOptionPageGame");
+}
+
 static void pages_build_game_tree(rm_ui_pages_t *pages)
 {
     rm_ui_list_page_t *function_game;
     rm_ui_list_page_t *wifi_game;
     rm_ui_list_page_t *debug_game;
-    char renamed[RM_UI_PAGE_LINE_NAME_MAX];
 
     if (pages == NULL || pages->game_tree_built) {
         return;
@@ -3118,25 +3470,9 @@ static void pages_build_game_tree(rm_ui_pages_t *pages)
     pages->game_tree_built = 1;
     pages->game_area = 1;
 
-    /* The full-menu pages stay alive but are renamed so the restricted
-     * game-area pages can take over the golden names. */
-    (void)snprintf(renamed, sizeof(renamed), "%s",
-                   pages->function_page->page.name);
-    if (strcmp(renamed, "FunctionPage") == 0) {
-        (void)snprintf(pages->function_page->page.name,
-                       sizeof(pages->function_page->page.name),
-                       "FunctionPageFull");
-        (void)snprintf(pages->wifi_menu->page.name,
-                       sizeof(pages->wifi_menu->page.name),
-                       "WIFISetupPageFull");
-        (void)snprintf(pages->debug_menu->page.name,
-                       sizeof(pages->debug_menu->page.name),
-                       "DebugOptionPageFull");
-    }
-
-    function_game = list_alloc(pages, "FunctionPage");
-    wifi_game = make_custom_page(pages, "WIFISetupPage", PG_WIFI, 1);
-    debug_game = make_custom_page(pages, "DebugOptionPage", PG_DEBUG_GAME, 0);
+    function_game = list_alloc(pages, "FunctionPageGame");
+    wifi_game = make_custom_page(pages, "WIFISetupPageGame", PG_WIFI, 1);
+    debug_game = make_custom_page(pages, "DebugOptionPageGame", PG_DEBUG_GAME, 0);
     if (function_game == NULL || wifi_game == NULL || debug_game == NULL) {
         return;
     }
@@ -3151,12 +3487,14 @@ static void pages_build_game_tree(rm_ui_pages_t *pages)
     list_add_text(function_game, pages_str(pages, RM_UI_TEXT_DEBUG_OPTIONS));
     list_add_text(function_game, pages_str(pages, RM_UI_TEXT_READ_VERSION));
     (void)attach(pages, &function_game->page, "MainPage", "MainPage", 0);
-    /* Real-Time lines 1..3 target the restricted game-area FunctionPage. */
+    /* All real-time screens target the game-area FunctionPage. */
     (void)attach(pages, &function_game->page, "RealTimeDataPage", "Line 1",
                  0);
     (void)attach(pages, &function_game->page, "RealTimeDataPage", "Line 2",
                  0);
     (void)attach(pages, &function_game->page, "RealTimeDataPage", "Line 3",
+                 0);
+    (void)attach(pages, &function_game->page, "RealTimeDataPage", "Line 4",
                  0);
     (void)attach_item(pages, function_game, 0u, &pages->robot_id_menu->page,
                       1);
@@ -3174,7 +3512,7 @@ static void pages_build_game_tree(rm_ui_pages_t *pages)
     }
 
     /* Game-area Wi-Fi page: only the live connection information. */
-    list_add_text(wifi_game, "Connect Information");
+    list_add_text(wifi_game, pages_str(pages, RM_UI_TEXT_WIFI_CONNECTION_INFO));
     if (pages->wifi_info_page == NULL) {
         pages->wifi_info_page = make_custom_page(pages, "WIFIInfoPage",
                                                  PG_WIFI_INFO, 0);
@@ -3184,12 +3522,9 @@ static void pages_build_game_tree(rm_ui_pages_t *pages)
                           &pages->wifi_info_page->page, 1);
     }
 
-    /* Game-area debug page: module error list, ext-mon inquiry, function
-     * masks and base-shield toggle. */
-    list_add_text(debug_game, "Module State Info");
-    list_add_text(debug_game, "Inquire Ext Mon");
-    list_add_text(debug_game, "Function Enable Mask");
-    list_add_text(debug_game, "Base Shield");
+    pages_add_labels(pages, debug_game, k_game_debug_names,
+                     RM_ARRAY_SIZE(k_game_debug_names));
+    debug_game->items[1].kind = RM_UI_ITEM_CHECKBOX;
     if (pages->module_error_page == NULL) {
         pages->module_error_page = make_custom_page(
             pages, "ModuleErrorListPage", PG_MODULE_ERROR, 0);
@@ -3203,9 +3538,10 @@ static void pages_build_game_tree(rm_ui_pages_t *pages)
                           &pages->module_error_page->page, 1);
     }
     if (pages->ext_mon_page != NULL) {
-        (void)attach_item(pages, debug_game, 1u,
+        (void)attach_item(pages, debug_game, 2u,
                           &pages->ext_mon_page->page, 1);
     }
+    pages_limit_debug_menu(pages, debug_game, 2u);
 }
 
 /* ------------------------------------------------------------------ */
@@ -3262,30 +3598,33 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
     }
 
     pages->function_page = list_alloc(pages, "FunctionPage");
-    pages->real_time_page = make_custom_page(pages, "RealTimeDataPage",
-                                             PG_REALTIME, 0);
-    if (pages->function_page == NULL || pages->real_time_page == NULL) {
+    if (pages->function_page == NULL) {
         list_destroy(pages);
         free(pages);
         return NULL;
     }
-    (void)attach(pages, &pages->real_time_page->page, "MainPage",
-                 "MainPage", 1);
+    (void)snprintf(pages->real_time_page.name, sizeof(pages->real_time_page.name),
+                   "%s", "RealTimeDataPage");
+    pages->real_time_page.ops = &k_realtime_ops;
+    pages->real_time_page.user = pages;
+    (void)attach(pages, &pages->real_time_page, "MainPage", "MainPage", 1);
     (void)attach(pages, &pages->function_page->page, "MainPage",
                  "MainPage", 0);
-    /* Golden UI_Init(): Real-Time lines 1..3 open FunctionPage (long). */
+    /* All real-time screens open FunctionPage on long ENTER. */
     (void)attach(pages, &pages->function_page->page, "RealTimeDataPage",
                  "Line 1", 0);
     (void)attach(pages, &pages->function_page->page, "RealTimeDataPage",
                  "Line 2", 0);
     (void)attach(pages, &pages->function_page->page, "RealTimeDataPage",
                  "Line 3", 0);
+    (void)attach(pages, &pages->function_page->page, "RealTimeDataPage",
+                 "Line 4", 0);
 
     /* ---- second level pages ------------------------------------- */
     pages->robot_id_menu = list_alloc(pages, "RobotIDSetupPage");
     pages->robot_type_menu = make_custom_page(pages, "RobotTypeSetupPage",
                                               PG_ROBOT_TYPE, 0);
-    pages->module_menu = list_alloc(pages, "ModuleSetupPage");
+    pages->module_menu = make_custom_page(pages, "ModuleSetupPage", PG_MODULE_SETUP, 0);
     pages->game_menu = make_custom_page(pages, "GameSetupPage", PG_GAME, 0);
     pages->wifi_menu = make_custom_page(pages, "WIFISetupPage", PG_WIFI, 0);
     pages->language_menu = make_custom_page(pages, "LanguageSetupPage",
@@ -3304,14 +3643,8 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
         free(pages);
         return NULL;
     }
-    {
-        unsigned rv;
-
-        for (rv = 0u; rv < PAGES_READ_VERSION_TYPES; rv++) {
-            list_add_text(pages->read_version_page,
-                          k_read_version_names[rv]);
-        }
-    }
+    pages_add_labels(pages, pages->read_version_page, k_read_version_names,
+                     RM_ARRAY_SIZE(k_read_version_names));
 
     /* FunctionPage lines (golden 9-line table). */
     list_add_text(pages->function_page,
@@ -3392,31 +3725,12 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
     (void)attach_item(pages, pages->robot_id_menu, 2u, &neutral_ids->page,
                       1);
 
-    list_add_text(pages->robot_type_menu, "Robot  Standard");
-    list_add_text(pages->robot_type_menu, "Robot  Hero");
-    list_add_text(pages->robot_type_menu, "Robot  Engineer");
-    list_add_text(pages->robot_type_menu, "Robot  Sentry");
-    list_add_text(pages->robot_type_menu, "Robot  Aerial");
-    list_add_text(pages->robot_type_menu, "Robot  DartLaunch");
-    list_add_text(pages->robot_type_menu, "Robot  Radar");
-    list_add_text(pages->robot_type_menu, "Robot  Base");
-    list_add_text(pages->robot_type_menu, "Robot  Outpost");
-    list_add_text(pages->robot_type_menu,
-                  pages_str(pages, RM_UI_TEXT_ROBOT_TYPE_10));
-    list_add_text(pages->robot_type_menu,
-                  pages_str(pages, RM_UI_TEXT_ROBOT_TYPE_11));
-    list_add_text(pages->robot_type_menu,
-                  pages_str(pages, RM_UI_TEXT_ROBOT_TYPE_12));
+    pages_add_labels(pages, pages->robot_type_menu, k_robot_type_names,
+                     RM_ARRAY_SIZE(k_robot_type_names));
 
-    /* ---- module setup ------------------------------------------- */
-    list_add_text(pages->module_menu,
-                  pages_str(pages, RM_UI_TEXT_ARMOR_ID_SETUP));
-    list_add_text(pages->module_menu,
-                  pages_str(pages, RM_UI_TEXT_SHOOTER_SETUP));
-    list_add_text(pages->module_menu,
-                  pages_str(pages, RM_UI_TEXT_RFID_SETUP));
-    list_add_text(pages->module_menu,
-                  pages_str(pages, RM_UI_TEXT_CAP_MEASURE_TITLE));
+    /* Module setup executes the first three rows on the current page. */
+    pages_add_labels(pages, pages->module_menu, k_module_names,
+                     RM_ARRAY_SIZE(k_module_names));
     armor_menu = make_custom_page(pages, "ArmorIDSetupPage", PG_ARMOR_ID, 0);
     shooter_menu = make_custom_page(pages, "ShooterSetupPage", PG_SHOOTER,
                                     0);
@@ -3428,36 +3742,25 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
         free(pages);
         return NULL;
     }
-    (void)attach_item(pages, pages->module_menu, 0u, &armor_menu->page, 1);
-    (void)attach_item(pages, pages->module_menu, 1u, &shooter_menu->page, 1);
-    (void)attach_item(pages, pages->module_menu, 2u, &rfid_menu->page, 1);
+    pages->armor_menu = armor_menu;
+    pages->shooter_menu = shooter_menu;
+    pages->cap_menu = cap_menu;
     (void)attach_item(pages, pages->module_menu, 3u, &cap_menu->page, 1);
+    list_add_text(armor_menu, pages_str(pages, RM_UI_TEXT_ARMOR_ID_RESET));
     for (i = 0u; i < 10u; i++) {
-        (void)snprintf(line, sizeof(line), "Armor ID %u", i);
+        (void)snprintf(line, sizeof(line), "%s:%u",
+                       pages_str(pages, RM_UI_TEXT_ARMOR_ID), i);
         list_add_text(armor_menu, line);
     }
-    list_add_text(armor_menu, "Armor ID Reset");
-    /* Golden ui_page_shooter_setup_cb(): rows 1/2 calibrate the IMU. */
-    list_add_text(shooter_menu, "Start Calibration");
-    list_add_text(shooter_menu, "Cancel Calibration");
+    pages_add_labels(pages, shooter_menu, k_shooter_names,
+                     RM_ARRAY_SIZE(k_shooter_names));
     list_add_text(rfid_menu, "Red RFID Card Write");
     list_add_text(rfid_menu, "Blue RFID Card Write");
     list_add_text(rfid_menu, "ICRA RFID Card Write");
     rfid_red = make_rfid_write_page(pages, "RFIDWriteRedSetupPage", 1);
     rfid_blue = make_rfid_write_page(pages, "RFIDWriteBlueSetupPage", 2);
     rfid_icra = make_rfid_write_page(pages, "RFIDWriteICRASetupPage", 3);
-    if (rfid_red != NULL) {
-        (void)attach_item(pages, rfid_menu, 0u, &rfid_red->page, 1);
-    }
-    if (rfid_blue != NULL) {
-        (void)attach_item(pages, rfid_menu, 1u, &rfid_blue->page, 1);
-    }
-    if (rfid_icra != NULL) {
-        (void)attach_item(pages, rfid_menu, 2u, &rfid_icra->page, 1);
-    }
-    list_add_text(cap_menu, "Measure Start");
-    list_add_text(cap_menu, "Measure Stop");
-    list_add_text(cap_menu, "Measure Info");
+    pages_add_labels(pages, cap_menu, k_cap_names, RM_ARRAY_SIZE(k_cap_names));
     pages->cap_info_page = make_custom_page(pages, "CapMeasureInfoPage",
                                             PG_CAP_INFO, 0);
     if (pages->cap_info_page != NULL) {
@@ -3465,14 +3768,9 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
                           &pages->cap_info_page->page, 1);
     }
 
-    /* ---- game setup (exact golden row order and labels) ---------- */
-    list_add_text(pages->game_menu, "Reset     HP");
-    list_add_text(pages->game_menu, "MaxHP     Setup");
-    list_add_text(pages->game_menu, "MaxPower  Setup");
-    list_add_text(pages->game_menu, "MaxSpeed0 Setup");
-    list_add_text(pages->game_menu, "MaxSpeed1 Setup");
-    list_add_text(pages->game_menu, "MaxHeat0  Setup");
-    list_add_text(pages->game_menu, "MaxHeat1  Setup");
+    /* Game settings open the selected value list on short Enter. */
+    pages_add_labels(pages, pages->game_menu, k_game_names,
+                     RM_ARRAY_SIZE(k_game_names));
     for (opt = 0; opt < 6; opt++) {
         char name[32];
 
@@ -3488,11 +3786,8 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
     }
 
     /* ---- Wi-Fi setup -------------------------------------------- */
-    list_add_text(pages->wifi_menu, "Scan");
-    list_add_text(pages->wifi_menu, "Forget SSID");
-    list_add_text(pages->wifi_menu, "Connect Information");
-    list_add_text(pages->wifi_menu, "Connect Game AP");
-    list_add_text(pages->wifi_menu, "Connect Ready AP");
+    pages_add_labels(pages, pages->wifi_menu, k_wifi_names,
+                     RM_ARRAY_SIZE(k_wifi_names));
     pages->wifi_scan_page = make_custom_page(pages, "WIFIScanListPage",
                                              PG_WIFI_SCAN, 0);
     pages->wifi_info_page = make_custom_page(pages, "WIFIInfoPage",
@@ -3520,19 +3815,20 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
     list_add_text(pages->language_menu,
                   pages_str(pages, RM_UI_TEXT_LANG_CHINESE));
 
-    /* ---- debug options ------------------------------------------ */
-    list_add_text(pages->debug_menu,
-                  pages_str(pages, RM_UI_TEXT_EXT_MODULE_SETUP));
-    list_add_text(pages->debug_menu,
-                  pages_str(pages, RM_UI_TEXT_EXT_MON_INQUIRE));
-    list_add_text(pages->debug_menu, "Module State Info");
-    list_add_text(pages->debug_menu, "Function Enable Mask");
-    list_add_text(pages->debug_menu, "Module Detection");
-    list_add_text(pages->debug_menu, "Light Off");
-    list_add_text(pages->debug_menu, "Bullet Test");
-    list_add_text(pages->debug_menu, "Base Shield");
-    ext_module_menu = make_custom_page(pages, "ExtModuleSetupPage",
-                                       PG_EXT_MODULE, 0);
+    /* Debug items 8 and 9 are exposed by the robot type. */
+    pages_add_labels(pages, pages->debug_menu, k_debug_names,
+                     RM_ARRAY_SIZE(k_debug_names));
+    {
+        page_ctx_t *debug = pages->debug_menu->user;
+
+        debug->light_on = 1;
+        debug->module_detection = 1;
+        for (i = 2u; i < 7u; i++) {
+            pages->debug_menu->items[i].kind = RM_UI_ITEM_CHECKBOX;
+        }
+    }
+    ext_module_menu = list_alloc(pages, "ExtModuleSetupPage");
+    pages->ext_module_menu = ext_module_menu;
     pages->ext_mon_page =
         make_custom_page(pages, "InquireExtMonPage", PG_EXT_MON, 0);
     pages->module_error_page = make_custom_page(
@@ -3540,7 +3836,7 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
     if (pages->ext_mon_page != NULL) {
         /* Golden order: the Inquire menu item exists before the results
          * page is attached to it. */
-        list_add_text(pages->ext_mon_page, "Inquire");
+        list_add_text(pages->ext_mon_page, pages_str(pages, RM_UI_TEXT_EXT_DISPLAY_VERSION));
         pages->ext_info_page =
             make_custom_page(pages, "ExtMonInfoPage", PG_EXT_INFO, 0);
         if (pages->ext_info_page != NULL) {
@@ -3548,24 +3844,19 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
                               &pages->ext_info_page->page, 1);
         }
     }
-    if (ext_module_menu != NULL) {
-        (void)attach_item(pages, pages->debug_menu, 0u,
-                          &ext_module_menu->page, 1);
-    }
-    if (pages->ext_mon_page != NULL) {
-        (void)attach_item(pages, pages->debug_menu, 1u,
-                          &pages->ext_mon_page->page, 1);
-    }
     if (pages->module_error_page != NULL) {
-        (void)attach_item(pages, pages->debug_menu, 2u,
+        (void)attach_item(pages, pages->debug_menu, 0u,
                           &pages->module_error_page->page, 1);
     }
+    if (pages->ext_mon_page != NULL) {
+        (void)attach_item(pages, pages->debug_menu, 7u,
+                          &pages->ext_mon_page->page, 1);
+    }
     if (ext_module_menu != NULL) {
-        list_add_text(ext_module_menu, "Armor ID   Setup");
-        list_add_text(ext_module_menu, "Shooter Setup");
-        list_add_text(ext_module_menu, "RFID       Setup");
-        list_add_text(ext_module_menu, "Ext Module Enable");
-        list_add_text(ext_module_menu, "Ext Module Query");
+        (void)attach_item(pages, pages->debug_menu, 1u,
+                          &ext_module_menu->page, 1);
+        pages_add_labels(pages, ext_module_menu, k_ext_module_names,
+                         RM_ARRAY_SIZE(k_ext_module_names));
         if (armor_menu != NULL) {
             (void)attach_item(pages, ext_module_menu, 0u,
                               &armor_menu->page, 1);
@@ -3579,6 +3870,18 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
                               &rfid_menu->page, 1);
         }
     }
+
+    if (rfid_red != NULL) {
+        (void)attach_item(pages, rfid_menu, 0u, &rfid_red->page, 1);
+    }
+    if (rfid_blue != NULL) {
+        (void)attach_item(pages, rfid_menu, 1u, &rfid_blue->page, 1);
+    }
+    if (rfid_icra != NULL) {
+        (void)attach_item(pages, rfid_menu, 2u, &rfid_icra->page, 1);
+    }
+
+    pages_limit_debug_menu(pages, pages->debug_menu, 7u);
 
     /* ---- developer options -------------------------------------- */
     list_add_text(pages->developer_page,
@@ -3645,7 +3948,9 @@ rm_ui_pages_t *rm_ui_pages_create(const rm_ui_pages_cfg_t *cfg)
 
     if (cfg->game_area) {
         pages_build_game_tree(pages);
+        pages_select_function_tree(pages, 1);
     }
+    (void)pages_sync_realtime_count(pages);
     return pages;
 }
 
@@ -3665,8 +3970,12 @@ rm_err_t rm_ui_pages_enter(rm_ui_pages_t *pages, int game_area)
     }
     if (game_area && !pages->game_tree_built) {
         pages_build_game_tree(pages);
-    } else {
-        pages->game_area = game_area != 0;
+    }
+    pages_select_function_tree(pages, game_area);
+    (void)pages_sync_realtime_count(pages);
+    pages_limit_debug_menu(pages, pages->debug_menu, 7u);
+    if (pages->game_debug_page != NULL) {
+        pages_limit_debug_menu(pages, pages->game_debug_page, 2u);
     }
     rm_ui_i18n_language_update(
         pages->i18n,

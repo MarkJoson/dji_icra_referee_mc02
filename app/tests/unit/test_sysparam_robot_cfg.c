@@ -16,6 +16,13 @@
 #include "rm/domain/sysparam.h"
 #include "test_harness.h"
 
+#ifdef RM_TEST_HTTP_API
+#include "mongoose.h"
+#include "rm/api/api_handlers.h"
+#include "rm/api/api_server.h"
+#include "rm/domain/game_state.h"
+#endif
+
 static char g_dir[64];
 static char g_param[128];
 static char g_loader[128];
@@ -225,6 +232,56 @@ static void test_sysparam_real_fixture(void)
     cleanup_paths();
 }
 
+static void test_sysparam_factory_record(void)
+{
+    static const uint8_t pending[] = {0x07u, 0xe5u, 0x01u, 0xe5u};
+    static const uint8_t committed[] = {0x07u, 0xe5u, 0x02u, 0xe5u};
+    static const uint8_t legacy[] = {0x00u, 0x00u, 0x07u, 0xe5u};
+    static const uint8_t migrated[] = {0x07u, 0xe5u, 0x00u, 0x00u};
+    rm_sysparam_cfg_t cfg = {0};
+    rm_sysparam_t *sp;
+    rm_kv_t *kv;
+    uint8_t record[RM_SYSPARAM_FACTORY_RECORD_SIZE];
+
+    setup_paths();
+    copy_fixture("param_real.dat");
+    kv = rm_kv_open(g_param);
+    TEST_ASSERT(kv != NULL);
+    cfg.shared_kv = kv;
+    cfg.loader_param_path = g_loader;
+
+    TEST_ASSERT_EQ_INT(rm_kv_put(kv, RM_CFG_PARAM_ID_FACTORY, pending,
+                                 sizeof(pending)), RM_OK);
+    sp = rm_sysparam_create(&cfg);
+    TEST_ASSERT(sp != NULL);
+    TEST_ASSERT_EQ_INT(rm_sysparam_factory_pending(sp), 1);
+    TEST_ASSERT_EQ_INT(rm_kv_get(kv, RM_CFG_PARAM_ID_FACTORY, record,
+                                 sizeof(record)), sizeof(record));
+    TEST_ASSERT_MEM_EQ(record, pending, sizeof(record));
+
+    rm_sysparam_set_factory_pending(sp, 2u);
+    TEST_ASSERT_EQ_INT(rm_kv_get(kv, RM_CFG_PARAM_ID_FACTORY, record,
+                                 sizeof(record)), sizeof(record));
+    TEST_ASSERT_MEM_EQ(record, committed, sizeof(record));
+    rm_sysparam_destroy(sp);
+    sp = rm_sysparam_create(&cfg);
+    TEST_ASSERT(sp != NULL);
+    TEST_ASSERT_EQ_INT(rm_sysparam_factory_pending(sp), 0);
+    rm_sysparam_destroy(sp);
+
+    TEST_ASSERT_EQ_INT(rm_kv_put(kv, RM_CFG_PARAM_ID_FACTORY, legacy,
+                                 sizeof(legacy)), RM_OK);
+    sp = rm_sysparam_create(&cfg);
+    TEST_ASSERT(sp != NULL);
+    TEST_ASSERT_EQ_INT(rm_sysparam_factory_pending(sp), 0);
+    TEST_ASSERT_EQ_INT(rm_kv_get(kv, RM_CFG_PARAM_ID_FACTORY, record,
+                                 sizeof(record)), sizeof(record));
+    TEST_ASSERT_MEM_EQ(record, migrated, sizeof(record));
+    rm_sysparam_destroy(sp);
+    rm_kv_close(kv);
+    cleanup_paths();
+}
+
 static void test_robot_cfg_real_fixture(void)
 {
     rm_sysparam_cfg_t scfg;
@@ -264,8 +321,8 @@ static void test_robot_cfg_real_fixture(void)
     rm_robot_cfg_get_speed_limit(rc, 0u, &speed);
     TEST_ASSERT(speed.threshold > 14.9f && speed.threshold < 15.1f);
     rm_robot_cfg_get_heat_limit(rc, 0u, &heat);
-    TEST_ASSERT_EQ_INT(heat.ratio, 0);
-    TEST_ASSERT_EQ_U64(rm_robot_cfg_get_vital_module_mask(rc), 0x13ffe00000000ull);
+    TEST_ASSERT_EQ_INT(heat.ratio, 10);
+    TEST_ASSERT_EQ_U64(rm_robot_cfg_get_vital_module_mask(rc), 0x13ffeull);
 
     rm_robot_cfg_vtm_get(rc, vtm);
     TEST_ASSERT_EQ_INT(vtm[0], 0x13);
@@ -290,6 +347,7 @@ static void test_robot_cfg_defaults_and_crc(void)
     uint8_t raw[RM_ROBOT_CFG_WORK_SIZE];
     uint8_t corrupted[RM_ROBOT_CFG_WORK_SIZE];
     rm_kv_t *kv;
+    uint8_t type;
 
     setup_paths();
     memset(&cfg, 0, sizeof(cfg));
@@ -310,6 +368,12 @@ static void test_robot_cfg_defaults_and_crc(void)
     TEST_ASSERT_EQ_INT(rm_robot_cfg_type_to_param_id(0x43u), 10);
     TEST_ASSERT_EQ_INT(rm_robot_cfg_type_to_param_id(0x80u), 7);
     TEST_ASSERT_EQ_INT(rm_robot_cfg_type_to_param_id(9u), 0);
+    for (type = 6u; type <= 8u; type++) {
+        TEST_ASSERT_EQ_INT(rm_robot_cfg_load(rc, type), RM_OK);
+        TEST_ASSERT_EQ_INT(rm_robot_cfg_get_robot_type(rc), type);
+        rm_robot_cfg_get_health(rc, &health);
+        TEST_ASSERT(health.max_hp != 0u);
+    }
 
     TEST_ASSERT_EQ_INT(rm_robot_cfg_load(rc, 4u), RM_OK);
     rm_robot_cfg_get_health(rc, &health);
@@ -332,6 +396,17 @@ static void test_robot_cfg_defaults_and_crc(void)
         float armor0 = rm_get_le_f32(raw + 0xcb);
 
         TEST_ASSERT(armor0 > 1.89f && armor0 < 1.91f);
+    }
+    {
+        rm_robot_heat_cfg_t heat;
+        uint8_t original = raw[0x5cu + 8u];
+
+        rm_robot_cfg_get_heat_limit(rc, 0u, &heat);
+        heat.ratio = 37u;
+        rm_robot_cfg_set_heat_limit(rc, 0u, &heat);
+        rm_robot_cfg_get_raw(rc, raw);
+        TEST_ASSERT_EQ_INT(raw[0x5cu + 8u], original);
+        TEST_ASSERT_EQ_INT(raw[0x5cu + 0x10u], 37);
     }
 
     /* Corrupt a persisted config record: load must fall back to defaults. */
@@ -469,7 +544,7 @@ static void test_robot_cfg_update_and_vtm(void)
             }
         }
     }
-    TEST_ASSERT_EQ_INT(rm_robot_cfg_get_vital_module_mask(rc), 0x13ffe00000000ull);
+    TEST_ASSERT_EQ_U64(rm_robot_cfg_get_vital_module_mask(rc), 0x13ffeull);
 
     rm_robot_cfg_vtm_get(rc, vtm);
     TEST_ASSERT_EQ_INT(vtm[0], 0x13);
@@ -591,6 +666,7 @@ static void test_lookup_tables(void)
     TEST_ASSERT_STR_EQ(rm_module_name_str(16u), "Locator");
     TEST_ASSERT_STR_EQ(rm_module_name_str(17u), "PowerMgr");
     TEST_ASSERT_STR_EQ(rm_module_name_str(18u), "CapMgr");
+    TEST_ASSERT_STR_EQ(rm_module_name_str(31u), "ExtC2");
     TEST_ASSERT_STR_EQ(rm_module_name_str(32u), "Server");
     TEST_ASSERT_STR_EQ(rm_module_name_str(33u), "Invalid");
 
@@ -731,11 +807,94 @@ static void test_shared_kv_alternating_writes(void)
     cleanup_paths();
 }
 
+#ifdef RM_TEST_HTTP_API
+static void put_color(rm_api_server_t *server, const char *json, const char *applied)
+{
+    struct mg_connection connection = {0};
+    struct mg_http_message request = {0};
+
+    request.headers[0].name = mg_str("Content-Type");
+    request.headers[0].value = mg_str("application/json");
+    request.body = mg_str(json);
+    rm_api_handle_put_config(&connection, &request, server);
+    TEST_ASSERT(memmem(connection.send.buf, connection.send.len, "HTTP/1.1 200", 12u) != NULL);
+    TEST_ASSERT(memmem(connection.send.buf, connection.send.len, applied, strlen(applied)) != NULL);
+    mg_iobuf_free(&connection.send);
+}
+
+static void test_api_robot_color_persistence(void)
+{
+    rm_sysparam_cfg_t scfg = {0};
+    rm_robot_cfg_cfg_t rcfg = {0};
+    rm_api_server_cfg_t acfg = {0};
+    rm_api_server_t *server;
+    rm_kv_t *kv;
+
+    setup_paths();
+    kv = rm_kv_open(g_param);
+    TEST_ASSERT(kv != NULL);
+    scfg.param_path = g_param;
+    scfg.loader_param_path = g_loader;
+    scfg.shared_kv = kv;
+    acfg.sysparam = rm_sysparam_create(&scfg);
+    rcfg.sysparam = acfg.sysparam;
+    rcfg.shared_kv = kv;
+    acfg.robot_cfg = rm_robot_cfg_create(&rcfg);
+    acfg.game_state = rm_game_state_create();
+    TEST_ASSERT_EQ_INT(rm_robot_cfg_load_default(acfg.robot_cfg, 1u), RM_OK);
+    server = rm_api_server_create(&acfg);
+    TEST_ASSERT(server != NULL);
+
+    put_color(server, "{\"robot_id\":9,\"robot_color\":2}", "\"applied\":[\"robot_color\"]");
+    TEST_ASSERT_EQ_INT(rm_sysparam_get_robot_color(acfg.sysparam), 2);
+    TEST_ASSERT_EQ_INT(rm_robot_cfg_get_color(acfg.robot_cfg), 2);
+    rm_sysparam_set_robot_color(acfg.sysparam, 1u);
+    put_color(server, "{\"robot_color\":2}", "\"applied\":[\"robot_color\"]");
+    TEST_ASSERT_EQ_INT(rm_sysparam_get_robot_color(acfg.sysparam), 2);
+    rm_api_server_destroy(server);
+    rm_robot_cfg_destroy(acfg.robot_cfg);
+    rm_sysparam_destroy(acfg.sysparam);
+    rm_kv_close(kv);
+
+    kv = rm_kv_open(g_param);
+    TEST_ASSERT(kv != NULL);
+    scfg.shared_kv = kv;
+    rcfg.shared_kv = kv;
+    acfg.sysparam = rm_sysparam_create(&scfg);
+    TEST_ASSERT_EQ_INT(rm_sysparam_get_robot_id(acfg.sysparam), 9);
+    TEST_ASSERT_EQ_INT(rm_sysparam_get_robot_color(acfg.sysparam), 2);
+    rcfg.sysparam = acfg.sysparam;
+    acfg.robot_cfg = rm_robot_cfg_create(&rcfg);
+    TEST_ASSERT_EQ_INT(rm_robot_cfg_load(acfg.robot_cfg, 1u), RM_OK);
+    acfg.config_volatile = 1;
+    server = rm_api_server_create(&acfg);
+    TEST_ASSERT(server != NULL);
+    put_color(server, "{\"robot_color\":0}", "\"applied\":[\"robot_color\"]");
+    TEST_ASSERT_EQ_INT(rm_robot_cfg_get_color(acfg.robot_cfg), 0);
+    TEST_ASSERT_EQ_INT(rm_sysparam_get_robot_color(acfg.sysparam), 0);
+    rm_sysparam_read(acfg.sysparam);
+    TEST_ASSERT_EQ_INT(rm_sysparam_get_robot_color(acfg.sysparam), 2);
+    TEST_ASSERT_EQ_INT(rm_robot_cfg_load(acfg.robot_cfg, 1u), RM_OK);
+    TEST_ASSERT_EQ_INT(rm_robot_cfg_get_color(acfg.robot_cfg), 2);
+
+    rm_api_server_destroy(server);
+    rm_robot_cfg_destroy(acfg.robot_cfg);
+    rm_sysparam_destroy(acfg.sysparam);
+    rm_game_state_destroy(acfg.game_state);
+    rm_kv_close(kv);
+    cleanup_paths();
+}
+#endif
+
 int main(void)
 {
+#ifdef RM_TEST_HTTP_API
+    RUN_TEST(test_api_robot_color_persistence);
+#endif
     RUN_TEST(test_sysparam_defaults_and_roundtrip);
     RUN_TEST(test_sysparam_loader_missing);
     RUN_TEST(test_sysparam_real_fixture);
+    RUN_TEST(test_sysparam_factory_record);
     RUN_TEST(test_robot_cfg_real_fixture);
     RUN_TEST(test_robot_cfg_defaults_and_crc);
     RUN_TEST(test_robot_cfg_update_and_vtm);

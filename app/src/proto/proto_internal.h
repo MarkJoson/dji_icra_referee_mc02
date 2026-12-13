@@ -104,12 +104,10 @@ struct rm_proto_engine {
      */
     int server_if_tmp_active;
     uint8_t forward_mode;
-    /*
-     * One latched USB recovery flag.  Housekeeping sets it on the TD-pool
-     * high-water hysteresis; the rx loop consumes it and clears it only
-     * after a successful USB reopen (failed reopens stay latched).
-     */
+    /* Housekeeping requests the reset. The receive loop schedules reopens. */
     int usb_reset_pending;
+    uint64_t usb_reopen_at_ms;
+    unsigned usb_reopen_delay_ms;
     uint32_t forward_match[2]; /* 0: USB/server side, 1: UART side */
 
     rm_hal_serial_t *uart;

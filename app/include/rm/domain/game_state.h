@@ -71,6 +71,8 @@ void rm_game_state_destroy(rm_game_state_t *gs);
 
 /* ---- work mode / area ---- */
 void rm_game_state_set_work_mode(rm_game_state_t *gs, int work_mode);
+void rm_game_state_set_work_mode_direct(rm_game_state_t *gs, uint8_t work_mode,
+                                         const uint8_t *area);
 uint8_t rm_game_state_get_work_mode(rm_game_state_t *gs);
 void rm_game_state_set_area(rm_game_state_t *gs, uint8_t area);
 uint8_t rm_game_state_get_area(rm_game_state_t *gs);
@@ -216,6 +218,7 @@ void rm_game_prepare_work_mode(rm_game_ctx_t *ctx, uint8_t work_mode);
 void rm_game_enter_offline_mode(rm_game_ctx_t *ctx);
 void rm_game_enter_kick_out_mode(rm_game_ctx_t *ctx);
 void rm_game_leave_kick_out_mode(rm_game_ctx_t *ctx);
+void rm_game_cancel_kick_out_mode(rm_game_ctx_t *ctx);
 void rm_game_apply_work_mode(rm_game_ctx_t *ctx, int work_mode);
 uint8_t rm_game_get_kick_out_stash(rm_game_ctx_t *ctx);
 int rm_game_get_kick_out_active(rm_game_ctx_t *ctx);

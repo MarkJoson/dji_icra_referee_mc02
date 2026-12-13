@@ -41,7 +41,9 @@ void rm_api_mode_load_config(void)
 
     rm_api_mode_set_enabled(0);
     if (fd < 0) {
-        if (errno != ENOENT) {
+        if (errno == ENOENT) {
+            rm_api_mode_set_enabled(1);
+        } else {
             rm_log_warn("API: cannot read mode file");
         }
         return;

@@ -446,12 +446,90 @@ static void test_hp_bar_levels(void)
     fixture_deinit(&fx);
 }
 
+static void test_manual_hp_bar_color(void)
+{
+    fixture_t fx;
+    rm_light_channel_status_t channels[RM_LIGHT_CHANNELS];
+    uint32_t effect_mask;
+    static const uint8_t manual[] = {0xfe, 1, 1, 60, 0x56, 0x12, 0x34, 0};
+    static const uint8_t reduced[] = {0xfe, 1, 1, 35, 0x56, 0x12, 0x34, 0};
+    static const uint8_t restored[] = {0xfe, 1, 1, 35, 0, 0x64, 0, 0};
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    base_state(&fx);
+    rm_light_manager_online(fx.light, 0u);
+    rm_game_state_set_cur_hp(fx.gs, 60);
+    step_n(&fx, 3u);
+    frames_clear(&fx);
+
+    rm_light_api_color(fx.light, 0u, 0x12345600u, 1);
+    step_n(&fx, 2u);
+    collect(&fx);
+    TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_BAR, manual, sizeof(manual)) != NULL);
+    TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_SOLID, manual, 2u) == NULL);
+    rm_light_api_status(fx.light, channels, &effect_mask);
+    TEST_ASSERT_EQ_INT(channels[0].manual_dispatched, 1);
+
+    frames_clear(&fx);
+    rm_game_state_set_cur_hp(fx.gs, 35);
+    step_n(&fx, 2u);
+    collect(&fx);
+    TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_BAR, reduced, sizeof(reduced)) != NULL);
+
+    frames_clear(&fx);
+    rm_light_api_color(fx.light, 0u, 0u, 0);
+    step_n(&fx, 2u);
+    collect(&fx);
+    TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_BAR, restored, sizeof(restored)) != NULL);
+    fixture_deinit(&fx);
+}
+
+static void test_manual_color_without_module(void)
+{
+    fixture_t fx;
+    rm_light_channel_status_t channels[RM_LIGHT_CHANNELS];
+    static const uint8_t armor[] = {0x12, 0x34, 0x56, 0x00};
+    static const uint8_t auxiliary[] = {0xfe, 0x02, 0x01, 0x56, 0x12, 0x34, 0x00};
+    uint32_t mask;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    base_state(&fx);
+    rm_light_manager_off(fx.light);
+    rm_light_api_color(fx.light, 1u, 0x12345600u, 1);
+    rm_light_api_color(fx.light, 3u, 0x12345600u, 1);
+    rm_light_api_color(fx.light, RM_LIGHT_CHANNELS, 0x12345600u, 1);
+    step_n(&fx, 2u);
+    collect(&fx);
+    rm_light_api_status(fx.light, channels, &mask);
+    TEST_ASSERT_EQ_INT(channels[1].enabled, 0);
+    TEST_ASSERT_EQ_INT(channels[1].manual_dispatched, 1);
+    TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_SOLID, auxiliary, sizeof(auxiliary)) != NULL);
+    TEST_ASSERT(find_rec(&fx, RM_CMD_LIGHT_RESET, 0u) != NULL);
+    TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_COLOR, armor, sizeof(armor)) != NULL);
+    TEST_ASSERT(find_rec(&fx, 0x002bu, 0u) != NULL);
+
+    frames_clear(&fx);
+    step_n(&fx, 20u);
+    collect(&fx);
+    TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_COLOR, armor, sizeof(armor)) != NULL);
+    frames_clear(&fx);
+    rm_light_api_color(fx.light, 1u, 0u, 0);
+    rm_light_api_color(fx.light, 3u, 0u, 0);
+    step_n(&fx, 2u);
+    collect(&fx);
+    TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_RESET, "\x02", 1u) != NULL);
+    TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_COLOR, "\0\0\0\0", 4u) != NULL);
+    fixture_deinit(&fx);
+}
+
 static void test_hit_flash_and_priority(void)
 {
     fixture_t fx;
     const frame_rec_t *rec;
     static const uint8_t white[] = {0xfe, 0x01, 0x01, 0x80, 0x80, 0x80,
                                     0x00};
+    static const uint8_t auxiliary_white[] = {0xfe, 0x02, 0x01, 0x80, 0x80, 0x80,
+                                              0x00};
 
     TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
     base_state(&fx);
@@ -470,9 +548,20 @@ static void test_hit_flash_and_priority(void)
     if (rec != NULL) {
         TEST_ASSERT_MEM_EQ(rec->payload, white, sizeof(white));
     }
+    TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_RESET, "\x02", 1u) != NULL);
+    TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_SOLID, auxiliary_white,
+                             sizeof(auxiliary_white)) != NULL);
+    rm_game_state_set_light_effect_bits(fx.gs, RM_LIGHT_BIT_ARMOR_17MM);
+    step_n(&fx, 2u);
+    TEST_ASSERT_EQ_U64(rm_light_mgr_effect_mask(fx.light) & 0xc000u, 0xc000u);
+    rm_game_state_set_work_mode(fx.gs, 0);
+    step_n(&fx, 2u);
+    TEST_ASSERT_EQ_U64(rm_light_mgr_effect_mask(fx.light) & 0xc000u, 0u);
+    rm_game_state_set_work_mode(fx.gs, 1);
     /* The 42 mm hit clears itself through game_mon timers; emulate a clear
      * and verify the channel falls back to the default HP bar. */
     rm_game_state_clear_light_effect_bits(fx.gs, RM_LIGHT_BIT_ARMOR_42MM);
+    rm_game_state_clear_light_effect_bits(fx.gs, RM_LIGHT_BIT_ARMOR_17MM);
     step_n(&fx, 2u);
     TEST_ASSERT_EQ_INT(rm_light_mgr_channel_effect(fx.light, 0u),
                        RM_LIGHT_FX_HP_BAR);
@@ -536,6 +625,54 @@ static void test_find_robot_kick_out(void)
     }
     rm_game_state_set_server_light_effect(fx.gs, 0u);
     fixture_deinit(&fx);
+}
+
+static void test_armor_team_color(void)
+{
+    static const struct {
+        uint8_t team;
+        uint8_t lurk;
+        uint8_t payload[4];
+    } cases[] = {
+        {1u, 0u, {0xff, 0x00, 0x00, 0x00}},
+        {2u, 0u, {0x00, 0x00, 0xff, 0x00}},
+        {1u, 2u, {0x00, 0x00, 0xff, 0x00}},
+        {2u, 2u, {0xff, 0x00, 0x00, 0x00}},
+    };
+    size_t i;
+
+    for (i = 0u; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        fixture_t fx;
+        const frame_rec_t *rec;
+
+        TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+        base_state(&fx);
+        rm_sysparam_set_robot_color(fx.sp, cases[i].team);
+        rm_game_state_set_lurk_state(fx.gs, cases[i].lurk);
+        rm_light_manager_online(fx.light, 3u);
+        step_n(&fx, 3u);
+        collect(&fx);
+
+        TEST_ASSERT_EQ_INT(rm_light_mgr_channel_effect(fx.light, 3u),
+                           RM_LIGHT_FX_LURK_CH3);
+        rec = find_rec(&fx, RM_CMD_LIGHT_COLOR, 0u);
+        TEST_ASSERT(rec != NULL);
+        if (rec != NULL) {
+            TEST_ASSERT_EQ_INT(rec->receiver_type, 2u);
+            TEST_ASSERT_EQ_INT(rec->receiver_module_type, 7u);
+            TEST_ASSERT_EQ_INT(rec->receiver_module_attr, 0x1fu);
+            TEST_ASSERT_EQ_INT(rec->payload_len, sizeof(cases[i].payload));
+            TEST_ASSERT_MEM_EQ(rec->payload, cases[i].payload,
+                               sizeof(cases[i].payload));
+        }
+        frames_clear(&fx);
+        rm_light_manager_online(fx.light, 3u);
+        step_n(&fx, 2u);
+        collect(&fx);
+        TEST_ASSERT(find_payload(&fx, RM_CMD_LIGHT_COLOR, cases[i].payload,
+                                 sizeof(cases[i].payload)) != NULL);
+        fixture_deinit(&fx);
+    }
 }
 
 static void test_lurk_and_purple(void)
@@ -741,8 +878,11 @@ int main(void)
 {
     RUN_TEST(test_default_steady_and_bar);
     RUN_TEST(test_hp_bar_levels);
+    RUN_TEST(test_manual_hp_bar_color);
+    RUN_TEST(test_manual_color_without_module);
     RUN_TEST(test_hit_flash_and_priority);
     RUN_TEST(test_find_robot_kick_out);
+    RUN_TEST(test_armor_team_color);
     RUN_TEST(test_lurk_and_purple);
     RUN_TEST(test_revive_progress);
     RUN_TEST(test_ir_and_bullet_off);

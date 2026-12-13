@@ -42,6 +42,12 @@ foreach(rm_test ${RM_TEST_NAMES})
     add_test(NAME ${rm_test} COMMAND ${rm_test})
 endforeach()
 
+if(RM_ENABLE_HTTP_API)
+    target_compile_definitions(test_sysparam_robot_cfg PRIVATE RM_TEST_HTTP_API=1)
+    target_include_directories(test_sysparam_robot_cfg PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../third_party/mongoose)
+endif()
+
 if(RM_ENABLE_HTTP_API AND RM_USE_MOCK_HAL)
     find_package(Python3 COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)

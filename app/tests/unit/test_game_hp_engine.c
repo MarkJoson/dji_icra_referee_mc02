@@ -45,11 +45,23 @@ typedef struct fixture {
     rm_game_mon_t *mon;
     rm_hp_engine_t *hp;
     int wifi_connected;
+    unsigned game_area_entries;
+    int kick_out_detached;
 } fixture_t;
 
 static int fixture_wifi_connected(void *user)
 {
     return ((fixture_t *)user)->wifi_connected;
+}
+
+static void fixture_enter_game_area(void *user)
+{
+    ((fixture_t *)user)->game_area_entries++;
+}
+
+static void fixture_kick_out_active(void *user, int active)
+{
+    ((fixture_t *)user)->kick_out_detached = active;
 }
 
 static uint8_t fixture_wifi_rssi(void *user)
@@ -154,6 +166,8 @@ static int fixture_init(fixture_t *fx)
     mcfg.sysparam = fx->sp;
     mcfg.power = fx->ps;
     mcfg.hooks.user = fx;
+    mcfg.hooks.ui_enter_game_area = fixture_enter_game_area;
+    mcfg.hooks.kick_out_active = fixture_kick_out_active;
     mcfg.wifi_connected = fixture_wifi_connected;
     mcfg.wifi_rssi = fixture_wifi_rssi;
     fx->mon = rm_game_mon_create(&mcfg);
@@ -419,6 +433,9 @@ static void test_hp_damage_and_grace(void)
     TEST_ASSERT(publish(&fx, RM_CMD_ARMOR_HIT, frame, 0x1au) > 0u);
     (void)rm_hp_engine_step(fx.hp, 2001u);
     TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 190);
+    TEST_ASSERT(publish(&fx, RM_CMD_ARMOR_HIT, frame, 0x1au) > 0u);
+    (void)rm_hp_engine_step(fx.hp, 2001u);
+    TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 190);
 
     percent = 10.0f;
     memcpy(hurt, &percent, 4u);
@@ -487,6 +504,36 @@ static void test_hp_damage_and_grace(void)
         TEST_ASSERT_EQ_INT(target[1], 1);
         TEST_ASSERT_EQ_INT(target[2], 1);
     }
+    fixture_deinit(&fx);
+}
+
+static void test_enter_local_referee_with_zero_hp(void)
+{
+    fixture_t fx;
+    uint8_t rails[3];
+    unsigned mode;
+
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    for (mode = 1u; mode <= 2u; mode++) {
+        rm_api_mode_set_enabled(mode == 2u);
+        if (mode == 2u && !rm_api_mode_enabled()) {
+            break;
+        }
+        rm_game_state_set_cur_hp(fx.gs, 50);
+        rm_game_state_set_work_mode(fx.gs, 1);
+        (void)rm_hp_engine_step(fx.hp, 1000u * mode);
+        rm_power_mgr_get_switch_state_target(fx.ps, rails);
+        TEST_ASSERT_MEM_EQ(rails, "\x02\x02\x02", sizeof(rails));
+        rm_game_state_set_work_mode(fx.gs, 0);
+        (void)rm_hp_engine_step(fx.hp, 1000u * mode + 10u);
+        rm_game_state_set_cur_hp(fx.gs, 0);
+        (void)rm_hp_engine_step(fx.hp, 1000u * mode + 20u);
+        rm_game_state_set_work_mode(fx.gs, (int)mode);
+        (void)rm_hp_engine_step(fx.hp, 1000u * mode + 30u);
+        rm_power_mgr_get_switch_state_target(fx.ps, rails);
+        TEST_ASSERT_MEM_EQ(rails, "\x01\x01\x01", sizeof(rails));
+    }
+    rm_api_mode_set_enabled(0);
     fixture_deinit(&fx);
 }
 
@@ -636,6 +683,7 @@ static void test_power_event_chain(void)
     frame[0] = 0x5au;
     d = frame + 0x0fu;
     rm_put_le_f32(d + 8u, 150.0f); /* chassis power, no buffer */
+    frame[2] = 0x30u;
     TEST_ASSERT(publish(&fx, RM_CMD_POWER_DATA, frame, 0x41u) > 0u);
     /* Only module_mon owns 0x1805 power accounting and the hurt event. */
     (void)rm_module_mon_step(mm, 2500u);
@@ -1078,6 +1126,75 @@ static void test_uwb_latest_value(void)
     fixture_deinit(&fx);
 }
 
+static void test_api_activation_reconciles_power(void)
+{
+    fixture_t fx;
+    uint8_t target[3];
+    unsigned live;
+
+    rm_api_mode_set_enabled(1);
+    if (!rm_api_mode_enabled()) {
+        return;
+    }
+    rm_api_mode_set_enabled(0);
+    TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+    rm_game_state_set_work_mode(fx.gs, 2u);
+    for (live = 0u; live <= 1u; live++) {
+        rm_api_mode_set_enabled(0);
+        rm_game_state_set_cur_hp(fx.gs, live ? 100 : 0);
+        for (unsigned i = 0u; i < 3u; i++) {
+            rm_power_mgr_config(fx.ps, i, live ? 1u : 2u);
+        }
+        (void)rm_hp_engine_step(fx.hp, 1000u + 20u * live);
+        rm_api_mode_set_enabled(1);
+        (void)rm_hp_engine_step(fx.hp, 1010u + 20u * live);
+        rm_power_mgr_get_switch_state_target(fx.ps, target);
+        TEST_ASSERT_MEM_EQ(target, live ? "\x02\x02\x02" : "\x01\x01\x01", sizeof(target));
+    }
+    rm_api_mode_set_enabled(0);
+    fixture_deinit(&fx);
+}
+
+static void test_kick_out_expiry_in_api_mode(void)
+{
+    fixture_t fx;
+    uint8_t frame[0x15] = {0};
+    unsigned cancel;
+
+    rm_api_mode_set_enabled(1);
+    if (!rm_api_mode_enabled()) {
+        return;
+    }
+    rm_api_mode_set_enabled(0);
+    for (cancel = 0u; cancel <= 1u; cancel++) {
+        TEST_ASSERT_EQ_INT(fixture_init(&fx), 0);
+        rm_game_state_set_area(fx.gs, cancel ? 7u : 1u);
+        rm_sysparam_set_remember_ssid(fx.sp, "Keep this SSID");
+        rm_put_le16(frame + 15u, 6u);
+        rm_put_le16(frame + 17u, 1u);
+        TEST_ASSERT(publish(&fx, RM_CMD_GAME_CONTROL, frame, sizeof(frame)) > 0u);
+        (void)rm_game_mon_step(fx.mon, 1000u);
+        TEST_ASSERT_EQ_INT(rm_game_state_get_area(fx.gs), 8);
+        if (cancel) {
+            TEST_ASSERT_EQ_INT(fx.kick_out_detached, 1);
+            rm_game_mon_enable_api(fx.mon);
+            TEST_ASSERT_EQ_INT(rm_game_mon_kick_out_active(fx.mon), 0);
+            TEST_ASSERT_EQ_INT(fx.kick_out_detached, 0);
+            /* A restart back to Wi-Fi must not revive the cancelled timer. */
+            rm_api_mode_set_enabled(0);
+        } else {
+            /* Exercise the expiry guard without cancelling the armed timer. */
+            rm_api_mode_set_enabled(1);
+        }
+        (void)rm_game_mon_step(fx.mon, 2100u);
+        TEST_ASSERT_EQ_INT(fx.game_area_entries, 0);
+        TEST_ASSERT_EQ_INT(rm_game_state_get_area(fx.gs), cancel ? 7 : 8);
+        TEST_ASSERT_STR_EQ(rm_sysparam_get_remember_ssid(fx.sp), "Keep this SSID");
+        rm_api_mode_set_enabled(0);
+        fixture_deinit(&fx);
+    }
+}
+
 static void test_api_local_settlement_and_central_guard(void)
 {
     fixture_t fx;
@@ -1106,18 +1223,46 @@ static void test_api_local_settlement_and_central_guard(void)
 
     armor[9] = 1u;
     armor[0x17] = 1u;
+    armor[0x19] = 1u; /* Board's hit counter. */
     rm_put_be16(armor + 10u, 42u);
     TEST_ASSERT(publish(&fx, RM_CMD_ARMOR_HIT, armor, sizeof(armor)) > 0u);
     (void)rm_hp_engine_step(fx.hp, 1010u);
     TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 190);
+
+    rm_game_state_set_cur_hp(fx.gs, 0);
+    (void)rm_hp_engine_step(fx.hp, 1025u);
+    {
+        uint8_t target[3];
+
+        rm_power_mgr_get_switch_state_target(fx.ps, target);
+        TEST_ASSERT_MEM_EQ(target, "\x01\x01\x01", sizeof(target));
+        rm_game_state_set_cur_hp(fx.gs, 190);
+        (void)rm_hp_engine_step(fx.hp, 1030u);
+        rm_power_mgr_get_switch_state_target(fx.ps, target);
+        TEST_ASSERT_MEM_EQ(target, "\x02\x02\x02", sizeof(target));
+    }
     TEST_ASSERT(publish(&fx, RM_CMD_ARMOR_HIT, armor, sizeof(armor)) > 0u);
-    (void)rm_hp_engine_step(fx.hp, 1020u);
+    (void)rm_hp_engine_step(fx.hp, 1035u);
     TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 190);
+
+    /* An independent hit may reuse the transport sequence. */
+    rm_game_state_set_work_mode_direct(fx.gs, 1u, NULL);
+    TEST_ASSERT_EQ_INT(rm_game_state_get_work_mode(fx.gs), 1);
+    armor[0x19] = 2u;
+    TEST_ASSERT(publish(&fx, RM_CMD_ARMOR_HIT, armor, sizeof(armor)) > 0u);
+    (void)rm_hp_engine_step(fx.hp, 1040u);
+    TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 180);
+
+    /* A late retry of the first hit is still a duplicate. */
+    armor[0x19] = 1u;
+    TEST_ASSERT(publish(&fx, RM_CMD_ARMOR_HIT, armor, sizeof(armor)) > 0u);
+    (void)rm_hp_engine_step(fx.hp, 1060u);
+    TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 180);
 
     memcpy(hurt + 4, &percent, sizeof(percent));
     TEST_ASSERT(publish(&fx, RM_EVT_SHOOTER_HURT, hurt, sizeof(hurt)) > 0u);
-    (void)rm_hp_engine_step(fx.hp, 1030u);
-    TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 175);
+    (void)rm_hp_engine_step(fx.hp, 1080u);
+    TEST_ASSERT_EQ_INT(rm_game_state_get_cur_hp(fx.gs), 165);
     rm_api_mode_set_enabled(0);
     fixture_deinit(&fx);
 }
@@ -1126,6 +1271,7 @@ int main(void)
 {
     RUN_TEST(test_telemetry_and_game_update);
     RUN_TEST(test_hp_damage_and_grace);
+    RUN_TEST(test_enter_local_referee_with_zero_hp);
     RUN_TEST(test_heartbeat_and_control);
     RUN_TEST(test_power_event_chain);
     RUN_TEST(test_cfg_update_and_login);
@@ -1136,5 +1282,7 @@ int main(void)
     RUN_TEST(test_telemetry_mac_suffix_cached);
     RUN_TEST(test_uwb_latest_value);
     RUN_TEST(test_api_local_settlement_and_central_guard);
+    RUN_TEST(test_api_activation_reconciles_power);
+    RUN_TEST(test_kick_out_expiry_in_api_mode);
     return rm_test_summary("game_hp_engine");
 }

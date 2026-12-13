@@ -172,9 +172,8 @@ int rm_proto_engine_port_fd(rm_proto_engine_t *engine, uint8_t port);
 
 /*
  * USB TD-pool recovery latch (com_usb_reset / g_com_usb_reset_pending).
- * usb_loop_handler() sets it on the pool high-water hysteresis; the rx
- * loop closes and reopens the USB transport and clears the latch only on
- * a successful reopen, so a failed attempt is retried on the next pass.
+ * Housekeeping sets it at the pool high-water mark. The receive loop resets
+ * the USB transport once and retries transient reopen failures with a delay.
  */
 void rm_proto_engine_set_usb_reset_pending(rm_proto_engine_t *engine,
                                            int pending);

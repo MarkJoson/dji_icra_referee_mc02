@@ -8,6 +8,7 @@
 #include <sys/time.h>
 
 #include "rm/core/endian.h"
+#include "rm/domain/armor_ir.h"
 #include "rm/osal/osal.h"
 #include "rm/api/api_mode.h"
 #include "rm/core/log.h"
@@ -18,7 +19,6 @@
 
 #define GM_OFF_PAYLOAD 0x0fu
 #define GM_TIMER_COUNT 7u
-#define GM_DUP_ARMOR_SLOTS 10u
 #define GM_DUP_SPEED_SLOTS 3u
 #define GM_DUP_SAMPLES 50u
 #define GM_DUP_LAST_INDEX 0x31u
@@ -40,8 +40,8 @@ typedef struct gm_timer {
 
 /*
  * Golden per-slot duplicate suppression: the last 50 16-bit sample ids of
- * each armor/speed source are remembered; a repeat is dropped before the
- * 0x0025/0x0026 forward.  The first packet fills the whole history with
+ * each speed source are remembered; a repeat is dropped before the
+ * 0x0026 forward.  The first packet fills the whole history with
  * its own id.
  */
 typedef struct gm_dup_hist {
@@ -90,7 +90,7 @@ struct rm_game_mon {
      */
     uint8_t mac_suffix[4];
     int mac_cached;
-    gm_dup_hist_t armor_hist[GM_DUP_ARMOR_SLOTS];
+    rm_armor_hit_history_t armor_hist[32];
     gm_dup_hist_t speed_hist[GM_DUP_SPEED_SLOTS];
 
     rm_mutex_t lock;
@@ -120,7 +120,7 @@ static void gm_send_cfg(rm_game_mon_t *mon, uint8_t receiver_robot_type,
     if (mon->engine == NULL) {
         return;
     }
-    if (rm_api_mode_enabled() && receiver_module_type == 0x80u) {
+    if (rm_api_mode_enabled() && receiver_robot_type == 0x80u) {
         return;
     }
     rm_proto_sendcfg_init(&cfg);
@@ -200,7 +200,9 @@ static void gm_expire_timers(rm_game_mon_t *mon)
                                                   RM_LIGHT_BIT_ARMOR_42MM);
             break;
         case GM_TMR_KICK_OUT:
-            rm_game_leave_kick_out_mode(&mon->ctx);
+            if (!rm_api_mode_enabled()) {
+                rm_game_leave_kick_out_mode(&mon->ctx);
+            }
             rm_game_state_clear_light_effect_bits(mon->state,
                                                   RM_LIGHT_BIT_KICK_OUT);
             break;
@@ -509,28 +511,14 @@ static void gm_handle_armor_hit(rm_game_mon_t *mon, const uint8_t *frame,
     uint8_t report[16];
     uint64_t now_us = meta != NULL ? meta->pub_ts_us : 0u;
 
-    if (len < 0x1au) {
+    if (len < 0x18u || rm_armor_hit_seen(&mon->armor_hist[frame[9] & 0x1fu], frame, len)) {
         return;
-    }
-    /*
-     * Golden armor_hit_forward_handle(): one 50-entry sample history per
-     * armor slot (slots 0..9); a repeated 16-bit sample id is discarded
-     * before the 0x0025 forward.
-     */
-    {
-        uint32_t slot = frame[9] & 0x1fu;
-
-        if (slot < GM_DUP_ARMOR_SLOTS &&
-            gm_dup_seen(&mon->armor_hist[slot],
-                        rm_get_be16(frame + 10u))) {
-            return;
-        }
     }
     armor_type = (uint8_t)(d[8] & 0x03u);
     /* Hit report word (wire BE32): [armor type][damage BE16][slot 5b];
      * the golden inserts the 16-bit hit value little-endian and swaps the
      * middle two bytes - the wire bytes below are identical. */
-    damage = (uint32_t)rm_get_le_f32(d + 4u);
+    damage = rm_armor_hit_value(d);
     report[0] = armor_type;
     report[1] = (uint8_t)(damage >> 8);
     report[2] = (uint8_t)damage;
@@ -1069,6 +1057,11 @@ void rm_game_mon_enable_api(rm_game_mon_t *mon)
     mon->timers[GM_TMR_CHASSIS_POWER].active = 0;
     mon->timers[GM_TMR_GIMBAL_POWER].active = 0;
     mon->timers[GM_TMR_SHOOTER_POWER].active = 0;
+    if (mon->timers[GM_TMR_KICK_OUT].active || rm_game_get_kick_out_active(&mon->ctx)) {
+        rm_game_cancel_kick_out_mode(&mon->ctx);
+    }
+    mon->timers[GM_TMR_KICK_OUT].active = 0;
+    rm_game_state_clear_light_effect_bits(mon->state, RM_LIGHT_BIT_KICK_OUT);
     (void)rm_mutex_unlock(&mon->lock);
 }
 

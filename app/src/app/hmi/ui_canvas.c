@@ -809,9 +809,9 @@ int rm_scroll_text_refresh(rm_scroll_text_t *state, rm_canvas_t *canvas,
         scroll_text_draw(state, canvas);
         return 1;
     }
-    if (state->last_ms != 0u &&
-        (now_ms < state->last_ms ||
-         now_ms - state->last_ms < (uint64_t)state->step_ms)) {
+    if (now_ms < state->last_ms ||
+        now_ms - state->last_ms < (uint64_t)state->step_ms) {
+        scroll_text_draw(state, canvas);
         return 0;
     }
     state->last_ms = now_ms;

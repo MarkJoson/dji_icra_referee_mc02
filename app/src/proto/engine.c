@@ -460,6 +460,9 @@ static rm_err_t send_common(rm_proto_engine_t *engine,
                 : (uint8_t)(((cfg->band & 0x03u) << 5) |
                             (cfg->crypto & RM_PROTO_FLAG_CRYPTO_MASK));
 
+    memset(&params, 0, sizeof(params));
+    rm_proto_engine_get_local_info(engine, &params.sender_robot_type, &params.sender_robot_id,
+                                  &params.sender_module_type, &params.sender_module_attr);
     memset(&ctx, 0, sizeof(ctx));
     ctx.cmd_id = cmd_id;
     ctx.route_key =
@@ -468,8 +471,8 @@ static rm_err_t send_common(rm_proto_engine_t *engine,
                     (cfg->receiver_module_attr & 0x1fu))
          << 16);
     ctx.route_key_hi =
-        ((uint32_t)engine->module_type << 24) |
-        ((uint32_t)engine->module_attr << 16);
+        ((uint32_t)params.sender_module_type << 24) |
+        ((uint32_t)params.sender_module_attr << 16);
     ctx.allow_dynamic = 1u;
     rc = rm_proto_router_lookup_ctx(engine->router, &ctx, &route);
     if (rc != RM_OK) {
@@ -488,16 +491,11 @@ static rm_err_t send_common(rm_proto_engine_t *engine,
     if (frame == NULL) {
         return RM_ERR_NOMEM;
     }
-    memset(&params, 0, sizeof(params));
     params.version = version;
     params.seq = seq;
-    params.sender_robot_type = engine->robot_type;
-    params.sender_robot_id = engine->robot_id;
     params.receiver_robot_type = cfg->receiver_robot_type;
     params.receiver_module_type = cfg->receiver_module_type;
     params.receiver_module_attr = cfg->receiver_module_attr;
-    params.sender_module_type = engine->module_type;
-    params.sender_module_attr = engine->module_attr;
     params.flags = flags;
     params.cmd_id = cmd_id;
     params.payload = payload;
@@ -593,11 +591,9 @@ rm_err_t rm_proto_encode_v0(rm_proto_engine_t *engine,
     memset(&params, 0, sizeof(params));
     params.version = RM_PROTO_VERSION_V0;
     params.seq = seq;
-    params.sender_robot_type = engine->robot_type;
-    params.sender_robot_id = engine->robot_id;
+    rm_proto_engine_get_local_info(engine, &params.sender_robot_type, &params.sender_robot_id,
+                                  &params.sender_module_type, &params.sender_module_attr);
     params.receiver_robot_type = receiver_robot_type;
-    params.sender_module_type = engine->module_type;
-    params.sender_module_attr = engine->module_attr;
     params.cmd_id = cmd_id;
     params.payload = payload;
     params.payload_len = len;
